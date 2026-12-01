@@ -1300,6 +1300,7 @@ let MATERIAL_PATHS = {
   wifiTest: ['M15.9 5c-.17 0-.32.09-.41.23l-.07.15-5.18 11.65c-.16.29-.26.61-.26.96 0 1.11.9 2.01 2.01 2.01.96 0 1.77-.68 1.96-1.59l.01-.03L16.4 5.5c0-.28-.22-.5-.5-.5M1 9l2 2c2.88-2.88 6.79-4.08 10.53-3.62l1.19-2.68C9.89 3.84 4.74 5.27 1 9m20 2 2-2c-1.64-1.64-3.55-2.82-5.59-3.57l-.53 2.82c1.5.62 2.9 1.53 4.12 2.75m-4 4 2-2c-.8-.8-1.7-1.42-2.66-1.89l-.55 2.92c.42.27.83.59 1.21.97M5 13l2 2c1.13-1.13 2.56-1.79 4.03-2l1.28-2.88c-2.63-.08-5.3.87-7.31 2.88'],
   sort: ['M4 18h4c.55 0 1-.45 1-1s-.45-1-1-1H4c-.55 0-1 .45-1 1s.45 1 1 1M3 7c0 .55.45 1 1 1h16c.55 0 1-.45 1-1s-.45-1-1-1H4c-.55 0-1 .45-1 1m1 6h10c.55 0 1-.45 1-1s-.45-1-1-1H4c-.55 0-1 .45-1 1s.45 1 1 1'],
   target: ['M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4m8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V2c0-.55-.45-1-1-1s-1 .45-1 1v1.06C6.83 3.52 3.52 6.83 3.06 11H2c-.55 0-1 .45-1 1s.45 1 1 1h1.06c.46 4.17 3.77 7.48 7.94 7.94V22c0 .55.45 1 1 1s1-.45 1-1v-1.06c4.17-.46 7.48-3.77 7.94-7.94H22c.55 0 1-.45 1-1s-.45-1-1-1zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7'],
+  copy: ['M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2m0 16H8V7h11z'],
   eyeOff: ['M12 5c-7.35 0-10 7-10 7.0 2.73 4.39 4.92 6.5 7 7.94l1.44 1.44 9.62 9.62 1.27-1.27-2.6-2.6C21.27 15.89 22 12 22 12c-1.44-3.5-4.9-7-10-7m0 2c3.79 0 7.17 2.13 8.82 5.5-.65 1.32-1.5 2.44-2.5 3.36l-1.5-1.5c1.09-.9 1.9-2.05 2.28-3.36-.9-1.79-2.43-3.3-4.33-4.1l-1.4 1.41c-.5-.2-1.05-.31-1.62-.31m-2.61 1.05C7.9 6.1 6.28 7.6 5.32 9.5c.66 1.31 1.5 2.44 2.5 3.36l1.5-1.5c-1.09-.9-1.9-2.05-2.28-3.36C9 7.53 10.5 6 12 6'],
   eye: ['M12 6c3.79 0 7.17 2.13 8.82 5.5C19.17 14.87 15.79 17 12 17s-7.17-2.13-8.82-5.5C4.83 8.13 8.21 6 12 6m0-2C7 4 2.73 7.11 1 11.5 2.73 15.89 7 19 12 19s9.27-3.11 11-7.5C21.27 7.11 17 4 12 4m0 5c1.38 0 2.5 1.12 2.5 2.5S13.38 14 12 14s-2.5-1.12-2.5-2.5S10.62 9 12 9m0-2c-2.48 0-4.5 2.02-4.5 4.5S9.52 16 12 16s4.5-2.02 4.5-4.5S14.48 7 12 7'],
   broadcast: ['M14 12c0 .74-.4 1.38-1 1.72V21c0 .55-.45 1-1 1s-1-.45-1-1v-7.28c-.6-.35-1-.98-1-1.72 0-1.1.9-2 2-2s2 .9 2 2m-3.25-5.87c-2.27.46-4.12 2.28-4.61 4.55-.4 1.86.07 3.62 1.08 4.94.35.45 1.03.47 1.43.07l.07-.07c.34-.34.34-.87.06-1.25-.68-.9-.98-2.1-.66-3.37.35-1.42 1.52-2.57 2.95-2.88C13.69 7.52 16 9.49 16 12c0 .87-.28 1.67-.76 2.32-.3.41-.29.97.07 1.33.44.44 1.17.37 1.54-.14.72-.98 1.15-2.2 1.15-3.51 0-3.72-3.39-6.65-7.25-5.87m.08-4.06c-4.53.51-8.22 4.18-8.76 8.71-.35 2.95.59 5.67 2.32 7.7.37.43 1.03.46 1.43.06l.05-.05c.35-.35.38-.92.05-1.3-1.56-1.83-2.33-4.37-1.7-7.06.7-3.01 3.18-5.39 6.22-5.97C15.53 3.18 20 7.08 20 12c0 1.96-.72 3.76-1.9 5.16-.34.4-.31.98.05 1.35.42.42 1.11.39 1.49-.07C21.11 16.7 22 14.46 22 12c0-5.91-5.13-10.62-11.17-9.93'],
@@ -5710,6 +5711,16 @@ function splitNoProxyList(text) {
   return String(text || '').split(/[\s,]+/).map(function (item) { return item.trim(); }).filter(Boolean);
 }
 
+function copyEndpoint(props, t, port, lang) {
+  var url = port ? 'http://127.0.0.1:' + port : '';
+  if (!url) { if (props.notice) props.notice('warning', lang === 'zh' ? '端口尚未分配' : 'port not assigned'); return; }
+  var label = lang === 'zh' ? '已复制 ' + url : 'copied ' + url;
+  try {
+    if (navigator && navigator.clipboard) navigator.clipboard.writeText(url);
+  } catch (error) {}
+  if (props.notice) props.notice('success', label);
+}
+
 function SettingsPage(props) {
   var t = props.t;
   var [settingsQuery, setSettingsQuery] = useState('');
@@ -6052,8 +6063,8 @@ function SettingsPage(props) {
           readonlySwitch('lanAccess'), readonlySwitch('dnsOverride'), switchRow('ipv6', 'ipv6'), switchRow('unifiedDelay', 'unifiedDelay'),
           selectRow('logLevel', CONFIG_LOG_LEVEL_OPTIONS, 'settingsLogLevel'),
           textRow('mixedPort', 'fieldMixedPort', null, true),
-          createElement(Row, { key: 'external', settings: true, label: t('externalController'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) }),
-          createElement(Row, { key: 'webui', settings: true, label: t('webInterface'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) }),
+          createElement(Row, { key: 'external', settings: true, label: t('externalController'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: props.status && props.status.controllerPort ? 'http://127.0.0.1:' + props.status.controllerPort : t('configure'), onClick: function () { copyEndpoint(props, t, props.status && props.status.controllerPort, props.lang); } }) }),
+          createElement(Row, { key: 'webui', settings: true, label: t('webInterface'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: 'http://127.0.0.1:' + ((props.status && props.status.mixedPort) || 0), onClick: function () { copyEndpoint(props, t, (props.status && props.status.mixedPort) || 0, props.lang); } }) }),
           createElement(CoreRow, { key: 'core', t: t, lang: props.lang, status: props.status, refresh: props.refresh }),
           createElement(Row, { key: 'geo', settings: true, label: t('updateGeoData'), control: createElement(Button, { variant: 'ghost', label: t('update'), onClick: function () { props.refresh(); } }) }),
           createElement(Row, { key: 'tunnels', settings: true, label: t('trafficTunnels'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) })
@@ -6105,7 +6116,7 @@ function SettingsPage(props) {
   );
 }
 
-return __exports(["formFromConfig","splitNoProxyList","SettingsPage"]);
+return __exports(["formFromConfig","splitNoProxyList","copyEndpoint","SettingsPage"]);
   };
   __defs["tabs/test.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };

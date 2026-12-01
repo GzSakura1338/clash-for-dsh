@@ -352,6 +352,40 @@ hideMessages = hideMessages.replace('    "groupCollapse": "收起",', '    "grou
 hideMessages = hideMessages.replace('    "groupCollapse": "Collapse",', '    "groupCollapse": "Collapse",\n    "hideUnavailable": "Hide unavailable",');
 fs.writeFileSync(path.join(SRC, 'messages.js'), hideMessages);
 
+// The external controller and web UI buttons copy the loopback endpoints
+// instead of being decorative no-ops.
+let settingsActions = fs.readFileSync(path.join(SRC, 'tabs/settings.js'), 'utf8');
+settingsActions = settingsActions.replace(
+  "          createElement(Row, { key: 'external', settings: true, label: t('externalController'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) }),",
+  `          createElement(Row, { key: 'external', settings: true, label: t('externalController'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: props.status && props.status.controllerPort ? 'http://127.0.0.1:' + props.status.controllerPort : t('configure'), onClick: function () { copyEndpoint(props, t, props.status && props.status.controllerPort, props.lang); } }) }),`,
+);
+settingsActions = settingsActions.replace(
+  "          createElement(Row, { key: 'webui', settings: true, label: t('webInterface'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) }),",
+  `          createElement(Row, { key: 'webui', settings: true, label: t('webInterface'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: 'http://127.0.0.1:' + ((props.status && props.status.mixedPort) || 0), onClick: function () { copyEndpoint(props, t, (props.status && props.status.mixedPort) || 0, props.lang); } }) }),`,
+);
+settingsActions = settingsActions.replace(
+  "export function SettingsPage(props) {",
+  `export function copyEndpoint(props, t, port, lang) {
+  var url = port ? 'http://127.0.0.1:' + port : '';
+  if (!url) { if (props.notice) props.notice('warning', lang === 'zh' ? '端口尚未分配' : 'port not assigned'); return; }
+  var label = lang === 'zh' ? '已复制 ' + url : 'copied ' + url;
+  try {
+    if (navigator && navigator.clipboard) navigator.clipboard.writeText(url);
+  } catch (error) {}
+  if (props.notice) props.notice('success', label);
+}
+
+export function SettingsPage(props) {`,
+);
+fs.writeFileSync(path.join(SRC, 'tabs/settings.js'), settingsActions);
+
+let copyGlyphs = fs.readFileSync(path.join(SRC, 'glyphs.js'), 'utf8');
+copyGlyphs = copyGlyphs.replace(
+  "  eyeOff: [",
+  "  copy: ['M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2m0 16H8V7h11z'],\n  eyeOff: [",
+);
+fs.writeFileSync(path.join(SRC, 'glyphs.js'), copyGlyphs);
+
 // Connections gain Verge's multi-select: a checkbox on every row, a select all
 // box in the header and a toolbar action that closes the checked entries.
 const connPath = path.join(SRC, 'tabs/connections.js');

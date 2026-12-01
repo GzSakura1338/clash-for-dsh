@@ -37,6 +37,16 @@ export function splitNoProxyList(text) {
   return String(text || '').split(/[\s,]+/).map(function (item) { return item.trim(); }).filter(Boolean);
 }
 
+export function copyEndpoint(props, t, port, lang) {
+  var url = port ? 'http://127.0.0.1:' + port : '';
+  if (!url) { if (props.notice) props.notice('warning', lang === 'zh' ? '端口尚未分配' : 'port not assigned'); return; }
+  var label = lang === 'zh' ? '已复制 ' + url : 'copied ' + url;
+  try {
+    if (navigator && navigator.clipboard) navigator.clipboard.writeText(url);
+  } catch (error) {}
+  if (props.notice) props.notice('success', label);
+}
+
 export function SettingsPage(props) {
   var t = props.t;
   var [settingsQuery, setSettingsQuery] = useState('');
@@ -379,8 +389,8 @@ export function SettingsPage(props) {
           readonlySwitch('lanAccess'), readonlySwitch('dnsOverride'), switchRow('ipv6', 'ipv6'), switchRow('unifiedDelay', 'unifiedDelay'),
           selectRow('logLevel', CONFIG_LOG_LEVEL_OPTIONS, 'settingsLogLevel'),
           textRow('mixedPort', 'fieldMixedPort', null, true),
-          createElement(Row, { key: 'external', settings: true, label: t('externalController'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) }),
-          createElement(Row, { key: 'webui', settings: true, label: t('webInterface'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) }),
+          createElement(Row, { key: 'external', settings: true, label: t('externalController'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: props.status && props.status.controllerPort ? 'http://127.0.0.1:' + props.status.controllerPort : t('configure'), onClick: function () { copyEndpoint(props, t, props.status && props.status.controllerPort, props.lang); } }) }),
+          createElement(Row, { key: 'webui', settings: true, label: t('webInterface'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: 'http://127.0.0.1:' + ((props.status && props.status.mixedPort) || 0), onClick: function () { copyEndpoint(props, t, (props.status && props.status.mixedPort) || 0, props.lang); } }) }),
           createElement(CoreRow, { key: 'core', t: t, lang: props.lang, status: props.status, refresh: props.refresh }),
           createElement(Row, { key: 'geo', settings: true, label: t('updateGeoData'), control: createElement(Button, { variant: 'ghost', label: t('update'), onClick: function () { props.refresh(); } }) }),
           createElement(Row, { key: 'tunnels', settings: true, label: t('trafficTunnels'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) })

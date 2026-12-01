@@ -194,6 +194,7 @@ if (!bundle.includes('backup/restore')) failures.push('backup card missing');
 if (!bundle.includes('sortDelay')) failures.push('proxy sort missing');
 if (!bundle.includes('data-clash-head')) failures.push('proxy head missing');
 if (!bundle.includes('hideUnavailable')) failures.push('hide-unavailable toggle missing');
+if (!bundle.includes('copyEndpoint')) failures.push('endpoint copy actions missing');
 if (!bundle.includes('data-clash-provider')) failures.push('rule providers card missing');
 if (!view.classes.has('clash-proxy-rail') || !view.classes.has('clash-proxy-main')) failures.push('shell layout classes missing');
 if (view.text.indexOf('Clash Verge') < 0) failures.push('brand text missing');
