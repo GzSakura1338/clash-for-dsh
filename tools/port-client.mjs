@@ -386,6 +386,49 @@ copyGlyphs = copyGlyphs.replace(
 );
 fs.writeFileSync(path.join(SRC, 'glyphs.js'), copyGlyphs);
 
+// Directories and the backup entry get real actions: copy the resolved path or
+// jump to the profile library where export/import lives.
+let dirActions = fs.readFileSync(path.join(SRC, 'tabs/settings.js'), 'utf8');
+dirActions = dirActions.replace(
+  "export function copyEndpoint(props, t, port, lang) {",
+  `export function copyPath(props, config, kind, t) {
+  var dir = '';
+  if (config) {
+    if (kind === 'config') dir = config.dataDir || '';
+    else if (kind === 'logs') dir = (config.dataDir || '') + '/logs';
+    else if (kind === 'core') dir = (config.dataDir || '') + '/../cache/clash-proxy';
+  }
+  if (!dir) { if (props.notice) props.notice('warning', t('configure')); return; }
+  try {
+    if (navigator && navigator.clipboard) navigator.clipboard.writeText(dir);
+  } catch (error) {}
+  if (props.notice) props.notice('success', dir);
+}
+
+export function copyEndpoint(props, t, port, lang) {`,
+);
+dirActions = dirActions.replace(
+  "createElement(Row, { key: 'backup', settings: true, label: t('backupSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),",
+  "createElement(Row, { key: 'backup', settings: true, label: t('backupSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('open'), onClick: function () { if (props.navigate) props.navigate('subscription'); } }) }),",
+);
+dirActions = dirActions.replace(
+  "createElement(Row, { key: 'configDir', settings: true, label: t('configDirectory'), control: createElement(Button, { variant: 'ghost', label: t('open'), onClick: noop }) }),",
+  "createElement(Row, { key: 'configDir', settings: true, label: t('configDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'config', t); } }) }),",
+);
+dirActions = dirActions.replace(
+  "createElement(Row, { key: 'coreDir', settings: true, label: t('coreDirectory'), control: createElement(Button, { variant: 'ghost', label: t('open'), onClick: noop }) }),",
+  "createElement(Row, { key: 'coreDir', settings: true, label: t('coreDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'core', t); } }) }),",
+);
+dirActions = dirActions.replace(
+  "createElement(Row, { key: 'logsDir', settings: true, label: t('logsDirectory'), control: createElement(Button, { variant: 'ghost', label: t('open'), onClick: noop }) }),",
+  "createElement(Row, { key: 'logsDir', settings: true, label: t('logsDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'logs', t); } }) }),",
+);
+dirActions = dirActions.replace(
+  "createElement(Row, { key: 'updates', settings: true, label: t('checkUpdates'), control: createElement(Button, { variant: 'ghost', label: t('check'), onClick: noop }) }),",
+  "createElement(Row, { key: 'updates', settings: true, label: t('checkUpdates'), control: createElement(Button, { variant: 'ghost', label: t('check'), onClick: function () { if (props.refresh) props.refresh(); if (props.notice) props.notice('info', t('check')); } }) }),",
+);
+fs.writeFileSync(path.join(SRC, 'tabs/settings.js'), dirActions);
+
 // Connections gain Verge's multi-select: a checkbox on every row, a select all
 // box in the header and a toolbar action that closes the checked entries.
 const connPath = path.join(SRC, 'tabs/connections.js');
