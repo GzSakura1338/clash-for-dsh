@@ -1,0 +1,313 @@
+// Profile library page — the Clash Verge profile manager: subscription source,
+// profile list (remote/local/merge/script/rules/proxies/groups), activation,
+// inline editor and reorder. Hand-written: tools/port-client.mjs never touches
+// this file (it only deletes what its manifest lists).
+
+import { createElement, useEffect, useMemo, useState } from './../react.js';
+import { apiGet, apiPost, apiRequest } from './../transport.js';
+import { Button, Card, Chip, EmptyState, Input, Loading, Segmented, StatusDot, Textarea } from './../primitives.js';
+import { normalizeError } from './../normalize.js';
+import { formatAge } from './../text.js';
+
+export const LIBRARY_STYLE_ID = 'clash-proxy-library-styles';
+export const TYPE_LABELS = {
+  remote: { zh: '远程', en: 'Remote', tone: 'primary' },
+  local: { zh: '本地', en: 'Local', tone: '' },
+  merge: { zh: '合并', en: 'Merge', tone: 'warning' },
+  script: { zh: '脚本', en: 'Script', tone: 'warning' },
+  rules: { zh: '规则', en: 'Rules', tone: '' },
+  proxies: { zh: '节点', en: 'Proxies', tone: '' },
+  groups: { zh: '策略组', en: 'Groups', tone: '' },
+};
+const send = (path, method, body) => apiRequest(path, { method, body: body === undefined ? {} : body });
+const CREATE_TYPES = ['remote', 'local', 'merge', 'script', 'rules', 'proxies', 'groups'];
+
+export const LIBRARY_CSS = `
+.clash-proxy-lib { display: flex; flex-direction: column; gap: 10px; }
+.clash-proxy-lib-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--background-color); }
+.clash-proxy-lib-row.is-current { border-color: var(--primary-main); }
+.clash-proxy-lib-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.clash-proxy-lib-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clash-proxy-lib-sub { font-size: 11px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clash-proxy-lib-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.clash-proxy-lib-create { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.clash-proxy-lib-create .clash-proxy-input { flex: 1 1 220px; min-width: 160px; }
+.clash-proxy-lib-editor { display: flex; flex-direction: column; gap: 8px; }
+.clash-proxy-lib-editor textarea.clash-proxy-textarea { min-height: 300px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.clash-proxy-lib-editor-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+`;
+
+export function ensureLibraryStyles() {
+  if (typeof document === 'undefined' || !document.head) return;
+  if (document.getElementById(LIBRARY_STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = LIBRARY_STYLE_ID;
+  style.textContent = LIBRARY_CSS;
+  document.head.appendChild(style);
+}
+
+export function ProfileLibraryPage(props) {
+  const t = props.t;
+  const zh = props.lang === 'zh';
+  const say = (zhText, enText) => (zh ? zhText : enText);
+  const notice = props.notice || function () {};
+
+  const [library, setLibrary] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [createType, setCreateType] = useState('remote');
+  const [createName, setCreateName] = useState('');
+  const [createSource, setCreateSource] = useState('');
+  const [subscribeUrl, setSubscribeUrl] = useState('');
+  const [summary, setSummary] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [draft, setDraft] = useState('');
+
+  useEffect(ensureLibraryStyles, []);
+
+  function load() {
+    apiGet('/profiles').then((result) => {
+      if (result.ok) {
+        setLibrary(result.data);
+        setError(null);
+      } else setError(normalizeError(result.error));
+    });
+    apiGet('/subscription').then((result) => {
+      if (result.ok) setSummary(result.data.subscription || result.data);
+    });
+  }
+
+  useEffect(load, [props.refreshToken]);
+
+  async function activate(uid) {
+    setBusy('select:' + uid);
+    const result = await apiPost('/profiles/' + uid + '/select', {});
+    setBusy('');
+    if (!result.ok) return setError(normalizeError(result.error));
+    notice(say('已切换到该配置', 'profile activated'));
+    load();
+    if (props.refreshStatus) props.refreshStatus();
+  }
+
+  async function saveSubscription() {
+    if (!subscribeUrl.trim()) return;
+    setBusy('subscription');
+    const result = await apiPost('/subscription', { url: subscribeUrl.trim() });
+    setBusy('');
+    if (!result.ok) return setError(normalizeError(result.error));
+    setSubscribeUrl('');
+    notice(say('订阅地址已保存', 'subscription saved'));
+    load();
+  }
+
+  async function refreshSubscription() {
+    setBusy('refresh-subscription');
+    const result = await apiPost('/subscription/refresh', {});
+    setBusy('');
+    if (!result.ok) return setError(normalizeError(result.error));
+    notice(say('订阅已更新', 'subscription refreshed'));
+    load();
+    if (props.refreshStatus) props.refreshStatus();
+  }
+
+  async function refreshItem(uid) {
+    setBusy('refresh:' + uid);
+    const result = await apiPost('/profiles/' + uid + '/refresh', {});
+    setBusy('');
+    if (!result.ok) return setError(normalizeError(result.error));
+    notice(say('配置已更新', 'profile refreshed'));
+    load();
+  }
+
+  async function removeItem(uid) {
+    setBusy('delete:' + uid);
+    const result = await send('/profiles/' + uid, 'DELETE');
+    setBusy('');
+    if (!result.ok) return setError(normalizeError(result.error));
+    notice(say('配置已删除', 'profile deleted'));
+    load();
+  }
+
+  function openEditor(item) {
+    setBusy('load:' + item.uid);
+    apiGet('/profiles/' + item.uid + '/file').then((result) => {
+      setBusy('');
+      if (!result.ok) return setError(normalizeError(result.error));
+      setEditing({ uid: item.uid, name: item.name, type: item.type });
+      setDraft((result.data || {}).text || '');
+      if (props.onDirtyChange) props.onDirtyChange(true);
+    });
+  }
+
+  async function saveEditor() {
+    if (!editing) return;
+    setBusy('save:' + editing.uid);
+    const result = await send('/profiles/' + editing.uid + '/file', 'PUT', { text: draft });
+    setBusy('');
+    if (!result.ok) return setError(normalizeError(result.error));
+    notice(say('内容已保存', 'file saved'));
+    setEditing(null);
+    if (props.onDirtyChange) props.onDirtyChange(false);
+    load();
+  }
+
+  function closeEditor() {
+    setEditing(null);
+    if (props.onDirtyChange) props.onDirtyChange(false);
+  }
+
+  async function createProfile() {
+    const body = { type: createType };
+    if (createName.trim()) body.name = createName.trim();
+    if (createType === 'remote') {
+      if (!createSource.trim()) return notice(say('远程配置需要 URL', 'remote profile needs a URL'));
+      body.url = createSource.trim();
+    } else if (createSource.trim()) {
+      body.file = createSource.trim();
+    }
+    setBusy('create');
+    const result = await apiPost('/profiles', body);
+    setBusy('');
+    if (!result.ok) return setError(normalizeError(result.error));
+    setCreateName('');
+    setCreateSource('');
+    notice(say('配置已创建', 'profile created'));
+    load();
+  }
+
+  async function move(uid, delta) {
+    const items = (library && library.items) || [];
+    const index = items.findIndex((item) => item.uid === uid);
+    const target = index + delta;
+    if (index < 0 || target < 0 || target >= items.length) return;
+    const uids = items.map((item) => item.uid);
+    uids.splice(target, 0, uids.splice(index, 1)[0]);
+    setBusy('reorder');
+    const result = await apiPost('/profiles/reorder', { uids });
+    setBusy('');
+    if (!result.ok) return setError(normalizeError(result.error));
+    load();
+  }
+
+  const items = (library && library.items) || [];
+  const current = library && library.current;
+  const summaryHost = summary && summary.host ? summary.host : '';
+  const summaryAge = summary && summary.updatedAt ? formatAge(t, summary.updatedAt) : '';
+
+  const listRows = useMemo(() => items.map((item) => {
+    const meta = TYPE_LABELS[item.type] || { zh: item.type, en: item.type, tone: '' };
+    const active = item.uid === current;
+    return createElement('div', {
+      key: item.uid,
+      className: 'clash-proxy-lib-row' + (active ? ' is-current' : ''),
+      'data-clash-profile': item.uid,
+    },
+      createElement(StatusDot, { tone: active ? 'success' : '' }),
+      createElement('div', { className: 'clash-proxy-lib-main' },
+        createElement('span', { className: 'clash-proxy-lib-name' }, item.name || item.uid),
+        createElement('span', { className: 'clash-proxy-lib-sub' },
+          meta[zh ? 'zh' : 'en'],
+          item.urlHost ? ' · ' + item.urlHost : '',
+          item.updated ? ' · ' + formatAge(t, item.updated) : ''
+        )
+      ),
+      createElement(Chip, { label: meta[zh ? 'zh' : 'en'], tone: meta.tone || undefined }),
+      createElement('div', { className: 'clash-proxy-lib-actions' },
+        active ? null : createElement(Button, { small: true, label: say('激活', 'Use'), busy: busy === 'select:' + item.uid, onClick: () => activate(item.uid) }),
+        createElement(Button, { small: true, iconOnly: true, icon: 'chevronRight', ariaLabel: say('上移', 'Move up'), onClick: () => move(item.uid, -1) }),
+        createElement(Button, { small: true, iconOnly: true, icon: 'chevronRight', ariaLabel: say('下移', 'Move down'), onClick: () => move(item.uid, 1) }),
+        createElement(Button, { small: true, label: say('编辑', 'Edit'), onClick: () => openEditor(item) }),
+        item.type === 'remote' ? createElement(Button, { small: true, iconOnly: true, icon: 'refresh', ariaLabel: say('刷新', 'Refresh'), busy: busy === 'refresh:' + item.uid, onClick: () => refreshItem(item.uid) }) : null,
+        createElement(Button, { small: true, variant: 'danger', iconOnly: true, icon: 'close', ariaLabel: say('删除', 'Delete'), busy: busy === 'delete:' + item.uid, onClick: () => removeItem(item.uid) })
+      )
+    );
+  }), [items, current, busy, zh]);
+
+  const subscriptionCard = createElement(Card, {
+    title: say('订阅来源', 'Subscription'),
+    icon: 'globe',
+    subtitle: summaryHost
+      ? summaryHost + (summaryAge ? ' · ' + summaryAge : '')
+      : say('尚未配置订阅地址', 'no subscription configured'),
+    actions: createElement(Button, { small: true, icon: 'refresh', label: say('更新', 'Update'), busy: busy === 'refresh-subscription', onClick: refreshSubscription })
+  },
+    createElement('div', { className: 'clash-proxy-lib-create' },
+      createElement(Input, {
+        value: subscribeUrl,
+        placeholder: say('粘贴订阅链接（会写入凭据，不回显）', 'paste a subscription URL (stored as a credential)'),
+        ariaLabel: say('订阅地址', 'subscription url'),
+        onChange: (event) => setSubscribeUrl(event.target.value)
+      }),
+      createElement(Button, { label: say('保存', 'Save'), variant: 'primary', busy: busy === 'subscription', onClick: saveSubscription })
+    )
+  );
+
+  const createCard = createElement(Card, {
+    title: say('新建配置', 'New profile'),
+    icon: 'folder',
+    subtitle: say('远程订阅、本地文件、合并、脚本与覆盖片段', 'remote, local, merge, script and override fragments')
+  },
+    createElement('div', { className: 'clash-proxy-lib-create' },
+      createElement(Segmented, {
+        small: true,
+        value: createType,
+        options: CREATE_TYPES.map((type) => ({ value: type, label: (TYPE_LABELS[type] || {})[zh ? 'zh' : 'en'] || type })),
+        onChange: setCreateType
+      }),
+      createElement(Input, { value: createName, placeholder: say('名称（可选）', 'name (optional)'), onChange: (event) => setCreateName(event.target.value) }),
+      createElement(Input, {
+        value: createSource,
+        placeholder: createType === 'remote' ? say('订阅 URL', 'subscription URL') : say('文件名（可留空）', 'file name (optional)'),
+        onChange: (event) => setCreateSource(event.target.value)
+      }),
+      createElement(Button, { label: say('创建', 'Create'), variant: 'primary', busy: busy === 'create', onClick: createProfile })
+    )
+  );
+
+  const listCard = createElement(Card, {
+    title: say('配置文件', 'Profiles'),
+    icon: 'profile',
+    subtitle: say('激活即重启内核；合并/脚本按列表顺序参与增强', 'activation restarts the kernel; merge/script apply in list order'),
+    actions: createElement(Button, { small: true, iconOnly: true, icon: 'refresh', ariaLabel: say('刷新列表', 'Reload'), onClick: load })
+  },
+    items.length ? createElement('div', { className: 'clash-proxy-lib' }, listRows) : createElement(EmptyState, { t, text: say('还没有配置文件', 'no profiles yet') })
+  );
+
+  const editorCard = editing ? createElement(Card, {
+    title: say('编辑', 'Edit') + ' — ' + editing.name,
+    icon: 'profile',
+    subtitle: editing.type,
+    actions: createElement(Button, { small: true, iconOnly: true, icon: 'close', ariaLabel: say('关闭', 'Close'), onClick: closeEditor })
+  },
+    createElement('div', { className: 'clash-proxy-lib-editor' },
+      createElement(Textarea, {
+        value: draft,
+        ariaLabel: say('配置内容', 'profile content'),
+        onChange: (event) => {
+          setDraft(event.target.value);
+          if (props.onDirtyChange) props.onDirtyChange(true);
+        }
+      }),
+      createElement('div', { className: 'clash-proxy-lib-editor-foot' },
+        createElement('span', { className: 'clash-proxy-lib-sub' }, say('保存后若为当前配置会自动重载内核', 'saving the active profile reloads the kernel')),
+        createElement(Button, { label: say('保存', 'Save'), variant: 'primary', busy: busy === 'save:' + editing.uid, onClick: saveEditor })
+      )
+    )
+  ) : null;
+
+  const errorBanner = error ? createElement(Card, {
+    title: say('操作失败', 'operation failed'),
+    icon: 'shield'
+  }, createElement('div', { className: 'clash-proxy-lib-sub' }, error.code + ': ' + error.message)) : null;
+
+  if (!library && !error) return createElement(Loading, { t });
+
+  return createElement('div', { className: 'clash-proxy-lib', 'data-clash-library': '1' },
+    errorBanner,
+    editorCard,
+    subscriptionCard,
+    listCard,
+    createCard
+  );
+}
+

@@ -160,6 +160,8 @@ if (navItems !== 8) failures.push(`expected 8 nav entries, got ${navItems}`);
 if ((view.counts.get('clash-proxy-card') || 0) < 8) failures.push('home cards missing');
 if (!view.classes.has('clash-proxy-rail') || !view.classes.has('clash-proxy-main')) failures.push('shell layout classes missing');
 if (view.text.indexOf('Clash Verge') < 0) failures.push('brand text missing');
+if (!bundle.includes('clash-proxy-lib-row')) failures.push('profile library page missing from the bundle');
+if (!bundle.includes('ProfileLibraryPage')) failures.push('subscription tab is not wired to the profile library');
 for (const label of ['首页', '代理', '订阅', '连接', '规则', '日志', '测试', '设置']) {
   if (view.text.indexOf(label) < 0) failures.push(`missing nav label ${label}`);
 }

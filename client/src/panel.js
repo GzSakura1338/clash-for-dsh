@@ -13,7 +13,7 @@ import { createElement, useCallback, useEffect, useRef, useState } from './react
 import { ConnectionsPage } from './tabs/connections.js';
 import { HomePage } from './tabs/home.js';
 import { LogsPage } from './tabs/logs.js';
-import { SubscriptionPage } from './tabs/profile.js';
+import { ProfileLibraryPage } from './tabs/profile-library.js';
 import { ProxiesPage } from './tabs/proxies.js';
 import { RulesPage } from './tabs/rules.js';
 import { SettingsPage } from './tabs/settings.js';
@@ -142,7 +142,7 @@ export function ClashProxyPage(props) {
   };
   var pageNode;
   if (page === 'proxies') pageNode = createElement(ProxiesPage, pageProps);
-  else if (page === 'subscription') pageNode = createElement(SubscriptionPage, pageProps);
+  else if (page === 'subscription') pageNode = createElement(ProfileLibraryPage, pageProps);
   else if (page === 'connections') pageNode = createElement(ConnectionsPage, pageProps);
   else if (page === 'rules') pageNode = createElement(RulesPage, pageProps);
   else if (page === 'logs') pageNode = createElement(LogsPage, pageProps);

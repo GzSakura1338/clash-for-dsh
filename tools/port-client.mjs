@@ -151,7 +151,13 @@ if (missingGroup.length || duplicated.length) {
   throw new Error(`grouping incomplete: ungrouped=${missingGroup.join(',')} duplicated=${duplicated.join(',')}`);
 }
 
-fs.rmSync(SRC, { recursive: true, force: true });
+// Only files this script generated are removed; hand-written modules (the
+// profile library and friends) live beside them and must survive a re-port.
+const MANIFEST = path.join(SRC, '.generated.json');
+if (fs.existsSync(MANIFEST)) {
+  const previous = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
+  for (const file of previous) fs.rmSync(path.join(SRC, file), { force: true });
+}
 fs.mkdirSync(SRC, { recursive: true });
 
 const DECL_RE = /(?:^|\n)(?:export\s+)?(?:const|let|var|function|class)\s+([A-Za-z0-9_]+)/g;
@@ -229,5 +235,20 @@ export const apply = activate;
 `;
 fs.writeFileSync(path.join(SRC, 'entry.js'), written.get('entry'));
 fs.writeFileSync(path.join(SRC, 'index.js'), entry);
+
+// The subscription tab is replaced by a hand-written profile library that also
+// carries the subscription source card; the ported page stays available for
+// reference through its own module.
+const panelPath = path.join(SRC, 'panel.js');
+let panel = fs.readFileSync(panelPath, 'utf8');
+panel = panel.replace(
+  "import { SubscriptionPage } from './tabs/profile.js';",
+  "import { ProfileLibraryPage } from './tabs/profile-library.js';",
+);
+panel = panel.replace('createElement(SubscriptionPage, pageProps)', 'createElement(ProfileLibraryPage, pageProps)');
+fs.writeFileSync(panelPath, panel);
+
+const generated = [...written.keys()].map((file) => `${file}.js`).concat(['entry.js', 'index.js', 'panel.js']);
+fs.writeFileSync(MANIFEST, JSON.stringify([...new Set(generated)].sort(), null, 2) + '\n');
 
 console.log(`ported ${units.length} units into ${written.size} modules (${fs.readdirSync(SRC).length} files)`);
