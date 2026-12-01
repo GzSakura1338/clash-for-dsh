@@ -9,6 +9,7 @@ import { Button, Card, CardError, Input, LabelText, Segmented } from '../primiti
 import { Fragment, createElement, useCallback, useState } from '../react.js';
 import { formatBytes, formatDuration, plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
+import { orderConnections } from '../lib/ordering.js';
 export function connectionChainText(entry) {
   var chains = entry && entry.chains ? entry.chains : [];
   if (!chains.length) return '';
@@ -51,14 +52,7 @@ export function ConnectionsPage(props) {
       matches(entry.chains.join(' '));
   }) : connections;
 
-  visible = visible.filter(function (entry) {
-    return netFilter === 'all' || String(entry.network || '').toLowerCase() === netFilter;
-  });
-  visible = visible.slice().sort(function (a, b) {
-    if (orderKey === 'upload') return (b.upload || 0) - (a.upload || 0);
-    if (orderKey === 'download') return (b.download || 0) - (a.download || 0);
-    return (b.startMs || 0) - (a.startMs || 0);
-  });
+  visible = orderConnections(visible, netFilter, orderKey);
 
   function closeAll() {
     if (clearing) return;

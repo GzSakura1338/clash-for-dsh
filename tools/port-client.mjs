@@ -327,7 +327,11 @@ connections = connections.replace(
 );
 connections = connections.replace(
   "  function closeAll() {",
-  "  visible = visible.filter(function (entry) {\n    return netFilter === 'all' || String(entry.network || '').toLowerCase() === netFilter;\n  });\n  visible = visible.slice().sort(function (a, b) {\n    if (orderKey === 'upload') return (b.upload || 0) - (a.upload || 0);\n    if (orderKey === 'download') return (b.download || 0) - (a.download || 0);\n    return (b.startMs || 0) - (a.startMs || 0);\n  });\n\n  function closeAll() {",
+  "  visible = orderConnections(visible, netFilter, orderKey);\n\n  function closeAll() {",
+);
+connections = connections.replace(
+  "import { apiGet, apiPost } from '../transport.js';",
+  "import { apiGet, apiPost } from '../transport.js';\nimport { orderConnections } from '../lib/ordering.js';",
 );
 connections = connections.replace(
   "        createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })",
@@ -348,8 +352,12 @@ proxies = proxies.replace(
   "  var [sortGroups, setSortGroups] = useState({});\n  var [globalSort, setGlobalSort] = useState(0);",
 );
 proxies = proxies.replace(
+  "import { apiGet, apiPost } from '../transport.js';",
+  "import { apiGet, apiPost } from '../transport.js';\nimport { sortNodes } from '../lib/ordering.js';",
+);
+proxies = proxies.replace(
   "    var nodes = groupPlainNodes(group, map);",
-  "    var nodes = groupPlainNodes(group, map);\n    if (globalSort === 1) nodes = nodes.slice().sort(function (a, b) {\n      return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);\n    });\n    if (globalSort === 2) nodes = nodes.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });",
+  "    var nodes = groupPlainNodes(group, map);\n    if (globalSort === 1) nodes = sortNodes(nodes, 'delay', function (node) { return groupNodeDelay(overlay, group.name, node); });\n    if (globalSort === 2) nodes = sortNodes(nodes, 'name');",
 );
 proxies = proxies.replace(
   "      createElement(Button, { icon: 'chain', label: t('chainProxy'), disabled: true })",

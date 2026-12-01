@@ -10,6 +10,7 @@ import { Button, Card, CardError, Chip, DelayPill, EmptyState, Input, LabelText,
 import { Fragment, createElement, useCallback, useRef, useState } from '../react.js';
 import { plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
+import { sortNodes } from '../lib/ordering.js';
 export function groupNodeDelay(overlay, groupName, node) {
   var bucket = overlay[groupName];
   if (bucket && bucket[node.name] !== undefined) return bucket[node.name];
@@ -221,10 +222,8 @@ export function ProxiesPage(props) {
     var expanded = !!expandedGroups[group.name];
     var children = groupChildren(group, map);
     var nodes = groupPlainNodes(group, map);
-    if (globalSort === 1) nodes = nodes.slice().sort(function (a, b) {
-      return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);
-    });
-    if (globalSort === 2) nodes = nodes.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    if (globalSort === 1) nodes = sortNodes(nodes, 'delay', function (node) { return groupNodeDelay(overlay, group.name, node); });
+    if (globalSort === 2) nodes = sortNodes(nodes, 'name');
     var nodeCount = group.nodes.length;
     if (sortGroups[group.name]) nodes = nodes.slice().sort(function (a, b) {
       return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);

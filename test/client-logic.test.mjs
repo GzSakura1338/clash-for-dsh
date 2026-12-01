@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { filterConnections, orderConnections, sortConnections, sortNodes } from '../client/src/lib/ordering.js';
+
+const nodes = [
+  { name: 'HK-01', delay: 90 },
+  { name: 'AU-01', delay: 320 },
+  { name: 'JP-01', delay: 0 },
+];
+
+test('sortNodes keeps order by default and sorts by delay or name', () => {
+  assert.deepEqual(sortNodes(nodes, 'default').map((n) => n.name), ['HK-01', 'AU-01', 'JP-01']);
+  const delayOf = (node) => node.delay;
+  assert.deepEqual(sortNodes(nodes, 'delay', delayOf).map((n) => n.name), ['HK-01', 'AU-01', 'JP-01']);
+  assert.deepEqual(sortNodes(nodes, 'name').map((n) => n.name), ['AU-01', 'HK-01', 'JP-01']);
+});
+
+test('sortNodes treats missing delays as lowest priority', () => {
+  const mixed = [{ name: 'b', delay: 120 }, { name: 'a' }, { name: 'c', delay: 40 }];
+  assert.deepEqual(sortNodes(mixed, 'delay', (n) => n.delay).map((n) => n.name), ['c', 'b', 'a']);
+});
+
+const connections = [
+  { id: 'a', network: 'tcp', upload: 10, download: 400, startMs: 5 },
+  { id: 'b', network: 'udp', upload: 900, download: 10, startMs: 30 },
+  { id: 'c', network: 'tcp', upload: 20, download: 50, startMs: 50 },
+];
+
+test('connection filters split transports', () => {
+  assert.deepEqual(filterConnections(connections, 'all').map((c) => c.id), ['a', 'b', 'c']);
+  assert.deepEqual(filterConnections(connections, 'tcp').map((c) => c.id), ['a', 'c']);
+  assert.deepEqual(filterConnections(connections, 'udp').map((c) => c.id), ['b']);
+});
+
+test('connection ordering follows verage start and rate orderings', () => {
+  assert.deepEqual(sortConnections(connections, 'default').map((c) => c.id), ['c', 'b', 'a']);
+  assert.deepEqual(sortConnections(connections, 'upload').map((c) => c.id), ['b', 'c', 'a']);
+  assert.deepEqual(sortConnections(connections, 'download').map((c) => c.id), ['a', 'c', 'b']);
+  assert.deepEqual(orderConnections(connections, 'tcp', 'download').map((c) => c.id), ['a', 'c']);
+});

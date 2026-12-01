@@ -1770,6 +1770,39 @@ const apply = activate;
 
 return __exports(["name","inject","apply"]);
   };
+  __defs["lib/ordering.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+const SORT_MODES = ['default', 'delay', 'name'];
+
+function sortNodes(nodes, mode, delayOf) {
+  const list = Array.isArray(nodes) ? nodes.slice() : [];
+  if (mode === 'delay') {
+    const read = typeof delayOf === 'function' ? delayOf : () => Infinity;
+    return list.sort((a, b) => (read(a) || Infinity) - (read(b) || Infinity));
+  }
+  if (mode === 'name') return list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  return list;
+}
+
+function filterConnections(list, netFilter) {
+  if (!Array.isArray(list)) return [];
+  if (!netFilter || netFilter === 'all') return list.slice();
+  return list.filter((entry) => String((entry && entry.network) || '').toLowerCase() === netFilter);
+}
+
+function sortConnections(list, orderKey) {
+  const items = Array.isArray(list) ? list.slice() : [];
+  if (orderKey === 'upload') return items.sort((a, b) => (b.upload || 0) - (a.upload || 0));
+  if (orderKey === 'download') return items.sort((a, b) => (b.download || 0) - (a.download || 0));
+  return items.sort((a, b) => (b.startMs || 0) - (a.startMs || 0));
+}
+
+function orderConnections(list, netFilter, orderKey) {
+  return sortConnections(filterConnections(list, netFilter), orderKey);
+}
+
+return __exports(["SORT_MODES","sortNodes","filterConnections","sortConnections","orderConnections"]);
+  };
   __defs["messages.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 // messages.js — ported verbatim from the legacy bundle; keep the rendering
@@ -3484,6 +3517,7 @@ var { Button, Card, CardError, Input, LabelText, Segmented } = __req("primitives
 var { Fragment, createElement, useCallback, useState } = __req("react.js");
 var { formatBytes, formatDuration, plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
+var { orderConnections } = __req("lib/ordering.js");
 function connectionChainText(entry) {
   var chains = entry && entry.chains ? entry.chains : [];
   if (!chains.length) return '';
@@ -3526,14 +3560,7 @@ function ConnectionsPage(props) {
       matches(entry.chains.join(' '));
   }) : connections;
 
-  visible = visible.filter(function (entry) {
-    return netFilter === 'all' || String(entry.network || '').toLowerCase() === netFilter;
-  });
-  visible = visible.slice().sort(function (a, b) {
-    if (orderKey === 'upload') return (b.upload || 0) - (a.upload || 0);
-    if (orderKey === 'download') return (b.download || 0) - (a.download || 0);
-    return (b.startMs || 0) - (a.startMs || 0);
-  });
+  visible = orderConnections(visible, netFilter, orderKey);
 
   function closeAll() {
     if (clearing) return;
@@ -4917,6 +4944,7 @@ var { Button, Card, CardError, Chip, DelayPill, EmptyState, Input, LabelText, Lo
 var { Fragment, createElement, useCallback, useRef, useState } = __req("react.js");
 var { plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
+var { sortNodes } = __req("lib/ordering.js");
 function groupNodeDelay(overlay, groupName, node) {
   var bucket = overlay[groupName];
   if (bucket && bucket[node.name] !== undefined) return bucket[node.name];
@@ -5128,10 +5156,8 @@ function ProxiesPage(props) {
     var expanded = !!expandedGroups[group.name];
     var children = groupChildren(group, map);
     var nodes = groupPlainNodes(group, map);
-    if (globalSort === 1) nodes = nodes.slice().sort(function (a, b) {
-      return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);
-    });
-    if (globalSort === 2) nodes = nodes.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    if (globalSort === 1) nodes = sortNodes(nodes, 'delay', function (node) { return groupNodeDelay(overlay, group.name, node); });
+    if (globalSort === 2) nodes = sortNodes(nodes, 'name');
     var nodeCount = group.nodes.length;
     if (sortGroups[group.name]) nodes = nodes.slice().sort(function (a, b) {
       return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);

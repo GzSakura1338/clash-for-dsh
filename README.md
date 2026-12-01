@@ -36,7 +36,7 @@ Clash for dsh/
 ├── client/
 │   ├── src/              # 浏览器源码（ESM + React.createElement，无 JSX）：core/react/messages/glyphs/
 │   │                     #   text/normalize/groups/guards/transport/hooks/css/primitives/charts/
-│   │                     #   panel/entry + tabs/{home,proxies,profile,connections,rules,logs,test,settings}
+│   │                     #   panel/entry + tabs/{home,proxies,profile,profile-library,connections,rules,logs,test,settings,unlock,net-card} + lib/ordering
 │   │                     #   tabs/profile-library.js 手写配置库页；tabs/unlock.js 手写解锁页
 │   ├── legacy/client.js  # 移植用的旧单文件 bundle（保真 oracle，勿手改）
 │   └── client.js         # 由 tools/assemble-client.mjs 生成的单文件模块（勿手改）

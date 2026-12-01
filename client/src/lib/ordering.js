@@ -1,0 +1,28 @@
+export const SORT_MODES = ['default', 'delay', 'name'];
+
+export function sortNodes(nodes, mode, delayOf) {
+  const list = Array.isArray(nodes) ? nodes.slice() : [];
+  if (mode === 'delay') {
+    const read = typeof delayOf === 'function' ? delayOf : () => Infinity;
+    return list.sort((a, b) => (read(a) || Infinity) - (read(b) || Infinity));
+  }
+  if (mode === 'name') return list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  return list;
+}
+
+export function filterConnections(list, netFilter) {
+  if (!Array.isArray(list)) return [];
+  if (!netFilter || netFilter === 'all') return list.slice();
+  return list.filter((entry) => String((entry && entry.network) || '').toLowerCase() === netFilter);
+}
+
+export function sortConnections(list, orderKey) {
+  const items = Array.isArray(list) ? list.slice() : [];
+  if (orderKey === 'upload') return items.sort((a, b) => (b.upload || 0) - (a.upload || 0));
+  if (orderKey === 'download') return items.sort((a, b) => (b.download || 0) - (a.download || 0));
+  return items.sort((a, b) => (b.startMs || 0) - (a.startMs || 0));
+}
+
+export function orderConnections(list, netFilter, orderKey) {
+  return sortConnections(filterConnections(list, netFilter), orderKey);
+}
