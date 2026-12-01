@@ -1,13 +1,27 @@
 import { selectProxy, getDelay } from '../../control/proxies.js';
 import { closeConnection } from '../../control/connections.js';
 import { setMode } from '../../control/rules.js';
+import { ClashProxyError } from '../../infra/errors.js';
 
 export function selectNode(engine, group, node) {
   return selectProxy(engine.client, group, node);
 }
 
-export function delayOf(engine, { name, url, timeout }) {
-  return getDelay(engine.client, { name, url, timeout: timeout || 5000 });
+export async function delayOf(engine, { name, nodes, url, timeout } = {}) {
+  const timeoutMs = timeout || 5000;
+  const batch = Array.isArray(nodes) && nodes.length ? nodes : name ? [name] : [];
+  if (!batch.length) throw new ClashProxyError('E_PROXY_NODE', 'delay needs a node name or a node list');
+  const results = {};
+  await Promise.all(
+    batch.map(async (entry) => {
+      try {
+        results[entry] = await getDelay(engine.client, { name: entry, url, timeout: timeoutMs });
+      } catch (error) {
+        results[entry] = { delay: 0, alive: false, error: error.message || String(error) };
+      }
+    }),
+  );
+  return results;
 }
 
 export function closeConnectionOf(engine, id) {

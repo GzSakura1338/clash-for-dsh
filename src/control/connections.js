@@ -16,8 +16,11 @@ export async function getConnections(client) {
 }
 
 export async function closeConnection(client, id) {
-  if (!id) throw new ClashProxyError('E_CONNECTION_NOT_FOUND', 'connection id is empty');
   const { items } = await getConnections(client);
+  if (!id) {
+    for (const entry of items) await client.delete(`/connections/${encodeURIComponent(entry.id)}`);
+    return { closed: items.length };
+  }
   if (!items.some((entry) => entry.id === id)) throw new ClashProxyError('E_CONNECTION_NOT_FOUND', `connection not found: ${id}`);
   await client.delete(`/connections/${encodeURIComponent(id)}`);
   return { id };

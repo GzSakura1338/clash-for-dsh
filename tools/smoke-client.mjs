@@ -1,0 +1,171 @@
+// Headless smoke for the browser bundle: builds client/src in memory, loads it
+// through a stub module loader, runs plugin activation against a fake Cordis
+// context, and renders the panel tree with a stub React to assert the shell
+// and home cards exist. Catches linking errors, slot registrations without a
+// page, and markup regressions that a plain `node --check` cannot see.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+
+function buildBundle() {
+  return execFileSync('node', [path.join(ROOT, 'tools', 'assemble-client.mjs'), '--stdout'], {
+    encoding: 'utf8',
+    maxBuffer: 8 * 1024 * 1024,
+  });
+}
+
+function stubReact() {
+  function createElement(type, props, ...children) {
+    return { type, props: props || {}, children };
+  }
+  function useState(initial) {
+    const value = typeof initial === 'function' ? initial() : initial;
+    return [value, () => {}];
+  }
+  function useEffect() {}
+  function useRef() {
+    return { current: null };
+  }
+  return {
+    createElement,
+    Fragment: 'Fragment',
+    useState,
+    useEffect,
+    useMemo: (fn) => fn(),
+    useCallback: (fn) => fn,
+    useRef,
+  };
+}
+
+function walk(node, visit) {
+  if (!node || typeof node !== 'object') return;
+  if (Array.isArray(node)) {
+    for (const entry of node) walk(entry, visit);
+    return;
+  }
+  if (typeof node.type === 'function') {
+    walk(node.type(node.props), visit);
+    return;
+  }
+  visit(node);
+  for (const child of node.children || []) walk(child, visit);
+}
+
+function collect(root) {
+  const classes = new Set();
+  const testIds = new Set();
+  const text = [];
+  const visit = (node) => {
+    if (node === null || node === undefined || typeof node === 'boolean') return;
+    if (typeof node === 'string' || typeof node === 'number') {
+      text.push(String(node));
+      return;
+    }
+    if (Array.isArray(node)) {
+      for (const entry of node) visit(entry);
+      return;
+    }
+    if (typeof node.type === 'function') {
+      visit(node.type(node.props));
+      return;
+    }
+    for (const chunk of node.props && node.props.className ? String(node.props.className).split(' ') : []) {
+      if (chunk) classes.add(chunk);
+    }
+    if (node.props && node.props['data-test']) testIds.add(node.props['data-test']);
+    if (node.props && node.props['aria-label']) text.push(String(node.props['aria-label']));
+    for (const child of node.children || []) visit(child);
+  };
+  visit(root);
+  return { classes, testIds, text: text.join(' ') };
+}
+
+const bundle = buildBundle();
+const React = stubReact();
+const registrations = [];
+const localeRegistrations = [];
+let exports = null;
+
+const window = {
+  __ModuleLoader__: {
+    load({ factory }) {
+      exports = factory((name) => {
+        if (name === 'react') return React;
+        throw new Error(`unexpected require: ${name}`);
+      });
+    },
+  },
+};
+
+new Function('window', `${bundle}\nreturn window;`)(window);
+
+const ctx = {
+  effect(fn) {
+    const disposer = fn();
+    return () => {
+      if (typeof disposer === 'function') disposer();
+    };
+  },
+  locale: {
+    register(ns, dict) {
+      localeRegistrations.push({ ns, keys: Object.keys(dict) });
+      return () => {};
+    },
+    bind(ns) {
+      return (key) => (key === 'panelLabel' ? 'Clash' : key);
+    },
+    subscribe() {
+      return () => {};
+    },
+  },
+  slots: {
+    inject(name, callback) {
+      const result = callback();
+      if (result && typeof result.next === 'function') {
+        let step = result.next();
+        while (!step && typeof result.next === 'function') step = result.next();
+        while (step && !step.done) step = result.next();
+      }
+      return () => {};
+    },
+    register(options, component) {
+      registrations.push({ slot: options.name, id: options.id || options.key, component, label: options.label });
+      return () => {};
+    },
+  },
+};
+
+exports.apply(ctx);
+
+const failures = [];
+if (registrations.length !== 2) failures.push(`expected 2 slot registrations, got ${registrations.length}`);
+const panel = registrations.find((entry) => entry.slot === 'sidebar.panellist');
+const main = registrations.find((entry) => entry.slot === 'main');
+if (!panel) failures.push('sidebar.panellist registration missing');
+if (!main) failures.push('main registration missing');
+if (panel && typeof panel.label !== 'function') failures.push('panel label must be a function');
+if (panel && panel.label() !== 'Clash') failures.push(`panel label resolved to ${panel && panel.label()} instead of Clash`);
+if (!localeRegistrations.length) failures.push('locale dictionary not registered');
+
+const tree = React.createElement(main.component, {});
+const view = collect(tree);
+for (const id of ['nav-home', 'nav-proxies', 'nav-profile', 'nav-connections', 'nav-rules', 'nav-logs', 'nav-test', 'nav-settings']) {
+  if (!view.testIds.has(id)) failures.push(`missing nav entry ${id}`);
+}
+for (const id of ['card-profile', 'card-proxy', 'card-mode', 'card-network', 'card-traffic', 'card-clashinfo']) {
+  if (!view.testIds.has(id)) failures.push(`missing home card ${id}`);
+}
+if (!view.classes.has('cv-rail') || !view.classes.has('cv-main')) failures.push('shell layout classes missing');
+if (view.text.indexOf('Clash Verge') < 0) failures.push('brand text missing');
+
+if (failures.length) {
+  console.error('client smoke failed:');
+  for (const failure of failures) console.error(` - ${failure}`);
+  process.exitCode = 1;
+} else {
+  console.log(`client smoke: ok — ${bundle.length} byte bundle, 2 slot registrations, 8 nav entries, 6 home cards`);
+}
+void fs;

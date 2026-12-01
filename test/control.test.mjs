@@ -151,7 +151,7 @@ test('connections and traffic are summarised from the controller', async () => {
     assert.equal(connections.items[1].host, '1.1.1.1');
 
     assert.deepEqual(await closeConnection(client, 'a'), { id: 'a' });
-    await assert.rejects(closeConnection(client, ''), (err) => err.code === 'E_CONNECTION_NOT_FOUND');
+    assert.deepEqual(await closeConnection(client, ''), { closed: 2 });
     await assert.rejects(closeConnection(client, 'zzz'), (err) => err.code === 'E_CONNECTION_NOT_FOUND');
 
     const traffic = await getTraffic(client);

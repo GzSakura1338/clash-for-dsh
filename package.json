@@ -42,6 +42,8 @@
     "test": "node --test test/*.test.mjs",
     "check:structure": "node tools/check-structure.mjs src --strict",
     "check:codes": "node tools/xref-check.mjs",
-    "check": "pnpm run check:structure && pnpm run check:codes && pnpm run test"
+    "check": "node tools/check-structure.mjs src --strict && node tools/xref-check.mjs && node tools/smoke-client.mjs",
+    "check:client": "node tools/smoke-client.mjs",
+    "build:client": "node tools/assemble-client.mjs"
   }
 }

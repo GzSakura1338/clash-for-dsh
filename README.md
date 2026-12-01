@@ -8,7 +8,7 @@
 
 > 当前状态：已在 `/data/dsh/profiles/web` 安装启用并端到端实测（内核运行、DSH 自身与 bash 子进程经订阅节点出网、面板 8 页可用、模型调用仍走 DIRECT）。设计/落地证据见 `DESIGN.md` §19–§21。
 >
-> 后端已按 [`docs/backend-refactor/00-index.md`](docs/backend-refactor/00-index.md) 的四层结构重构完成：`src/{infra,profile,enhance,kernel,state,control,egress,app,host}`，旧的 `lib/`、`server/` 已删除。接口契约见 [`05-contracts.md`](docs/backend-refactor/05-contracts.md)。`pnpm test` 76 例、`node tools/check-structure.mjs src` 无违规（69 文件 3913 行、注释 0.1%、最大文件 222 行）、`node tools/xref-check.mjs` 58 码对齐。
+> 后端已按 [`docs/backend-refactor/00-index.md`](docs/backend-refactor/00-index.md) 的四层结构重构完成：`src/{infra,profile,enhance,kernel,state,control,egress,app,host}`，旧的 `lib/`、`server/` 已删除。接口契约见 [`05-contracts.md`](docs/backend-refactor/05-contracts.md)。`pnpm test` 76 例、`node tools/check-structure.mjs src` 无违规（69 文件 3944 行、注释 0.1%、最大文件 222 行）、`node tools/xref-check.mjs` 58 码对齐。
 
 ## 目录结构
 
@@ -32,7 +32,9 @@ Clash for dsh/
 │   ├── state/            # 运行时状态、state.json 持久化、锁表、定时器注册表
 │   ├── egress/           # 代理策略安装/还原、环境变量与 Dispatcher 快照
 │   └── infra/            # 基础设施：config/normalize/values、credentials、errors、paths、yaml、fs、log、ids
-├── client/client.js      # 预构建浏览器模块：sidebar.panellist 入口 + main 八页 Verge 风格控制台
+├── client/
+│   ├── src/              # 浏览器源码（ESM + React.createElement，无 JSX）：shell/pages/ui/theme/api/i18n
+│   └── client.js         # 由 tools/assemble-client.mjs 生成的单文件模块（勿手改）
 ├── locale/{en,zh}.json   # 插件展示元数据（`meta.detail` 指向 docs/DETAIL.md）
 ├── docs/DETAIL.md        # 插件详情页文档（中文为主）
 ├── docs/backend-refactor/ # 后端重构设计文档（00 索引 … 08 迁移批次）
@@ -41,7 +43,7 @@ Clash for dsh/
 ├── README.md             # 本文件（用户向说明）
 ├── DESIGN.md             # 设计文档 + P0 冒烟测试记录（开发参考，不随 npm 打包）
 ├── test/                 # node --test 单测（infra/profile/enhance/kernel/control/service/host/plugin）
-├── tools/                # check-structure.mjs（AC-101…115）、xref-check.mjs（错误码对齐）
+├── tools/                # check-structure.mjs（AC-101…115）、xref-check.mjs（错误码对齐）、assemble-client.mjs、smoke-client.mjs
 └── skid/                 # 参考实现：Clash Verge Rev 上游 checkout（含 .git），只读对照用
 ```
 
@@ -157,9 +159,9 @@ wc -c docs/DETAIL.md icon.svg
 
 ## 开发与测试提示
 
-- 无构建步骤：`index.js`/`src/` 是 Node ESM 源码，`client/client.js` 是预构建的浏览器模块（`window.__ModuleLoader__.load({ id:'@local/dsh-clash-proxy', factory })` 形态，只需 `react`/`react-dom`/`react/jsx-runtime`）。
+- Host 无构建步骤：`index.js`/`src/` 是 Node ESM 源码。前端有一步构建：`pnpm run build:client`（`node tools/assemble-client.mjs`）把 `client/src/**/*.js` 装配成 `client/client.js`（`window.__ModuleLoader__.load({ id:'@local/dsh-clash-proxy', factory })` 形态，只 require `react`）。
 - 改 Host 代码后：重新安装/重启相关 bundle 以加载新模块（是否需要重启待验证）；改 `client/client.js` 后需要刷新页面（HMR 是否自动生效待验证）。
-- 语法检查：`node --check index.js src/**/*.js client/client.js`；测试 `pnpm test`（或 `node --test test/*.test.mjs`）；结构与错误码 `pnpm run check`。
+- 语法检查：`node --check index.js src/**/*.js client/client.js`；测试 `pnpm test`（或 `node --test test/*.test.mjs`）；结构与错误码 + 前端冒烟 `pnpm run check`（= `check:structure` + `check:codes` + `check:client`）。
 - 不安装插件也能做的离线测试放 `/tmp/clash-impl-test/<名字>/`：配置/凭据/二进制/代理策略的纯函数与 HTTP 桩测试；**不要**改 profile、不要重启 DSH、不要启动正式 mihomo 监听外网。
 - 与 mihomo/DSH 版本敏感的点：`@deepseek-ai/dsh-http-proxy` 是 ESM-only 的运行时安装 API；`@deepseek-ai/dsh-subprocess` 的 `spawn`/collect 选项；`ctx.webServer.register` 与 `connection.requestRejection`/`admit` 的请求门。升级 DSH 后先跑回归（见 `DESIGN.md` §16 测试计划）。
 - P0 冒烟测试记录（mihomo 运行时 9 组、DSH 代理库 8 组）在 `DESIGN.md` 附录 C；已知限制与风险见 `DESIGN.md` §10、§11、§17 及本仓库 `docs/DETAIL.md`。
