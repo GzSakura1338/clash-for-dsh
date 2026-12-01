@@ -29,6 +29,7 @@ Clash for dsh/
 │   ├── enhance/          # 增强管线：seq/merge/script/builtin/dns/authoritative + pipeline
 │   ├── kernel/           # mihomo 子进程：args/supervisor/readiness/health/binary
 │   ├── control/          # mihomo REST：client/version/configs/proxies/rules/connections/traffic/ports
+│   ├── media/            # 媒体解锁探测（13 个站点，并发 4、单站 15 s）
 │   ├── state/            # 运行时状态、state.json 持久化、锁表、定时器注册表
 │   ├── egress/           # 代理策略安装/还原、环境变量与 Dispatcher 快照
 │   └── infra/            # 基础设施：config/normalize/values、credentials、errors、paths、yaml、fs、log、ids
@@ -36,7 +37,7 @@ Clash for dsh/
 │   ├── src/              # 浏览器源码（ESM + React.createElement，无 JSX）：core/react/messages/glyphs/
 │   │                     #   text/normalize/groups/guards/transport/hooks/css/primitives/charts/
 │   │                     #   panel/entry + tabs/{home,proxies,profile,connections,rules,logs,test,settings}
-│   │                     #   tabs/profile-library.js 为手写的 Clash Verge 式配置库页（订阅来源/列表/编辑器/排序）
+│   │                     #   tabs/profile-library.js 手写配置库页；tabs/unlock.js 手写解锁页
 │   ├── legacy/client.js  # 移植用的旧单文件 bundle（保真 oracle，勿手改）
 │   └── client.js         # 由 tools/assemble-client.mjs 生成的单文件模块（勿手改）
 ├── locale/{en,zh}.json   # 插件展示元数据（`meta.detail` 指向 docs/DETAIL.md）
