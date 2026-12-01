@@ -6,7 +6,7 @@ import { getDelay } from '../../control/proxies.js';
 export function logsOf(deps, { level = '', limit = 100 } = {}) {
   const lines = deps.log.tail(limit);
   const filtered = level ? lines.filter((line) => line.includes(` ${level.toUpperCase()} `)) : lines;
-  return { lines: filtered, total: lines.length };
+  return { lines: filtered, count: filtered.length };
 }
 
 export async function testProxy(deps, engine, { name, url, timeout = 5000 } = {}) {
@@ -16,10 +16,10 @@ export async function testProxy(deps, engine, { name, url, timeout = 5000 } = {}
   return { ...result, elapsedMs: Date.now() - started };
 }
 
-export async function diagnose(deps, engine) {
+export async function diagnose(deps, engine, { limit = 100 } = {}) {
   const state = deps.runtime.snapshot();
   const checks = [];
-  const push = (id, ok, detail) => checks.push({ id, ok, detail: String(detail ?? '') });
+  const push = (name, ok, detail) => checks.push({ name, ok, detail: String(detail ?? '') });
 
   push('binary', Boolean(state.kernel.version), state.kernel.version);
   push('ports', state.ports.mixed > 0 && state.ports.controller > 0, `${state.ports.mixed}/${state.ports.controller}`);
@@ -38,7 +38,16 @@ export async function diagnose(deps, engine) {
   }
 
   push('enhance', true, ENHANCE_STEPS.join(' > '));
-  return { checks, state, generatedAt: Date.now(), logPath: deps.paths.logPath };
+  const label = state.health.kernel === 'external' ? 'external' : state.health.kernel === 'running' ? 'running' : 'stopped';
+  return {
+    checks,
+    state: label,
+    mode: deps.settings.clashMode,
+    generatedAt: Date.now(),
+    lastError: state.lastError || null,
+    logs: deps.log.tail(limit),
+    logPath: deps.paths.logPath,
+  };
 }
 
 export function enhanceSteps() {

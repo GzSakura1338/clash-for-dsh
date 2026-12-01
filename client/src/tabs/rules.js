@@ -1,0 +1,49 @@
+// tabs/rules.js — ported verbatim from the legacy bundle; keep the rendering
+// structure intact. Cross-module references are resolved through imports.
+
+import { cx, useResource } from '../hooks.js';
+import { normalizeRules } from '../normalize.js';
+import { Card } from '../primitives.js';
+import { createElement, useCallback, useState } from '../react.js';
+import { InboxState, SearchFilter, filterMatcher } from './connections.js';
+import { plainLabel } from '../text.js';
+import { apiGet } from '../transport.js';
+export function RulesPage(props) {
+  var t = props.t;
+  var [query, setQuery] = useState('');
+  var [flags, setFlags] = useState({});
+  var resource = useResource(useCallback(function () {
+    return apiGet('/rules');
+  }, [props.refreshToken]), [props.refreshToken]);
+  var rules = normalizeRules(resource.data, props.status).rules || [];
+  var matches = filterMatcher(query, flags);
+  var filtered = rules.filter(function (rule) { return matches(rule.type) || matches(rule.payload) || matches(rule.proxy); });
+  var colors = ['var(--clash-primary)', 'var(--clash-secondary)', '#0288d1', '#ff9500', '#06943d'];
+
+  return createElement(Card, { flush: true, className: 'clash-proxy-rules-card' },
+    createElement('div', { className: 'clash-proxy-list-filter' },
+      createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })
+    ),
+    filtered.map(function (rule, index) {
+      var proxy = rule.proxy || '';
+      var checksum = proxy.split('').reduce(function (sum, character) { return sum + character.charCodeAt(0); }, 0);
+      var color = proxy === 'DIRECT' ? 'inherit' : /^REJECT/.test(proxy) ? '#f44336' : colors[checksum % colors.length];
+      return createElement('div', {
+        key: 'rule-' + rule.index, 'data-clash-rule': String(rule.index),
+        className: cx('clash-proxy-rule-row', rule.disabled ? 'is-disabled' : null)
+      },
+        createElement('span', { className: 'clash-proxy-rule-number' }, index + 1),
+        createElement('div', null,
+          createElement('div', { className: 'clash-proxy-rule-value' }, plainLabel(rule.payload || t('noneDash'))),
+          createElement('span', { className: 'clash-proxy-rule-kind' }, plainLabel(rule.type)),
+          createElement('span', { style: { color: color } }, plainLabel(proxy))
+        )
+      );
+    }),
+    !filtered.length
+      ? createElement(InboxState, { text: resource.error ? resource.error.message : resource.loading ? t('loading') : t('emptyInbox') })
+      : null
+  );
+}
+
+// ------------------------------------------------------------- logs page

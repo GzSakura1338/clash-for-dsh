@@ -1,0 +1,428 @@
+// tabs/settings.js — ported verbatim from the legacy bundle; keep the rendering
+// structure intact. Cross-module references are resolved through imports.
+
+import { CONFIG_LOG_LEVEL_OPTIONS } from '../core.js';
+import { Glyph } from '../glyphs.js';
+import { includesText } from '../groups.js';
+import { cx, noop, useResource } from '../hooks.js';
+import { checkLabelKey, normalizeConfig, normalizeDiagnose, normalizeError, normalizeTraffic } from '../normalize.js';
+import { Banner, Button, Card, CardError, Chip, EmptyState, Input, Loading, Row, Segmented, Select, Switch } from '../primitives.js';
+import { Fragment, createElement, useCallback, useEffect, useMemo, useState } from '../react.js';
+import { formatMemory, formatTime, plainLabel } from '../text.js';
+import { apiGet, apiPost } from '../transport.js';
+export function formFromConfig(config) {
+  if (!config) return null;
+  return {
+    mode: config.mode || 'mihomo',
+    externalProxyUrl: config.externalProxyUrl || '',
+    profilePath: config.profilePath || '',
+    subscriptionUserAgent: config.subscriptionUserAgent || '',
+    mixedPort: config.mixedPort === null || config.mixedPort === undefined ? '' : String(config.mixedPort),
+    clashMode: config.clashMode || 'rule',
+    autoStart: !!config.autoStart,
+    failMode: config.failMode || 'open',
+    noProxyExtra: (config.noProxyExtra || []).join('\n'),
+    binaryVersion: config.binaryVersion || '',
+    logLevel: config.logLevel || 'info',
+    healthIntervalMs: config.healthIntervalMs === null || config.healthIntervalMs === undefined ? '' : String(config.healthIntervalMs),
+    autoUpdateProfileHours: config.autoUpdateProfileHours === null || config.autoUpdateProfileHours === undefined ? '' : String(config.autoUpdateProfileHours),
+    testUrl: config.testUrl || ''
+  };
+}
+
+export function splitNoProxyList(text) {
+  return String(text || '').split(/[\s,]+/).map(function (item) { return item.trim(); }).filter(Boolean);
+}
+
+export function SettingsPage(props) {
+  var t = props.t;
+  var [settingsQuery, setSettingsQuery] = useState('');
+  var showNotice = props.notice || noop;
+  var [busy, setBusy] = useState('');
+  var [initial, setInitial] = useState(null);
+  var [form, setForm] = useState(null);
+  var [validation, setValidation] = useState(null);
+  var [saveError, setSaveError] = useState(null);
+  var [diagnose, setDiagnose] = useState(null);
+  var [diagnoseError, setDiagnoseError] = useState(null);
+  var [diagnoseAt, setDiagnoseAt] = useState(null);
+
+  var resource = useResource(useCallback(function () {
+    return apiGet('/config');
+  }, [props.refreshToken]), [props.refreshToken]);
+
+  var trafficResource = useResource(useCallback(function () {
+    return apiGet('/traffic');
+  }, [props.refreshToken]), [props.refreshToken]);
+
+  useEffect(function () {
+    if (!resource.data) return;
+    var normalized = normalizeConfig(resource.data);
+    if (!normalized) return;
+    setInitial(normalized);
+    setForm(formFromConfig(normalized));
+    setValidation(null);
+    setSaveError(null);
+  }, [resource.data]);
+
+  var editable = initial && initial.editableFields.length ? initial.editableFields : [];
+
+  function isEditable(key) {
+    return !editable.length || editable.indexOf(key) >= 0;
+  }
+
+  function updateField(key, value) {
+    setForm(function (previous) {
+      if (!previous) return previous;
+      var next = Object.assign({}, previous);
+      next[key] = value;
+      return next;
+    });
+    setValidation(null);
+  }
+
+  var dirtyPaths = useMemo(function () {
+    if (!form || !initial) return [];
+    var base = formFromConfig(initial);
+    return Object.keys(base).filter(function (key) {
+      return form[key] !== base[key];
+    });
+  }, [form, initial]);
+
+  var dirty = dirtyPaths.length > 0;
+
+  useEffect(function () {
+    if (props.onDirtyChange) props.onDirtyChange(dirty);
+    return undefined;
+  }, [dirty]);
+
+  function validate() {
+    var problems = [];
+    var portValue = String(form.mixedPort).trim();
+    if (portValue !== '') {
+      var port = Number(portValue);
+      if (!isFinite(port) || Math.floor(port) !== port || port < 0 || port > 65535) problems.push(t('portInvalid'));
+    }
+    var hoursValue = String(form.autoUpdateProfileHours).trim();
+    if (hoursValue !== '') {
+      var hours = Number(hoursValue);
+      if (!isFinite(hours) || Math.floor(hours) !== hours || hours < 0) problems.push(t('hoursInvalid'));
+    }
+    var healthValue = String(form.healthIntervalMs).trim();
+    if (healthValue !== '') {
+      var health = Number(healthValue);
+      if (!isFinite(health) || Math.floor(health) !== health || health < 0) problems.push(t('healthInvalid'));
+    }
+    var testUrlValue = String(form.testUrl).trim();
+    if (testUrlValue && !/^https?:\/\//i.test(testUrlValue)) problems.push(t('testUrlInvalid'));
+    var externalValue = String(form.externalProxyUrl).trim();
+    if (externalValue && !/^(http|https|socks5):\/\//i.test(externalValue)) problems.push(t('externalUrlInvalid'));
+    return problems;
+  }
+
+  function buildPayload() {
+    var base = formFromConfig(initial);
+    var payload = {};
+    function add(key, value) {
+      if (base[key] !== form[key] && isEditable(key)) payload[key] = value;
+    }
+    add('mode', form.mode);
+    add('externalProxyUrl', form.externalProxyUrl.trim());
+    add('profilePath', form.profilePath.trim());
+    add('subscriptionUserAgent', form.subscriptionUserAgent.trim());
+    add('mixedPort', form.mixedPort.trim() === '' ? 0 : Number(form.mixedPort.trim()));
+    add('clashMode', form.clashMode);
+    add('autoStart', !!form.autoStart);
+    add('failMode', form.failMode);
+    add('noProxyExtra', splitNoProxyList(form.noProxyExtra));
+    add('binaryVersion', form.binaryVersion.trim());
+    add('logLevel', form.logLevel);
+    add('healthIntervalMs', form.healthIntervalMs.trim() === '' ? 0 : Number(form.healthIntervalMs.trim()));
+    add('autoUpdateProfileHours', form.autoUpdateProfileHours.trim() === '' ? 0 : Number(form.autoUpdateProfileHours.trim()));
+    add('testUrl', form.testUrl.trim());
+    return payload;
+  }
+
+  var save = useCallback(function () {
+    if (!form || !initial || busy) return;
+    var problems = validate();
+    if (problems.length) {
+      setValidation(problems);
+      return;
+    }
+    setValidation(null);
+    setSaveError(null);
+    var payload = buildPayload();
+    if (!Object.keys(payload).length) {
+      showNotice('success', t('settingsNoChanges'));
+      return;
+    }
+    setBusy('save');
+    apiPost('/config', payload).then(function (result) {
+      setBusy('');
+      if (!result || !result.ok) {
+        setSaveError(normalizeError(result && result.error));
+        showNotice('error', (result && result.error && result.error.message) || t('errorTitle'));
+        return;
+      }
+      var normalized = normalizeConfig(result.data);
+      if (normalized) {
+        setInitial(normalized);
+        setForm(formFromConfig(normalized));
+      }
+      showNotice('success', t('settingsSaved'));
+      if (props.refresh) props.refresh();
+    });
+  }, [form, initial, busy, t, showNotice]);
+
+  useEffect(function () {
+    if (props.registerSave) props.registerSave(save);
+    return function () {
+      if (props.registerSave) props.registerSave(null);
+    };
+  }, [save]);
+
+  function reloadForm() {
+    if (!initial) return;
+    setForm(formFromConfig(initial));
+    setValidation(null);
+    setSaveError(null);
+  }
+
+  function runDiagnose() {
+    if (busy) return;
+    setBusy('diagnose');
+    setDiagnoseError(null);
+    apiGet('/diagnose?lines=100').then(function (result) {
+      setBusy('');
+      if (!result || !result.ok) {
+        setDiagnoseError(normalizeError(result && result.error));
+        return;
+      }
+      setDiagnose(normalizeDiagnose(result.data));
+      setDiagnoseAt(Date.now());
+    });
+  }
+
+  if (!form || !initial) {
+    return createElement(Card, null,
+      resource.error ? createElement(CardError, {
+        t: t,
+        error: resource.error,
+        onDismiss: function () { resource.setError(null); }
+      }) : null,
+      resource.loading ? createElement(Loading, { t: t }) : null,
+      !resource.loading && !resource.error ? createElement(EmptyState, { t: t, text: t('emptyGeneric') }) : null,
+      resource.error ? createElement(Button, { label: t('retry'), small: true, onClick: resource.reload }) : null
+    );
+  }
+
+  function readonlySwitch(labelKey) {
+    return createElement(Row, { key: labelKey, settings: true, label: t(labelKey),
+      control: createElement(Switch, { checked: false, disabled: true, ariaLabel: t(labelKey) }) });
+  }
+
+  function settingsCard(titleKey, rows) {
+    var title = t(titleKey);
+    var query = settingsQuery.trim();
+    var visible = query && !includesText(title, query) ? rows.filter(function (row) {
+      return includesText(row.props.label, query);
+    }) : rows;
+    return visible.length ? createElement(Card, { title: title },
+      createElement('div', { className: 'clash-proxy-rows' }, visible)
+    ) : null;
+  }
+
+  function selectRow(field, options, labelKey, hintKey) {
+    return createElement(Row, {
+      key: field,
+      settings: true,
+      label: t(labelKey),
+      hint: hintKey ? t(hintKey) : '',
+      control: createElement(Select, {
+        value: form[field],
+        ariaLabel: t(labelKey),
+        disabled: !isEditable(field) || !!busy,
+        options: options.map(function (option) {
+          return { value: option.value, label: t(option.labelKey) };
+        }),
+        onChange: function (event) { updateField(field, event.target.value); }
+      })
+    });
+  }
+
+  function textRow(field, labelKey, hintKey, mono) {
+    return createElement(Row, {
+      key: field,
+      settings: true,
+      label: t(labelKey),
+      hint: hintKey ? t(hintKey) : '',
+      control: createElement(Input, {
+        value: form[field],
+        mono: mono,
+        disabled: !isEditable(field) || !!busy,
+        ariaLabel: t(labelKey),
+        onChange: function (event) { updateField(field, event.target.value); }
+      })
+    });
+  }
+
+  function segmentedRow(field, options, labelKey, hintKey) {
+    return createElement(Row, {
+      key: field,
+      settings: true,
+      label: t(labelKey),
+      hint: hintKey ? t(hintKey) : '',
+      control: createElement(Segmented, {
+        small: true,
+        value: form[field],
+        ariaLabel: t(labelKey),
+        disabled: !!busy,
+        options: options.map(function (item) {
+          return { value: item.value, label: t(item.labelKey) };
+        }),
+        onChange: function (value) { updateField(field, value); }
+      })
+    });
+  }
+
+  function switchRow(field, labelKey, hintKey) {
+    return createElement(Row, {
+      key: field,
+      settings: true,
+      label: t(labelKey),
+      hint: hintKey ? t(hintKey) : '',
+      control: createElement(Switch, {
+        checked: !!form[field],
+        ariaLabel: t(labelKey),
+        disabled: !!busy,
+        onChange: function () { updateField(field, !form[field]); }
+      })
+    });
+  }
+
+  var traffic = normalizeTraffic(trafficResource.data);
+  var memoryText = formatMemory(traffic.memoryBytes) || t('noneDash');
+  if (traffic.memoryBytes && traffic.memoryLimitBytes) {
+    memoryText = formatMemory(traffic.memoryBytes) + ' / ' + formatMemory(traffic.memoryLimitBytes);
+  }
+  var diagOk = diagnose && diagnose.checks.length && diagnose.checks.every(function (check) { return check.ok; });
+  var diagBody = [];
+  if (diagnoseError) {
+    diagBody.push(createElement(CardError, {
+      key: 'err',
+      t: t,
+      error: diagnoseError,
+      onDismiss: function () { setDiagnoseError(null); }
+    }));
+  } else if (!diagnose) {
+    diagBody.push(createElement(EmptyState, { key: 'idle', t: t, text: t('settingsDiagIdle') }));
+  } else {
+    diagBody.push(createElement('div', { key: 'meta', className: 'clash-proxy-diag-meta' },
+      createElement(Chip, {
+        label: diagOk ? t('settingsDiagAllOk') : t('settingsDiagHasFail'),
+        tone: diagOk ? 'success' : 'error'
+      }),
+      createElement('span', { className: 'clash-proxy-muted' },
+        t('settingsDiagAt') + ' ' + (formatTime(diagnose.generatedAt) || formatTime(diagnoseAt) || t('noneDash')))
+    ));
+    if (diagnose.lastError) {
+      diagBody.push(createElement('div', { key: 'lastError', className: 'clash-proxy-banner-msg' },
+        diagnose.lastError.code + ' ' + diagnose.lastError.message));
+    }
+    diagBody = diagBody.concat(diagnose.checks.map(function (check) {
+      var labelKey = checkLabelKey(check.name);
+      return createElement('div', {
+        key: check.name,
+        className: 'clash-proxy-check-row',
+        'data-clash-check': check.name,
+        'data-clash-check-ok': check.ok ? 'true' : 'false'
+      },
+        createElement('span', {
+          className: cx('clash-proxy-check-icon', check.ok ? 'is-ok' : 'is-fail')
+        },
+          createElement(Glyph, { name: check.ok ? 'check' : 'close', size: 12 })
+        ),
+        createElement('span', { className: 'clash-proxy-check-name' }, labelKey ? t(labelKey) : plainLabel(check.name)),
+        createElement('span', { className: 'clash-proxy-check-detail' }, plainLabel(check.detail) || t('noneDash'))
+      );
+    }));
+  }
+
+  return createElement(Fragment, null,
+    validation ? createElement(Banner, {
+      tone: 'error',
+      title: t('settingsInvalidTitle'),
+      message: validation.join('; ')
+    }) : null,
+    saveError ? createElement(CardError, {
+      t: t,
+      error: saveError,
+      onDismiss: function () { setSaveError(null); }
+    }) : null,
+    createElement('div', { className: 'clash-proxy-page-actions clash-proxy-settings-search' },
+      createElement(Input, { value: settingsQuery, placeholder: t('searchSettings'), ariaLabel: t('searchSettings'),
+        onChange: function (event) { setSettingsQuery(event.target.value); } })
+    ),
+    createElement('div', { className: cx('clash-proxy-settings', settingsQuery.trim() ? 'is-filtered' : null) },
+      createElement('div', { className: 'clash-proxy-settings-column' },
+        settingsCard('systemSettings', [
+          readonlySwitch('tunMode'), readonlySwitch('systemProxy'),
+          switchRow('autoStart', 'settingsAutoStart'), readonlySwitch('silentLaunch')
+        ]),
+        settingsCard('clashSettings', [
+          readonlySwitch('lanAccess'), readonlySwitch('dnsOverride'), readonlySwitch('ipv6'), readonlySwitch('unifiedDelay'),
+          selectRow('logLevel', CONFIG_LOG_LEVEL_OPTIONS, 'settingsLogLevel'),
+          textRow('mixedPort', 'fieldMixedPort', null, true),
+          createElement(Row, { key: 'external', settings: true, label: t('externalController'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) }),
+          createElement(Row, { key: 'webui', settings: true, label: t('webInterface'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) }),
+          createElement(Row, { key: 'core', settings: true, label: t('clashCore'), control: createElement('span', { className: 'clash-proxy-settings-value' }, '-') }),
+          createElement(Row, { key: 'geo', settings: true, label: t('updateGeoData'), control: createElement(Button, { variant: 'ghost', label: t('update'), onClick: function () { props.refresh(); } }) }),
+          createElement(Row, { key: 'tunnels', settings: true, label: t('trafficTunnels'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) })
+        ])
+      ),
+      createElement('div', { className: 'clash-proxy-settings-column' },
+        settingsCard('basicSettings', [
+          createElement(Row, { key: 'language', settings: true, label: t('language'),
+            control: createElement(Select, { value: props.lang, ariaLabel: t('language'),
+              options: [{ value: 'zh', label: '简体中文' }, { value: 'en', label: 'English' }],
+              onChange: function (event) { props.changeLang(event.target.value); } }) }),
+          createElement(Row, { key: 'theme', settings: true, label: t('theme'),
+            control: createElement(Segmented, { value: props.theme === 'system' ? 'light' : props.theme, ariaLabel: t('theme'), onChange: props.changeTheme,
+              options: [{ value: 'light', label: t('themeLight') }, { value: 'dark', label: t('themeDark') }, { value: 'system', label: t('themeSystem') }] }) }),
+          createElement(Row, { key: 'copyEnvType', settings: true, label: t('copyEnvType'), control: createElement(Select, { value: '', ariaLabel: t('copyEnvType'), disabled: true, options: [{ value: '', label: '' }], onChange: noop }) }),
+          createElement(Row, { key: 'startPage', settings: true, label: t('startPage'), control: createElement(Select, { value: '/', ariaLabel: t('startPage'), options: [{ value: '/', label: t('titleHome') }], onChange: noop }) }),
+          createElement(Row, { key: 'startupScript', settings: true, label: t('startupScript'), control: createElement('button', { type: 'button', className: 'clash-proxy-linklike' }, t('browse')) }),
+          createElement(Row, { key: 'themeSettings', settings: true, label: t('themeSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
+          createElement(Row, { key: 'layout', settings: true, label: t('interfaceSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
+          createElement(Row, { key: 'misc', settings: true, label: t('miscSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
+          createElement(Row, { key: 'hotkeys', settings: true, label: t('hotkeySettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) })
+        ]),
+        settingsCard('advancedSettings', [
+          createElement(Row, { key: 'backup', settings: true, label: t('backupSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
+          createElement(Row, { key: 'config', settings: true, label: t('currentConfig'), control: createElement('span', { className: 'clash-proxy-settings-value' }, t('settingsRuntimePath')) }),
+          createElement(Row, { key: 'configDir', settings: true, label: t('configDirectory'), control: createElement(Button, { variant: 'ghost', label: t('open'), onClick: noop }) }),
+          createElement(Row, { key: 'coreDir', settings: true, label: t('coreDirectory'), control: createElement(Button, { variant: 'ghost', label: t('open'), onClick: noop }) }),
+          createElement(Row, { key: 'logsDir', settings: true, label: t('logsDirectory'), control: createElement(Button, { variant: 'ghost', label: t('open'), onClick: noop }) }),
+          createElement(Row, { key: 'updates', settings: true, label: t('checkUpdates'), control: createElement(Button, { variant: 'ghost', label: t('check'), onClick: noop }) }),
+          createElement(Row, { key: 'devtools', settings: true, label: t('developerTools'), control: createElement(Button, { variant: 'ghost', label: t('open'), onClick: noop }) }),
+          createElement(Row, { key: 'lite', settings: true, label: t('liteModeSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
+          createElement(Row, { key: 'exit', settings: true, label: t('exit'), control: createElement(Button, { variant: 'ghost', label: t('exit'), onClick: noop }) }),
+          createElement(Row, { key: 'diagnosticsExport', settings: true, label: t('exportDiagnostics'), control: createElement(Button, { variant: 'ghost', label: t('export'), onClick: noop }) }),
+          createElement(Row, { key: 'version', settings: true, label: t('vergeVersion'), control: createElement('span', { className: 'clash-proxy-settings-value' }, '1.0') })
+        ])
+      ),
+      createElement('div', { className: 'clash-proxy-settings-footer' },
+        createElement('span', { className: 'clash-proxy-muted' },
+          dirty ? t('save') + ' (' + String(dirtyPaths.length) + ')' : t('settingsNoChanges')),
+        createElement(Button, {
+          small: true,
+          icon: 'refresh',
+          label: t('settingsReload'),
+          disabled: !!busy || !dirty,
+          onClick: reloadForm
+        })
+      )
+    )
+  );
+}

@@ -1,0 +1,326 @@
+// tabs/proxies.js — ported verbatim from the legacy bundle; keep the rendering
+// structure intact. Cross-module references are resolved through imports.
+
+import { MODE_LABEL_KEYS, MODE_VALUES } from '../core.js';
+import { Glyph, failedGroupIcons } from '../glyphs.js';
+import { groupChildren, groupPlainNodes, groupsByName, includesText, nodeChips } from '../groups.js';
+import { cx, scrollToRef, useResource } from '../hooks.js';
+import { normalizeDelays, normalizeError, normalizeProxies, statusIsOn } from '../normalize.js';
+import { Button, Card, CardError, Chip, DelayPill, EmptyState, Input, LabelText, Loading, Segmented } from '../primitives.js';
+import { Fragment, createElement, useCallback, useRef, useState } from '../react.js';
+import { plainLabel } from '../text.js';
+import { apiGet, apiPost } from '../transport.js';
+export function groupNodeDelay(overlay, groupName, node) {
+  var bucket = overlay[groupName];
+  if (bucket && bucket[node.name] !== undefined) return bucket[node.name];
+  return node.delay;
+}
+
+export function ProxyGroupIcon(props) {
+  var icon = props.icon.trim();
+  var src = /^https?:\/\//i.test(icon) || /^data:image\//i.test(icon) ? icon
+    : icon.startsWith('<svg') ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(icon)
+    : '';
+  var [failedSource, setFailedSource] = useState('');
+  if (!src || failedSource === src || failedGroupIcons.has(src)) return null;
+  return createElement('img', {
+    className: 'clash-proxy-group-icon',
+    src: src,
+    alt: '',
+    width: 32,
+    height: 32,
+    referrerPolicy: 'no-referrer',
+    onError: function () {
+      if (failedGroupIcons.size >= 128) failedGroupIcons.delete(failedGroupIcons.values().next().value);
+      failedGroupIcons.add(src);
+      setFailedSource(src);
+    }
+  });
+}
+
+export function ProxiesPage(props) {
+  var t = props.t;
+  var [expandedGroups, setExpandedGroups] = useState({});
+  var [testing, setTesting] = useState({});
+  var [overlay, setOverlay] = useState({});
+  var [selecting, setSelecting] = useState(null);
+  var [focusGroup, setFocusGroup] = useState(null);
+  var [actionError, setActionError] = useState(null);
+  var [modeBusy, setModeBusy] = useState(false);
+  var [sortGroups, setSortGroups] = useState({});
+  var [searchGroup, setSearchGroup] = useState('');
+  var [nodeQuery, setNodeQuery] = useState('');
+  var sectionRefs = useRef({});
+
+  var resource = useResource(useCallback(function () {
+    return apiGet('/proxies');
+  }, [props.refreshToken]), [props.refreshToken]);
+
+  var proxies = normalizeProxies(resource.data);
+  var groups = proxies.groups || [];
+  var map = groupsByName(groups);
+
+  var quickMode = (props.status && props.status.clashMode) || 'rule';
+  var quickModeOptions = MODE_VALUES.map(function (value) {
+    return { value: value, label: t(MODE_LABEL_KEYS[value]) };
+  });
+
+  function changeQuickMode(next) {
+    if (!next || next === quickMode || modeBusy) return;
+    setModeBusy(true);
+    setActionError(null);
+    apiPost('/rules/mode', { mode: next }).then(function (result) {
+      setModeBusy(false);
+      if (result && result.ok) {
+        props.notice('success', t('modeSwitchDone'));
+        props.refreshStatus();
+      } else {
+        setActionError(normalizeError(result && result.error));
+      }
+    });
+  }
+
+  function toggleGroup(name) {
+    setExpandedGroups(function (previous) {
+      var next = {};
+      for (var key in previous) {
+        if (Object.prototype.hasOwnProperty.call(previous, key)) next[key] = previous[key];
+      }
+      next[name] = !previous[name];
+      return next;
+    });
+  }
+
+  function selectNode(groupName, nodeName, currentName) {
+    if (selecting || nodeName === currentName) return;
+    setSelecting(nodeName);
+    setActionError(null);
+    apiPost('/proxies/select', { group: groupName, node: nodeName }).then(function (result) {
+      setSelecting(null);
+      if (result && result.ok) {
+        props.notice('success', t('switchDone'));
+        resource.reload();
+      } else {
+        setActionError(normalizeError(result && result.error));
+      }
+    });
+  }
+
+  function testGroup(groupName) {
+    if (testing[groupName]) return;
+    setTesting(function (previous) {
+      var next = {};
+      for (var key in previous) {
+        if (Object.prototype.hasOwnProperty.call(previous, key)) next[key] = previous[key];
+      }
+      next[groupName] = true;
+      return next;
+    });
+    setActionError(null);
+    props.notice('info', t('groupTesting'));
+    apiPost('/proxies/delay', { group: groupName }).then(function (result) {
+      setTesting(function (previous) {
+        var next = {};
+        for (var key in previous) {
+          if (Object.prototype.hasOwnProperty.call(previous, key)) next[key] = previous[key];
+        }
+        delete next[groupName];
+        return next;
+      });
+      if (result && result.ok) {
+        var delays = normalizeDelays(result.data);
+        setOverlay(function (previous) {
+          var next = {};
+          for (var key in previous) {
+            if (Object.prototype.hasOwnProperty.call(previous, key)) next[key] = previous[key];
+          }
+          next[groupName] = delays;
+          return next;
+        });
+        props.notice('success', t('groupTestDone'));
+        resource.reload();
+      } else {
+        setActionError(normalizeError(result && result.error));
+      }
+    });
+  }
+
+  function focusOn(name) {
+    if (name === focusGroup) return;
+    setFocusGroup(name);
+    setExpandedGroups(function (previous) {
+      if (previous[name]) return previous;
+      var next = {};
+      for (var key in previous) {
+        if (Object.prototype.hasOwnProperty.call(previous, key)) next[key] = previous[key];
+      }
+      next[name] = false;
+      return next;
+    });
+    scrollToRef({ current: sectionRefs.current[name] });
+  }
+
+  function renderMini(groupName, child) {
+    var childGroup = map[groupName];
+    var nowText = childGroup ? childGroup.now : '';
+    var active = focusGroup === groupName;
+    return createElement('button', {
+      key: 'mini-' + groupName,
+      type: 'button',
+      className: cx('clash-proxy-mini', active ? 'is-active' : null),
+      onClick: function () { focusOn(groupName); },
+      title: t('groupFocusHint')
+    },
+      createElement('div', { className: 'clash-proxy-mini-name' },
+        createElement(LabelText, { value: groupName }),
+        createElement(Chip, { label: (child && child.type) || t('groupChildren'), tone: 'primary' })
+      ),
+      createElement('div', { className: 'clash-proxy-mini-meta' },
+        createElement('span', null, t('now')),
+        createElement(LabelText, { value: nowText || t('noneDash'), className: 'clash-proxy-mini-now' }),
+        childGroup ? createElement('span', { className: 'clash-proxy-mini-now' },
+          String(groupPlainNodes(childGroup, map).length) + ' ' + t('nodesUnit')) : null
+      )
+    );
+  }
+
+  function renderNode(group, node) {
+    var selected = group.now === node.name;
+    var delay = groupNodeDelay(overlay, group.name, node);
+    var busy = selecting === node.name;
+    return createElement('button', {
+      key: 'node-' + encodeURIComponent(node.name),
+      type: 'button',
+      className: cx('clash-proxy-node', selected ? 'is-selected' : null),
+      'data-clash-node': encodeURIComponent(node.name),
+      'data-clash-node-selected': selected ? 'true' : undefined,
+      'data-clash-delay': delay === null || delay === undefined || Number(delay) <= 0
+        ? '-1'
+        : String(Math.round(Number(delay))),
+      title: plainLabel(node.name),
+      disabled: busy ? true : undefined,
+      onClick: function () { selectNode(group.name, node.name, group.now); }
+    },
+      createElement('div', { className: 'clash-proxy-node-row' },
+        createElement(LabelText, { value: node.name, className: 'clash-proxy-node-name', title: plainLabel(node.name) }),
+        createElement(DelayPill, { t: t, delay: delay, short: true, className: 'clash-proxy-node-delay' }),
+        selected ? createElement('span', { className: 'clash-proxy-node-check' },
+          createElement(Glyph, { name: 'check', size: 13 })
+        ) : null
+      ),
+      createElement('div', { className: 'clash-proxy-node-chips' },
+        nodeChips(node).map(function (chip, index) {
+          return createElement(Chip, { key: chip + index, label: chip });
+        })
+      )
+    );
+  }
+
+  function renderGroup(group) {
+    var expanded = !!expandedGroups[group.name];
+    var children = groupChildren(group, map);
+    var nodes = groupPlainNodes(group, map);
+    var nodeCount = group.nodes.length;
+    if (sortGroups[group.name]) nodes = nodes.slice().sort(function (a, b) {
+      return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);
+    });
+    if (searchGroup === group.name && nodeQuery) {
+      nodes = nodes.filter(function (node) { return includesText(node.name, nodeQuery); });
+    }
+    var busy = !!testing[group.name];
+    var focused = focusGroup === group.name;
+    return createElement('section', {
+      key: 'group-' + group.name,
+      className: cx('clash-proxy-group', focused ? 'is-focused' : null),
+      'data-clash-group': group.name,
+      ref: function (element) { sectionRefs.current[group.name] = element; }
+    },
+      createElement('div', { className: 'clash-proxy-group-head' },
+        createElement(ProxyGroupIcon, { icon: group.icon }),
+        createElement('div', { className: 'clash-proxy-group-overview' },
+          createElement('div', { className: 'clash-proxy-group-title' },
+            createElement(LabelText, { value: group.name })
+          ),
+          createElement('div', { className: 'clash-proxy-group-note' },
+            createElement(Chip, { label: group.type || t('noneDash') }),
+            createElement(LabelText, { value: group.now || t('noneDash') })
+          )
+        ),
+        createElement('div', { className: 'clash-proxy-group-tools' },
+          createElement(Button, { icon: 'target', iconOnly: true, label: t('now'),
+            onClick: function () { if (!expanded) toggleGroup(group.name); scrollToRef({ current: sectionRefs.current[group.name] }); } }),
+          createElement(Button, { icon: 'wifiTest', iconOnly: true, label: t('groupTestNodes'), busy: busy,
+            onClick: function () { testGroup(group.name); } }),
+          createElement(Button, { icon: 'sort', iconOnly: true, label: t('sortNodes'),
+            onClick: function () {
+              setSortGroups(Object.assign({}, sortGroups, { [group.name]: !sortGroups[group.name] }));
+              if (!expanded) toggleGroup(group.name);
+            } }),
+          createElement(Button, { icon: 'broadcast', iconOnly: true, label: 'UDP', disabled: true }),
+          createElement(Button, { icon: 'eye', iconOnly: true, label: expanded ? t('groupCollapse') : t('groupExpand'),
+            onClick: function () { toggleGroup(group.name); } }),
+          createElement(Button, { icon: 'search', iconOnly: true, label: t('findNode'),
+            onClick: function () {
+              if (!expanded) toggleGroup(group.name);
+              setSearchGroup(searchGroup === group.name ? '' : group.name);
+              setNodeQuery('');
+            } }),
+          createElement('span', { className: 'clash-proxy-group-badge' }, String(nodeCount)),
+          createElement(Button, { icon: expanded ? 'chevronUp' : 'chevronDown', iconOnly: true,
+            label: expanded ? t('groupCollapse') : t('groupExpand'), onClick: function () { toggleGroup(group.name); } })
+        )
+      ),
+      expanded && searchGroup === group.name ? createElement(Input, {
+        value: nodeQuery, placeholder: t('findNode'), ariaLabel: t('findNode'),
+        onChange: function (event) { setNodeQuery(event.target.value); }
+      }) : null,
+      expanded && children.length ? createElement('div', { className: 'clash-proxy-subgrid' },
+        children.map(function (child) { return renderMini(child.name, child); })
+      ) : null,
+      expanded ? (nodes.length
+        ? createElement('div', { className: 'clash-proxy-node-grid' },
+          nodes.map(function (node) { return renderNode(group, node); })
+        )
+        : createElement(EmptyState, { t: t, text: t('groupEmpty') })) : null
+    );
+  }
+
+  return createElement(Fragment, null,
+    createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),
+    createElement('div', { className: 'clash-proxy-page-tools clash-proxy-page-actions' },
+      createElement(Segmented, {
+        small: true,
+        options: quickModeOptions,
+        value: quickMode,
+        onChange: changeQuickMode,
+        disabled: modeBusy,
+        ariaLabel: t('settingsClashMode')
+      }),
+      createElement(Button, { icon: 'chain', label: t('chainProxy'), disabled: true })
+    ),
+    createElement(Card, {
+      title: t('cardProxies'),
+      subtitle: t('cardProxiesHint'),
+      icon: 'nav-proxies',
+      actions: resource.loading ? createElement(Loading, { t: t }) : null,
+      flush: true,
+      className: 'clash-proxy-groups-card'
+    },
+      resource.error ? createElement('div', { className: 'clash-proxy-card-body' },
+        createElement(CardError, { t: t, error: resource.error, onDismiss: function () { resource.setError(null); } })
+      ) : null,
+      resource.loading && !resource.data ? createElement('div', { className: 'clash-proxy-card-body' },
+        createElement(Loading, { t: t })
+      ) : null,
+      !resource.loading && !resource.error && !groups.length
+        ? createElement('div', { className: 'clash-proxy-card-body' },
+          createElement(EmptyState, { t: t, text: props.status && !statusIsOn(props.status) ? t('proxiesHintStopped') : t('proxiesEmpty') })
+        ) : null,
+      groups.filter(function (group) {
+        return quickMode !== 'rule' || group.name !== 'GLOBAL' || groups.length === 1;
+      }).map(renderGroup)
+    )
+  );
+}
+
+// ------------------------------------------------------------- subscription page

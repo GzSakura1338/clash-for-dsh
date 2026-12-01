@@ -1,0 +1,210 @@
+// tabs/connections.js — ported verbatim from the legacy bundle; keep the rendering
+// structure intact. Cross-module references are resolved through imports.
+
+import { CONNECTIONS_POLL_MS } from '../core.js';
+import { Glyph } from '../glyphs.js';
+import { cx, useInterval, useNowStamp, useResource } from '../hooks.js';
+import { destinationText, normalizeConnections, normalizeError } from '../normalize.js';
+import { Button, Card, CardError, Input, LabelText } from '../primitives.js';
+import { Fragment, createElement, useCallback, useState } from '../react.js';
+import { formatBytes, formatDuration, plainLabel } from '../text.js';
+import { apiGet, apiPost } from '../transport.js';
+export function connectionChainText(entry) {
+  var chains = entry && entry.chains ? entry.chains : [];
+  if (!chains.length) return '';
+  var labels = [];
+  for (var i = 0; i < chains.length; i += 1) labels.push(plainLabel(chains[i]));
+  return labels.join(' \u203A ');
+}
+
+export function ConnectionsPage(props) {
+  var t = props.t;
+  var [flags, setFlags] = useState({});
+  var [query, setQuery] = useState('');
+  var [selectedId, setSelectedId] = useState(null);
+  var [clearing, setClearing] = useState(false);
+  var [closingId, setClosingId] = useState(null);
+  var [actionError, setActionError] = useState(null);
+  var nowMs = useNowStamp(1000);
+
+  var resource = useResource(useCallback(function () {
+    return apiGet('/connections');
+  }, [props.refreshToken]), [props.refreshToken]);
+
+  useInterval(function () {
+    if (typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return;
+    resource.reload();
+  }, CONNECTIONS_POLL_MS);
+
+  var payload = normalizeConnections(resource.data);
+  var connections = payload.connections || [];
+  var needle = query.trim();
+  var matches = filterMatcher(query, flags);
+  var visible = needle ? connections.filter(function (entry) {
+    return matches(entry.host) ||
+      matches(entry.destinationIP) ||
+      matches(entry.rule) ||
+      matches(entry.rulePayload) ||
+      matches(entry.processPath) ||
+      matches(entry.chains.join(' '));
+  }) : connections;
+
+  function closeAll() {
+    if (clearing) return;
+    setClearing(true);
+    setActionError(null);
+    apiPost('/connections/close', {}).then(function (result) {
+      setClearing(false);
+      if (result && result.ok) {
+        setSelectedId(null);
+        props.notice('success', t('connClosedAll'));
+        resource.reload();
+      } else {
+        setActionError(normalizeError(result && result.error));
+      }
+    });
+  }
+
+  function closeOne(id, event) {
+    if (event && event.stopPropagation) event.stopPropagation();
+    if (!id || closingId) return;
+    setClosingId(id);
+    setActionError(null);
+    apiPost('/connections/close', { id: id }).then(function (result) {
+      setClosingId(null);
+      if (result && result.ok) {
+        setSelectedId(null);
+        props.notice('success', t('connCloseDone'));
+        resource.reload();
+      } else {
+        setActionError(normalizeError(result && result.error));
+      }
+    });
+  }
+
+  function selectRow(id) {
+    setSelectedId(function (previous) { return previous === id ? null : id; });
+  }
+
+  return createElement(Fragment, null,
+    createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),
+    createElement(Card, { flush: true, tight: true, className: 'clash-proxy-connections-card' },
+      createElement('div', { className: 'clash-proxy-page-actions clash-proxy-connection-actions' },
+        createElement('span', null, t('connDownload') + ' ' + (formatBytes(payload.downloadTotal) || '0 B')),
+        createElement('span', null, t('connUpload') + ' ' + (formatBytes(payload.uploadTotal) || '0 B')),
+        createElement(Button, { variant: 'primary', small: true, label: t('connCloseAll'), busy: clearing,
+          disabled: !connections.length, onClick: closeAll })
+      ),
+      createElement('div', { className: 'clash-proxy-list-filter' },
+        createElement('span', { className: 'clash-proxy-connection-count' }, t('connTotals') + ' ' + connections.length),
+        createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })
+      ),
+      !visible.length ? createElement(InboxState, { className: 'clash-proxy-inbox-centered', text: resource.loading ? t('loading') : t('emptyInbox') }) :
+      createElement('div', { className: 'clash-proxy-table-wrap' },
+        createElement('table', { className: 'clash-proxy-table' },
+          createElement('thead', null,
+            createElement('tr', null,
+              createElement('th', null, t('connHost')),
+              createElement('th', null, t('connRule')),
+              createElement('th', { className: 'clash-proxy-is-optional' }, t('connChains')),
+              createElement('th', { className: 'clash-proxy-is-num' }, t('connUpload')),
+              createElement('th', { className: 'clash-proxy-is-num' }, t('connDownload')),
+              createElement('th', { className: 'clash-proxy-is-num' }, t('connDuration')),
+              createElement('th', null, '')
+            )
+          ),
+          createElement('tbody', null,
+            visible.map(function (entry) {
+              var selected = selectedId === entry.id;
+              return createElement('tr', {
+                key: entry.id || entry.host + ':' + entry.start,
+                'data-clash-conn': String(entry.id || ''),
+                className: selected ? 'is-selected' : undefined,
+                onClick: function () { selectRow(entry.id); }
+              },
+                createElement('td', { className: 'clash-proxy-conn-host' },
+                  createElement(LabelText, { value: destinationText(entry) || t('noneDash') })
+                ),
+                createElement('td', { className: 'clash-proxy-conn-rule' },
+                  entry.rule
+                    ? createElement(Fragment, null,
+                      createElement(LabelText, { value: entry.rule }),
+                      entry.rulePayload ? createElement('span', { className: 'clash-proxy-rule-type' }, ' / ' + plainLabel(entry.rulePayload)) : null
+                    )
+                    : createElement('span', { className: 'clash-proxy-rule-type' }, t('noneDash'))
+                ),
+                createElement('td', { className: 'clash-proxy-conn-chains clash-proxy-is-optional' },
+                  connectionChainText(entry) || t('noneDash')
+                ),
+                createElement('td', { className: 'clash-proxy-is-num' }, formatBytes(entry.upload) || t('noneDash')),
+                createElement('td', { className: 'clash-proxy-is-num' }, formatBytes(entry.download) || t('noneDash')),
+                createElement('td', { className: 'clash-proxy-is-num' }, formatDuration(entry.startMs, nowMs)),
+                createElement('td', null,
+                  createElement('div', { className: 'clash-proxy-conn-actions' },
+                    selected ? createElement(Button, {
+                      small: true,
+                      variant: 'danger',
+                      icon: 'close',
+                      label: t('connClose'),
+                      busy: closingId === entry.id,
+                      onClick: function (event) { closeOne(entry.id, event); }
+                    }) : null
+                  )
+                )
+              );
+            })
+          )
+        )
+      )
+    )
+  );
+}
+
+// ------------------------------------------------------------- rules page
+
+export function SearchFilter(props) {
+  var flags = [
+    ['Aa', 'sensitive', props.t('filterCase')],
+    ['ab', 'whole', props.t('filterWhole')],
+    ['.*', 'regex', props.t('filterRegex')]
+  ];
+  return createElement('div', { className: 'clash-proxy-filter' },
+    createElement(Input, {
+      value: props.value,
+      onChange: function (event) { props.onChange(event.target.value); },
+      placeholder: props.t('filterPlaceholder'),
+      ariaLabel: props.t('filterPlaceholder')
+    }),
+    createElement('div', { className: 'clash-proxy-filter-flags' },
+      flags.map(function (flag) {
+        return createElement('button', {
+          type: 'button', key: flag[1], title: flag[2], 'aria-label': flag[2],
+          'aria-pressed': !!props.flags[flag[1]],
+          onClick: function () {
+            props.onFlags(Object.assign({}, props.flags, { [flag[1]]: !props.flags[flag[1]] }));
+          }
+        }, flag[0]);
+      })
+    )
+  );
+}
+
+export function filterMatcher(query, flags) {
+  var pattern = query.trim();
+  if (!pattern) return function () { return true; };
+  if (!flags.regex) pattern = pattern.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&');
+  if (flags.whole) pattern = '(?:^|\\W)(?:' + pattern + ')(?=$|\\W)';
+  try {
+    var regex = new RegExp(pattern, flags.sensitive ? '' : 'i');
+    return function (value) { return regex.test(String(value || '')); };
+  } catch (error) {
+    return function () { return false; };
+  }
+}
+
+export function InboxState(props) {
+  return createElement('div', { className: cx('clash-proxy-inbox', props.className) },
+    createElement(Glyph, { name: 'inbox', size: 64 }),
+    createElement('span', null, props.text)
+  );
+}

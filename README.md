@@ -33,7 +33,10 @@ Clash for dsh/
 │   ├── egress/           # 代理策略安装/还原、环境变量与 Dispatcher 快照
 │   └── infra/            # 基础设施：config/normalize/values、credentials、errors、paths、yaml、fs、log、ids
 ├── client/
-│   ├── src/              # 浏览器源码（ESM + React.createElement，无 JSX）：shell/pages/ui/theme/api/i18n
+│   ├── src/              # 浏览器源码（ESM + React.createElement，无 JSX）：core/react/messages/glyphs/
+│   │                     #   text/normalize/groups/guards/transport/hooks/css/primitives/charts/
+│   │                     #   panel/entry + tabs/{home,proxies,profile,connections,rules,logs,test,settings}
+│   ├── legacy/client.js  # 移植用的旧单文件 bundle（保真 oracle，勿手改）
 │   └── client.js         # 由 tools/assemble-client.mjs 生成的单文件模块（勿手改）
 ├── locale/{en,zh}.json   # 插件展示元数据（`meta.detail` 指向 docs/DETAIL.md）
 ├── docs/DETAIL.md        # 插件详情页文档（中文为主）
@@ -43,7 +46,8 @@ Clash for dsh/
 ├── README.md             # 本文件（用户向说明）
 ├── DESIGN.md             # 设计文档 + P0 冒烟测试记录（开发参考，不随 npm 打包）
 ├── test/                 # node --test 单测（infra/profile/enhance/kernel/control/service/host/plugin）
-├── tools/                # check-structure.mjs（AC-101…115）、xref-check.mjs（错误码对齐）、assemble-client.mjs、smoke-client.mjs
+├── tools/                # check-structure.mjs（AC-101…115）、xref-check.mjs（错误码对齐）、
+│                         #   port-client.mjs（legacy → client/src）、assemble-client.mjs、smoke-client.mjs
 └── skid/                 # 参考实现：Clash Verge Rev 上游 checkout（含 .git），只读对照用
 ```
 
@@ -159,7 +163,8 @@ wc -c docs/DETAIL.md icon.svg
 
 ## 开发与测试提示
 
-- Host 无构建步骤：`index.js`/`src/` 是 Node ESM 源码。前端有一步构建：`pnpm run build:client`（`node tools/assemble-client.mjs`）把 `client/src/**/*.js` 装配成 `client/client.js`（`window.__ModuleLoader__.load({ id:'@local/dsh-clash-proxy', factory })` 形态，只 require `react`）。
+- Host 无构建步骤：`index.js`/`src/` 是 Node ESM 源码。前端只有一步装配：`pnpm run build:client`（`node tools/assemble-client.mjs`）把 `client/src/**/*.js` 装配成 `client/client.js`（`window.__ModuleLoader__.load({ id:'@local/dsh-clash-proxy', factory })` 形态，只 require `react`）。
+- `client/src` 由 `tools/port-client.mjs` 从 `client/legacy/client.js` 逐单元机械移植：单元按四空格顶层缩进切分，跨模块引用自动变成 import，因此渲染结构与旧面板逐行一致；新增页面只需改 `client/src` 后重跑 `ports:client`（移植脚本会覆盖生成文件，手工修改请落在未生成的文件外或在 legacy 源上改）。
 - 改 Host 代码后：重新安装/重启相关 bundle 以加载新模块（是否需要重启待验证）；改 `client/client.js` 后需要刷新页面（HMR 是否自动生效待验证）。
 - 语法检查：`node --check index.js src/**/*.js client/client.js`；测试 `pnpm test`（或 `node --test test/*.test.mjs`）；结构与错误码 + 前端冒烟 `pnpm run check`（= `check:structure` + `check:codes` + `check:client`）。
 - 不安装插件也能做的离线测试放 `/tmp/clash-impl-test/<名字>/`：配置/凭据/二进制/代理策略的纯函数与 HTTP 桩测试；**不要**改 profile、不要重启 DSH、不要启动正式 mihomo 监听外网。

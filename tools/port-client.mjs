@@ -1,0 +1,233 @@
+// Ports the legacy single-file bundle (client/legacy/client.js) into the
+// module tree under client/src by mechanical slicing: every top-level unit is
+// moved verbatim into the module that owns it, and cross-module references
+// become explicit imports. Regenerate with `node tools/port-client.mjs`.
+
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const LEGACY = path.join(ROOT, 'client', 'legacy', 'client.js');
+const SRC = path.join(ROOT, 'client', 'src');
+
+const GROUPS = {
+  react: ['createElement', 'Fragment', 'useState', 'useEffect', 'useMemo', 'useRef', 'useCallback', 'useLayoutEffect'],
+  core: [
+    'NS', 'PANEL_ID', 'API_BASE', 'NARROW_WIDTH', 'STATUS_POLL_MS', 'LOGS_POLL_MS', 'TRAFFIC_POLL_MS',
+    'CONNECTIONS_POLL_MS', 'FOOTER_REFRESH_MS', 'TRAFFIC_SAMPLES', 'DEFAULT_LOG_LINES', 'TEST_CHUNK_SIZE',
+    'NOTICE_MS', 'FRAMEWORK_T', 'LANG', 'MODE_VALUES', 'MODE_LABEL_KEYS', 'LOG_LEVEL_VALUES',
+    'LOG_LEVEL_LABEL_KEYS', 'LOG_LEVEL_OPTION_KEYS', 'SUBGROUP_TYPES', 'NAV_ITEMS', 'PAGE_META',
+    'LANG_OPTIONS', 'SUB_URL_PATTERN', 'CONFIG_MODE_OPTIONS', 'CONFIG_FAIL_OPTIONS',
+    'CONFIG_LOG_LEVEL_OPTIONS', 'CLASH_MODE_OPTIONS',
+  ],
+  messages: ['MESSAGES', 'messagesFor', 'makeT', 'resolveT', 'setPanelLang'],
+  glyphs: ['ICON_SPECS', 'renderIconSpec', 'MATERIAL_PATHS', 'Glyph', 'NAV_PATHS', 'NavIcon', 'VergeBrandIcon', 'ClashPanelIcon', 'failedGroupIcons'],
+  text: [
+    'sanitizeLabel', 'plainLabel', 'formatBytes', 'formatRate', 'formatMemory', 'timestampMs', 'formatAge',
+    'formatDuration', 'formatNumber', 'formatTime', 'formatUptime', 'delayTone', 'delayText',
+    'formatDelayClass', 'logLevelKind', 'padClock', 'shortLogTime', 'parseLogLine',
+    'RI_BASE', 'RI_LIMIT', 'isRegionalIndicator', 'isPictograph', 'codePointAt', 'fromCodePoint',
+  ],
+  normalize: [
+    'normalizeError', 'normalizeStatus', 'normalizeSubscription', 'normalizeConfig', 'normalizeProxies',
+    'normalizeRules', 'normalizeDelays', 'normalizeTestResult', 'normalizeDiagnose', 'normalizeLogs',
+    'checkLabelKey', 'statusIsOn', 'stateLabelKey', 'stateTone', 'normalizeTraffic', 'destinationText',
+    'normalizeConnections',
+  ],
+  groups: [
+    'groupsByName', 'isSubGroupEntry', 'groupChildren', 'groupPlainNodes', 'nodeChips', 'minOf', 'maxOf',
+    'averageOf', 'chunkList', 'includesText', 'sparklinePoints',
+  ],
+  guards: ['isObject', 'nonEmptyString', 'toInt', 'toNumberOrNull', 'firstString', 'firstInt'],
+  transport: ['failure', 'apiRequest', 'apiGet', 'apiPost'],
+  hooks: [
+    'cx', 'noop', 'isThenable', 'useNarrow', 'useResource', 'useNotice', 'useStatusPolling',
+    'emptyTrafficSample', 'useTraffic', 'useVisibilityPolling', 'useInterval', 'useNowStamp',
+    'useHydratedRef', 'scrollToRef',
+  ],
+  css: ['PANEL_CSS', 'detectHostZoom', 'ensureStyles'],
+  primitives: [
+    'LabelText', 'Card', 'Row', 'KV', 'kValue', 'Segmented', 'Button', 'Switch', 'Input', 'Textarea',
+    'Select', 'StatusDot', 'Chip', 'DelayPill', 'MonoPath', 'Loading', 'EmptyState', 'Banner',
+    'CardError', 'Notice',
+  ],
+  charts: ['trafficSeries', 'TrafficGraph', 'TrafficReading', 'TrafficWidget'],
+  'tabs/home': ['currentNodes', 'kernelActions', 'HomePage'],
+  'tabs/proxies': ['groupNodeDelay', 'ProxyGroupIcon', 'ProxiesPage'],
+  'tabs/profile': ['SubscriptionPage'],
+  'tabs/connections': ['connectionChainText', 'ConnectionsPage', 'SearchFilter', 'filterMatcher', 'InboxState'],
+  'tabs/rules': ['RulesPage'],
+  'tabs/logs': ['LogsPage'],
+  'tabs/test': ['TestPage'],
+  'tabs/settings': ['formFromConfig', 'splitNoProxyList', 'SettingsPage'],
+  panel: ['ClashProxyPage'],
+  entry: ['apply'],
+};
+
+const FILE_OF = new Map();
+for (const [file, names] of Object.entries(GROUPS)) {
+  for (const name of names) FILE_OF.set(name, file);
+}
+
+// Strips literals and comments so brace counting and identifier scans only see code.
+function strip(text, state) {
+  let out = '';
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    const next = text[i + 1];
+    if (state.block) {
+      if (char === '*' && next === '/') {
+        state.block = false;
+        i += 1;
+      }
+      continue;
+    }
+    if (state.quote) {
+      if (char === '\\') i += 1;
+      else if (char === state.quote) state.quote = '';
+      continue;
+    }
+    if (char === '/' && next === '*') {
+      state.block = true;
+      i += 1;
+      continue;
+    }
+    if (char === '/' && next === '/') {
+      const newline = text.indexOf('\n', i);
+      if (newline === -1) break;
+      i = newline;
+      out += '\n';
+      continue;
+    }
+    if (char === '"' || char === "'" || char === '`') {
+      state.quote = char;
+      continue;
+    }
+    out += char;
+  }
+  return out;
+}
+
+function readUnits() {
+  const source = fs.readFileSync(LEGACY, 'utf8');
+  const lines = source.split('\n');
+  const start = lines.findIndex((line) => line.includes('factory: function (require) {'));
+  const end = lines.findIndex((line, index) => index > start && /^    return \{$/.test(line));
+
+  // Top-level units sit at exactly four spaces of indentation; nested
+  // declarations are deeper. Slicing at the next four-space declaration is
+  // exact and needs no brace counting, which literals make unreliable here.
+  const DECL = /^    (function|var|const|let|class)\s+([A-Za-z0-9_]+)/;
+  const boundaries = [];
+  for (let i = start + 2; i < end; i += 1) {
+    const declared = DECL.exec(lines[i]);
+    if (declared) boundaries.push({ index: i, kind: declared[1], name: declared[2] });
+  }
+
+  const units = [];
+  for (let n = 0; n < boundaries.length; n += 1) {
+    const unit = boundaries[n];
+    const next = boundaries[n + 1] ? boundaries[n + 1].index : end;
+    const text = lines
+      .slice(unit.index, next)
+      .map((line) => (line.startsWith('    ') ? line.slice(4) : line))
+      .join('\n')
+      .replace(/\n+$/, '');
+    if (unit.name === 'React') continue;
+    units.push({ kind: unit.kind, name: unit.name, text });
+  }
+  return units;
+}
+
+const units = readUnits();
+const seen = new Set();
+const missingGroup = units.filter((unit) => !FILE_OF.has(unit.name)).map((unit) => unit.name);
+const duplicated = units.filter((unit) => {
+  if (seen.has(unit.name)) return true;
+  seen.add(unit.name);
+  return false;
+}).map((unit) => unit.name);
+if (missingGroup.length || duplicated.length) {
+  throw new Error(`grouping incomplete: ungrouped=${missingGroup.join(',')} duplicated=${duplicated.join(',')}`);
+}
+
+fs.rmSync(SRC, { recursive: true, force: true });
+fs.mkdirSync(SRC, { recursive: true });
+
+const DECL_RE = /(?:^|\n)(?:export\s+)?(?:const|let|var|function|class)\s+([A-Za-z0-9_]+)/g;
+
+function identify(text) {
+  const stripped = strip(text, { block: false, quote: '' });
+  const used = new Set();
+  for (const [name, file] of FILE_OF) {
+    if (new RegExp(`\\b${name}\\b`).test(stripped)) used.add(name);
+  }
+  if (/\bReact\b/.test(stripped)) used.add('React');
+  return used;
+}
+
+function withExports(unit) {
+  if (unit.kind === 'function') return `export ${unit.text.replace(/^function/, 'function')}`;
+  if (unit.kind === 'class') return `export ${unit.text}`;
+  if (unit.kind === 'var') return unit.text.replace(/^var\s+/, 'export let ');
+  return unit.text.replace(/^(const|let)\s+/, (m) => `export ${m}`);
+}
+
+const fileOrder = Object.keys(GROUPS);
+const written = new Map();
+
+for (const file of fileOrder) {
+  const own = units.filter((unit) => FILE_OF.get(unit.name) === file);
+  const used = new Set();
+  for (const unit of own) for (const name of identify(unit.text)) if (FILE_OF.get(name) !== file) used.add(name);
+
+  const imports = [];
+  if (used.has('React')) imports.push(`import React from 'react';`);
+  const wanted = new Set();
+  for (const name of used) {
+    const owner = FILE_OF.get(name);
+    if (!owner || owner === file) continue;
+    if (name === 'React') continue;
+    wanted.add(owner);
+  }
+  for (const owner of [...wanted].sort()) {
+    const names = [...used].filter((name) => FILE_OF.get(name) === owner).sort();
+    const spec = relativeSpec(file, owner);
+    imports.push(`import { ${names.join(', ')} } from '${spec}';`);
+  }
+
+  if (process.env.PORT_DEBUG) console.log(file, [...used].join(','));
+  const body = own.map(withExports).join('\n\n');
+  const header = `// ${file}.js — ported verbatim from the legacy bundle; keep the rendering\n// structure intact. Cross-module references are resolved through imports.\n`;
+  const content = [header, imports.join('\n'), '', body, ''].filter((chunk) => chunk !== '').join('\n') + '\n';
+  written.set(file, content);
+}
+
+function relativeSpec(from, to) {
+  const fromDir = path.posix.dirname(from);
+  const target = path.posix.join('', to);
+  let spec = path.posix.relative(fromDir === '.' ? '' : fromDir, target);
+  if (!spec.startsWith('.')) spec = `./${spec}`;
+  return `${spec}.js`;
+}
+
+for (const [file, content] of written) {
+  const target = path.join(SRC, `${file}.js`);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, content);
+}
+
+// The activation entry is generated rather than ported: it re-exports the
+// plugin descriptor the host loader expects.
+const entry = `// index.js — plugin entry: registers the panel in the DSH sidebar and mounts
+// the console page. Generated by tools/port-client.mjs.
+import { apply as activate } from './entry.js';
+
+export const name = 'dsh-clash-proxy';
+export const inject = ['slots', 'locale'];
+export const apply = activate;
+`;
+fs.writeFileSync(path.join(SRC, 'entry.js'), written.get('entry'));
+fs.writeFileSync(path.join(SRC, 'index.js'), entry);
+
+console.log(`ported ${units.length} units into ${written.size} modules (${fs.readdirSync(SRC).length} files)`);

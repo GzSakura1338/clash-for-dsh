@@ -3,6 +3,7 @@ import { getProxies } from '../../control/proxies.js';
 import { getRules } from '../../control/rules.js';
 import { getConnections } from '../../control/connections.js';
 import { getTraffic } from '../../control/traffic.js';
+import { urlHost } from '../../infra/log.js';
 import { subscriptionSummary } from './config.js';
 
 export async function statusOf(deps, engine) {
@@ -30,12 +31,23 @@ export async function statusOf(deps, engine) {
     coreVersion: binaryVersion,
     mixedPort: state.ports.mixed,
     controllerPort: state.ports.controller,
+    mode: deps.settings.mode,
+    externalProxyUrlHost: deps.settings.externalProxyUrl ? urlHost(deps.settings.externalProxyUrl) : '',
     clashMode: deps.settings.clashMode,
     failMode: deps.settings.failMode,
+    autoStart: deps.settings.autoStart,
+    kernelVersion: binaryVersion,
     policyInstalled: Boolean(engine.policyHandle),
     profile: current ? current.name : '',
+    startedAt,
+    uptimeMs: startedAt ? Math.max(0, Date.now() - startedAt) : 0,
     uptime: startedAt ? Math.max(0, Date.now() - startedAt) : 0,
-    subscription: { configured: subscription.configured, host: subscription.host },
+    lastError: state.lastError || null,
+    subscription: {
+      configured: subscription.configured,
+      host: subscription.host,
+      updatedAt: subscription.updatedAt !== undefined ? subscription.updatedAt : null,
+    },
     labels: deps.labels || {},
   };
 }

@@ -56,6 +56,7 @@ function walk(node, visit) {
 
 function collect(root) {
   const classes = new Set();
+  const counts = new Map();
   const testIds = new Set();
   const text = [];
   const visit = (node) => {
@@ -73,14 +74,16 @@ function collect(root) {
       return;
     }
     for (const chunk of node.props && node.props.className ? String(node.props.className).split(' ') : []) {
-      if (chunk) classes.add(chunk);
+      if (!chunk) continue;
+      classes.add(chunk);
+      counts.set(chunk, (counts.get(chunk) || 0) + 1);
     }
     if (node.props && node.props['data-test']) testIds.add(node.props['data-test']);
     if (node.props && node.props['aria-label']) text.push(String(node.props['aria-label']));
     for (const child of node.children || []) visit(child);
   };
   visit(root);
-  return { classes, testIds, text: text.join(' ') };
+  return { classes, counts, testIds, text: text.join(' ') };
 }
 
 const bundle = buildBundle();
@@ -152,20 +155,26 @@ if (!localeRegistrations.length) failures.push('locale dictionary not registered
 
 const tree = React.createElement(main.component, {});
 const view = collect(tree);
-for (const id of ['nav-home', 'nav-proxies', 'nav-profile', 'nav-connections', 'nav-rules', 'nav-logs', 'nav-test', 'nav-settings']) {
-  if (!view.testIds.has(id)) failures.push(`missing nav entry ${id}`);
-}
-for (const id of ['card-profile', 'card-proxy', 'card-mode', 'card-network', 'card-traffic', 'card-clashinfo']) {
-  if (!view.testIds.has(id)) failures.push(`missing home card ${id}`);
-}
-if (!view.classes.has('cv-rail') || !view.classes.has('cv-main')) failures.push('shell layout classes missing');
+const navItems = view.counts.get('clash-proxy-nav-item') || 0;
+if (navItems !== 8) failures.push(`expected 8 nav entries, got ${navItems}`);
+if ((view.counts.get('clash-proxy-card') || 0) < 8) failures.push('home cards missing');
+if (!view.classes.has('clash-proxy-rail') || !view.classes.has('clash-proxy-main')) failures.push('shell layout classes missing');
 if (view.text.indexOf('Clash Verge') < 0) failures.push('brand text missing');
+for (const label of ['首页', '代理', '订阅', '连接', '规则', '日志', '测试', '设置']) {
+  if (view.text.indexOf(label) < 0) failures.push(`missing nav label ${label}`);
+}
+
+if (process.env.SMOKE_DUMP) {
+  console.log('classes:', [...view.classes].sort().join(' '));
+  console.log('testids:', [...view.testIds].join(' '));
+  console.log('text:', view.text.slice(0, 300));
+}
 
 if (failures.length) {
   console.error('client smoke failed:');
   for (const failure of failures) console.error(` - ${failure}`);
   process.exitCode = 1;
 } else {
-  console.log(`client smoke: ok — ${bundle.length} byte bundle, 2 slot registrations, 8 nav entries, 6 home cards`);
+  console.log(`client smoke: ok — ${bundle.length} byte bundle, 2 slot registrations, ${navItems} nav entries, ${view.counts.get('clash-proxy-card')} cards`);
 }
 void fs;

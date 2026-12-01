@@ -12,6 +12,8 @@ export async function readConfig(deps) {
   const subscription = await subscriptionSummary(deps);
   return {
     ...editable,
+    externalProxyUrlConfigured: Boolean(settings.externalProxyUrl),
+    subscriptionUrlConfigured: Boolean(subscription.configured),
     editableFields: EDITABLE_FIELDS,
     restartFields: KEY_RESTART_FIELDS,
     dataDir: deps.paths.dataDir,

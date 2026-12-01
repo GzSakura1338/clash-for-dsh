@@ -154,8 +154,8 @@ export class ClashProxyService {
     return testProxy(this.#deps, await this.#ensureRunning(), body);
   }
 
-  diagnose() {
-    return diagnose(this.#deps, this.#engine);
+  diagnose(options) {
+    return diagnose(this.#deps, this.#engine, options);
   }
 
   async dispose() {

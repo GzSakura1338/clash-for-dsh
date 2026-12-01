@@ -191,9 +191,10 @@ test('diagnose reports every check id', async () => {
   const deps = await buildDeps();
   const engine = recordingEngine();
   const report = await diagnose(deps, engine);
-  assert.deepEqual(report.checks.map((check) => check.id), ['binary', 'ports', 'secret', 'profiles', 'controller', 'enhance']);
+  assert.deepEqual(report.checks.map((check) => check.name), ['binary', 'ports', 'secret', 'profiles', 'controller', 'enhance']);
+  assert.deepEqual(Object.keys(report).sort(), ['checks', 'generatedAt', 'lastError', 'logPath', 'logs', 'mode', 'state'].sort());
   assert.equal(report.logPath, deps.paths.logPath);
-  assert.equal(report.checks.find((check) => check.id === 'controller').ok, false);
+  assert.equal(report.checks.find((check) => check.name === 'controller').ok, false);
 });
 
 test('logsOf filters by level suffix and caps the ring', async () => {
