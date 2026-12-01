@@ -43,6 +43,13 @@ export const proxyRoutes = [
   },
 
   { method: 'GET', path: 'rules', timeoutMs: 30000, handler: ({ service }) => service.getRules() },
+  { method: 'GET', path: 'rules/providers', timeoutMs: 30000, handler: ({ service }) => service.getRuleProviders() },
+  {
+    method: 'PUT',
+    path: 'rules/providers/:name',
+    timeoutMs: 30000,
+    handler: ({ service, params }) => service.updateRuleProvider(params.name),
+  },
   {
     method: 'POST',
     path: 'rules/mode',

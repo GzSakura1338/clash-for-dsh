@@ -8,6 +8,7 @@ import { createElement, useCallback, useState } from '../react.js';
 import { InboxState, SearchFilter, filterMatcher } from './connections.js';
 import { plainLabel } from '../text.js';
 import { apiGet } from '../transport.js';
+import { RuleProvidersCard } from './rule-providers.js';
 export function RulesPage(props) {
   var t = props.t;
   var [query, setQuery] = useState('');
@@ -20,7 +21,9 @@ export function RulesPage(props) {
   var filtered = rules.filter(function (rule) { return matches(rule.type) || matches(rule.payload) || matches(rule.proxy); });
   var colors = ['var(--clash-primary)', 'var(--clash-secondary)', '#0288d1', '#ff9500', '#06943d'];
 
-  return createElement(Card, { flush: true, className: 'clash-proxy-rules-card' },
+  return [
+    createElement(RuleProvidersCard, { key: 'providers', t: t, lang: props.lang, refreshToken: props.refreshToken }),
+    createElement(Card, { key: 'rules', flush: true, className: 'clash-proxy-rules-card' },
     createElement('div', { className: 'clash-proxy-list-filter' },
       createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })
     ),
@@ -43,7 +46,7 @@ export function RulesPage(props) {
     !filtered.length
       ? createElement(InboxState, { text: resource.error ? resource.error.message : resource.loading ? t('loading') : t('emptyInbox') })
       : null
-  );
+  )];
 }
 
 // ------------------------------------------------------------- logs page

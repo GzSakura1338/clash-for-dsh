@@ -275,6 +275,25 @@ proxiesHead = proxiesHead.replace(
 );
 fs.writeFileSync(proxiesHeadPath, proxiesHead);
 
+// Rules page: Clash Verge lists rule providers above the rule table so a stale
+// provider can be refreshed in place.
+const rulesPath = path.join(SRC, 'tabs/rules.js');
+let rules = fs.readFileSync(rulesPath, 'utf8');
+rules = rules.replace(
+  "import { apiGet } from '../transport.js';",
+  "import { apiGet } from '../transport.js';\nimport { RuleProvidersCard } from './rule-providers.js';",
+);
+rules = rules.replace(
+  "  return createElement(Card, { flush: true, className: 'clash-proxy-rules-card' },",
+  "  return [\n    createElement(RuleProvidersCard, { key: 'providers', t: t, lang: props.lang, refreshToken: props.refreshToken }),\n    createElement(Card, { key: 'rules', flush: true, className: 'clash-proxy-rules-card' },",
+);
+rules = rules.replace(
+  "      : null\n  );\n}\n\n// ------------------------------------------------------------- logs page",
+  "      : null\n  )];\n}\n\n// ------------------------------------------------------------- logs page",
+);
+
+fs.writeFileSync(rulesPath, rules);
+
 // Nav entry, page meta, dictionary keys and the shield glyph.
 const corePath = path.join(SRC, 'core.js');
 let core = fs.readFileSync(corePath, 'utf8');

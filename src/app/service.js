@@ -142,6 +142,14 @@ export class ClashProxyService {
     return control.rulesOf(await this.#ensureRunning());
   }
 
+  async getRuleProviders() {
+    return control.ruleProvidersOf(await this.#ensureRunning());
+  }
+
+  async updateRuleProvider(name) {
+    return controlWrite.updateProviderOf(await this.#ensureRunning(), name);
+  }
+
   async setMode(mode) {
     const result = await controlWrite.modeOf(await this.#ensureRunning(), mode);
     this.#deps.settings.clashMode = mode;

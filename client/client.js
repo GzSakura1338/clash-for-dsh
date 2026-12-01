@@ -5350,6 +5350,84 @@ function ProxyHead(props) {
 
 return __exports(["HEAD_STYLE_ID","HEAD_CSS","ensureHeadStyles","ProxyHead"]);
   };
+  __defs["tabs/rule-providers.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+var { createElement, useCallback, useState } = __req("react.js");
+var { useResource } = __req("hooks.js");
+var { apiGet, apiRequest } = __req("transport.js");
+var { Button, Card, CardError, Chip, EmptyState, Loading } = __req("primitives.js");
+var { formatAge } = __req("text.js");
+
+const PROVIDERS_STYLE_ID = 'clash-proxy-providers-styles';
+const PROVIDERS_CSS = `
+.clash-proxy-providers { display: flex; flex-direction: column; }
+.clash-proxy-provider-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--divider-color); font-size: 12px; }
+.clash-proxy-provider-name { font-weight: 600; }
+.clash-proxy-provider-muted { color: var(--text-secondary); }
+`;
+
+function ensureProviderStyles() {
+  if (typeof document === 'undefined' || !document.head) return;
+  if (document.getElementById(PROVIDERS_STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = PROVIDERS_STYLE_ID;
+  style.textContent = PROVIDERS_CSS;
+  document.head.appendChild(style);
+}
+
+function RuleProvidersCard(props) {
+  const zh = props.lang === 'zh';
+  const say = (cn, en) => (zh ? cn : en);
+  ensureProviderStyles();
+  const t = props.t;
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState(null);
+  const resource = useResource(useCallback(function () {
+    return apiGet('/rules/providers');
+  }, [props.refreshToken]), [props.refreshToken]);
+  const items = (resource.data && resource.data.items) || [];
+
+  function update(name) {
+    setBusy(name);
+    apiRequest('/rules/providers/' + encodeURIComponent(name), { method: 'PUT', body: {} })
+      .then(() => { resource.refresh(); return null; })
+      .catch((err) => setError(err))
+      .finally(() => setBusy(''));
+  }
+
+  return createElement(Card, {
+    title: say('规则提供者', 'Rule providers'),
+    icon: 'nav-rules',
+    actions: resource.loading ? createElement(Loading, { t: t }) : createElement(Button, {
+      iconOnly: true,
+      icon: 'refresh',
+      label: say('刷新', 'Refresh'),
+      onClick: function () { resource.refresh(); },
+    }),
+  },
+    error ? createElement(CardError, { t: t, error: error, onDismiss: function () { setError(null); } }) : null,
+    items.length ? createElement('div', { className: 'clash-proxy-providers' }, items.map((item) => createElement('div', {
+      key: item.name,
+      className: 'clash-proxy-provider-row',
+      'data-clash-provider': item.name,
+    },
+      createElement('span', { className: 'clash-proxy-provider-name' }, item.name),
+      createElement(Chip, { tone: 'primary', label: item.type || 'file' }),
+      item.behavior ? createElement('span', { className: 'clash-proxy-provider-muted' }, item.behavior) : null,
+      createElement('span', { className: 'clash-proxy-provider-muted' }, say('规则 ', 'rules ') + item.count),
+      createElement('span', { className: 'clash-proxy-provider-muted' }, item.updatedAt ? formatAge(t, Date.parse(item.updatedAt)) : t('noneDash')),
+      createElement(Button, {
+        label: say('更新', 'Update'),
+        variant: 'ghost',
+        busy: busy === item.name,
+        onClick: function () { update(item.name); },
+      })
+    ))) : createElement(EmptyState, { t: t, text: say('没有规则提供者（使用本地规则）', 'no providers configured') }),
+  );
+}
+
+return __exports(["PROVIDERS_STYLE_ID","PROVIDERS_CSS","ensureProviderStyles","RuleProvidersCard"]);
+  };
   __defs["tabs/rules.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 // tabs/rules.js — ported verbatim from the legacy bundle; keep the rendering
@@ -5362,6 +5440,7 @@ var { createElement, useCallback, useState } = __req("react.js");
 var { InboxState, SearchFilter, filterMatcher } = __req("tabs/connections.js");
 var { plainLabel } = __req("text.js");
 var { apiGet } = __req("transport.js");
+var { RuleProvidersCard } = __req("tabs/rule-providers.js");
 function RulesPage(props) {
   var t = props.t;
   var [query, setQuery] = useState('');
@@ -5374,7 +5453,9 @@ function RulesPage(props) {
   var filtered = rules.filter(function (rule) { return matches(rule.type) || matches(rule.payload) || matches(rule.proxy); });
   var colors = ['var(--clash-primary)', 'var(--clash-secondary)', '#0288d1', '#ff9500', '#06943d'];
 
-  return createElement(Card, { flush: true, className: 'clash-proxy-rules-card' },
+  return [
+    createElement(RuleProvidersCard, { key: 'providers', t: t, lang: props.lang, refreshToken: props.refreshToken }),
+    createElement(Card, { key: 'rules', flush: true, className: 'clash-proxy-rules-card' },
     createElement('div', { className: 'clash-proxy-list-filter' },
       createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })
     ),
@@ -5397,7 +5478,7 @@ function RulesPage(props) {
     !filtered.length
       ? createElement(InboxState, { text: resource.error ? resource.error.message : resource.loading ? t('loading') : t('emptyInbox') })
       : null
-  );
+  )];
 }
 
 // ------------------------------------------------------------- logs page

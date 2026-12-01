@@ -6,6 +6,7 @@ import { ControllerClient } from '../src/control/client.js';
 import { getVersion } from '../src/control/version.js';
 import { getProxies, selectProxy, getDelay } from '../src/control/proxies.js';
 import { getRules, setMode } from '../src/control/rules.js';
+import { getRuleProviders, updateRuleProvider } from '../src/control/providers.js';
 import { getConnections, closeConnection } from '../src/control/connections.js';
 import { getTraffic } from '../src/control/traffic.js';
 import { getConfigs, patchConfigs } from '../src/control/configs.js';
@@ -188,5 +189,35 @@ test('ports are probed and picked from the scan window', async () => {
     assert.equal(await isPortFree(free), true);
   } finally {
     await new Promise((resolve) => probe.close(resolve));
+  }
+});
+
+test('rule providers map the controller payload and update by name', async () => {
+  const fake = await startFakeController(({ method, url }) => {
+    if (method === 'GET' && url === '/providers/rules') {
+      return {
+        body: {
+          providers: {
+            'geo-cn': { name: 'geo-cn', vehicleType: 'HTTP', behavior: 'domain', ruleCount: 12, updatedAt: '2026-01-01T00:00:00Z' },
+            ads: { name: 'ads', vehicleType: 'File', behavior: 'ipcidr', ruleCount: 3, updatedAt: '' },
+          },
+        },
+      };
+    }
+    if (method === 'PUT' && url === '/providers/rules/geo-cn') return { body: {} };
+  });
+
+  try {
+    const client = new ControllerClient({ baseUrl: fake.baseUrl, secret: 'secret' });
+    const providers = await getRuleProviders(client);
+    assert.deepEqual(providers.items.map((item) => item.name), ['geo-cn', 'ads']);
+    assert.equal(providers.items[0].type, 'HTTP');
+    assert.equal(providers.items[0].count, 12);
+    assert.equal(providers.items[1].behavior, 'ipcidr');
+    const updated = await updateRuleProvider(client, 'geo-cn');
+    assert.equal(updated.name, 'geo-cn');
+    await assert.rejects(() => updateRuleProvider(client, ' '), (err) => err.code === 'E_CONFIG_VALUE');
+  } finally {
+    await fake.close();
   }
 });

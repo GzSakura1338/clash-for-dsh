@@ -36,7 +36,7 @@ Clash for dsh/
 ├── client/
 │   ├── src/              # 浏览器源码（ESM + React.createElement，无 JSX）：core/react/messages/glyphs/
 │   │                     #   text/normalize/groups/guards/transport/hooks/css/primitives/charts/
-│   │                     #   panel/entry + tabs/{home,proxies,proxy-head,profile,profile-library,connections,rules,logs,test,settings,unlock,net-card} + lib/ordering
+│   │                     #   panel/entry + tabs/{home,proxies,proxy-head,rule-providers,profile,profile-library,connections,rules,logs,test,settings,unlock,net-card} + lib/ordering
 │   │                     #   tabs/profile-library.js 手写配置库页；tabs/unlock.js 手写解锁页
 │   ├── legacy/client.js  # 移植用的旧单文件 bundle（保真 oracle，勿手改）
 │   └── client.js         # 由 tools/assemble-client.mjs 生成的单文件模块（勿手改）
@@ -88,7 +88,7 @@ Clash for dsh/
   - **代理**：顶部「当前代理」头卡（选择器/自动/全部分组筛选，展示各组当前节点与延迟），节点网格按延迟/名称循环排序，支持分组级延迟测试；
   - **订阅**：订阅链接输入 + 导入 / 新建（保存后自动刷新），profile 卡片（文件名/host/上次更新/文件路径），Merge/Script 占位卡；
   - **连接**：实时连接表（主机/规则/链路/上传/下载/时长），搜索、合计速率、关闭单条或清空全部（仅页面可见时 2 s 轮询）；
-  - **规则**：模式切换、搜索、`显示 N / M`、命中计数、80 行首屏 + 显示全部；
+  - **规则**：规则提供者卡（名称/类型/行为/条数/更新时间 + 单个更新）+ 模式切换、搜索、`显示 N / M`、命中计数、80 行首屏 + 显示全部；
   - **日志**：级别筛选、跟随最新、行数选择、等宽日志视图；
   - **测试**：按分组批量测速（开始/停止、`已测 N / M`、最快/最慢/平均）；
   - **解锁**：13 个流媒体/AI 服务的解锁检测（状态 解锁/仅自制剧/受限/不可用/失败 + 应答地区），并发 4、单站超时 15 s；
@@ -114,7 +114,7 @@ curl -s -H 'Host: 127.0.0.1:3080' \
 
 - `Host: 127.0.0.1:3080` 必须与 DSH Web 的访问权威（`dsh web` 启动时打印的网址 / 部署声明的 trusted host）一致；用反代或 LAN 名称访问时，换成该名称对应的权威，否则请求门会拒绝。
 - 统一响应形状：`{ "ok": true, "data": { ... } }` 或 `{ "ok": false, "error": { "code": "...", "message": "..." } }`。
-- 端点：`GET|POST status|start|stop|restart|config|subscription|subscription/refresh|proxies|proxies/select|proxies/delay|rules|rules/mode|logs|test|diagnose`，面板专用的 `GET traffic`（速率/累计/内存）、`GET connections`（实时连接表）、`POST connections/close`（`{id?}`，缺省清空），以及 profile 库的 `GET|POST profiles`、`PATCH|DELETE profiles/:uid`、`POST profiles/:uid/select`、`GET|PUT profiles/:uid/file`、`POST profiles/reorder`、`POST profiles/:uid/refresh`，媒体解锁的 `POST media/unlock`（`{only?}`）与出口探测的 `GET network/ip`，以及配置备份的 `GET backup`（导出设置与全部 profile 文件）与 `POST backup/restore`（恢复并重载内核）。
+- 端点：`GET|POST status|start|stop|restart|config|subscription|subscription/refresh|proxies|proxies/select|proxies/delay|rules|rules/mode|logs|test|diagnose`，面板专用的 `GET traffic`（速率/累计/内存）、`GET connections`（实时连接表）、`POST connections/close`（`{id?}`，缺省清空），以及 profile 库的 `GET|POST profiles`、`PATCH|DELETE profiles/:uid`、`POST profiles/:uid/select`、`GET|PUT profiles/:uid/file`、`POST profiles/reorder`、`POST profiles/:uid/refresh`、`GET rules/providers`、`PUT rules/providers/:name`，媒体解锁的 `POST media/unlock`（`{only?}`）与出口探测的 `GET network/ip`，以及配置备份的 `GET backup`（导出设置与全部 profile 文件）与 `POST backup/restore`（恢复并重载内核）。
 - 写接口（`write:true`）在带 `Origin` 头时必须与请求 Host 同源；curl 不带 `Origin` 按非浏览器客户端处理，但仍需先过请求门。
 - 写接口（如 `POST /dsh-clash-proxy/api/start`）在浏览器里由面板同源发起；用 curl 时不带 `Origin` 头，按设计按「非浏览器客户端」处理，但仍必须先过请求门。不要从第三方页面跨源调用（无 CORS，且写操作要求同源）。
 
