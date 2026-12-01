@@ -7,6 +7,7 @@ import * as control from './ops/control.js';
 import * as controlWrite from './ops/control-write.js';
 import { logsOf, testProxy, diagnose } from './ops/diagnose.js';
 import { unlockOf, networkOf } from './ops/media.js';
+import { exportBundle, restoreBundle } from './ops/backup.js';
 
 export class ClashProxyService {
   #deps;
@@ -149,6 +150,14 @@ export class ClashProxyService {
 
   getLogs(options) {
     return logsOf(this.#deps, options);
+  }
+
+  exportBackup() {
+    return exportBundle(this.#deps);
+  }
+
+  importBackup(body) {
+    return this.#deps.locks.run(['profile', 'config'], () => restoreBundle(this.#deps, body));
   }
 
   mediaUnlock(body = {}) {

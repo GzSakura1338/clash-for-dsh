@@ -3,7 +3,7 @@
 // inline editor and reorder. Hand-written: tools/port-client.mjs never touches
 // this file (it only deletes what its manifest lists).
 
-import { createElement, useEffect, useMemo, useState } from './../react.js';
+import { createElement, useEffect, useMemo, useRef, useState } from './../react.js';
 import { apiGet, apiPost, apiRequest } from './../transport.js';
 import { Button, Card, Chip, EmptyState, Input, Loading, Segmented, StatusDot, Switch, Textarea } from './../primitives.js';
 import { normalizeError } from './../normalize.js';
@@ -80,6 +80,49 @@ export function ProfileLibraryPage(props) {
   const [subscribeUrl, setSubscribeUrl] = useState('');
   const [summary, setSummary] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [backupFile, setBackupFile] = useState('');
+  const [backupDraft, setBackupDraft] = useState(null);
+  const backupInput = useRef(null);
+
+  function exportBackup() {
+    apiGet('/backup')
+      .then((data) => {
+        const name = 'clash-for-dsh-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = name;
+        anchor.click();
+        URL.revokeObjectURL(url);
+      })
+      .catch((err) => setError(err));
+  }
+
+  function pickBackup() {
+    if (backupInput.current) backupInput.current.click();
+  }
+
+  function onPickBackup(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    file.text()
+      .then((text) => {
+        setBackupFile(file.name);
+        setBackupDraft(JSON.parse(text));
+      })
+      .catch((err) => { setBackupFile(file.name); setBackupDraft(null); setError(err); });
+  }
+
+  function restoreBackup() {
+    if (!backupDraft) return;
+    setBusy('restore');
+    send('/backup/restore', 'POST', backupDraft)
+      .then(() => { setBackupDraft(null); setBackupFile(''); return loadLibrary(); })
+      .catch((err) => setError(err))
+      .finally(() => setBusy(''));
+  }
+
   const [draft, setDraft] = useState('');
   const [optionDraft, setOptionDraft] = useState({ userAgent: '', updateIntervalHours: '12', allowAutoUpdate: false });
 
@@ -358,6 +401,27 @@ export function ProfileLibraryPage(props) {
     )
   ) : null;
 
+  const backupCard = createElement(Card, {
+    title: say('备份与恢复', 'Backup & restore'),
+    subtitle: say('导出全部配置文件与设置', 'export every profile and setting'),
+    icon: 'cloudDownload',
+    actions: createElement(Button, { label: say('导出', 'Export'), icon: 'cloudDownload', onClick: exportBackup })
+  },
+    createElement('div', { className: 'clash-proxy-lib-create' },
+      createElement('span', { className: 'clash-proxy-lib-sub' }, say('恢复会覆盖同名配置并可重载内核', 'restoring replays the bundle and reloads the kernel')),
+      createElement(Button, { label: say('选择文件', 'Choose file'), icon: 'cloudUpload', onClick: pickBackup }),
+      backupFile ? createElement('span', { className: 'clash-proxy-lib-sub' }, backupFile) : null,
+      createElement(Button, { label: say('恢复', 'Restore'), variant: 'danger', busy: busy === 'restore', disabled: !backupDraft, onClick: restoreBackup })
+    ),
+    createElement('input', {
+      ref: backupInput,
+      type: 'file',
+      accept: 'application/json,.json',
+      style: { display: 'none' },
+      onChange: onPickBackup
+    })
+  );
+
   const errorBanner = error ? createElement(Card, {
     title: say('操作失败', 'operation failed'),
     icon: 'shield'
@@ -370,7 +434,8 @@ export function ProfileLibraryPage(props) {
     editorCard,
     subscriptionCard,
     listCard,
-    createCard
+    createCard,
+    backupCard
   );
 }
 

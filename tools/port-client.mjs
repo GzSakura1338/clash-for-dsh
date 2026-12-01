@@ -317,6 +317,53 @@ home = home.replace(
 );
 fs.writeFileSync(homePath, home);
 
+// Connections page: Clash Verge sorts by start time or by current speed and
+// filters by transport, so the ported toolbar gains both controls.
+const connectionsPath = path.join(SRC, 'tabs/connections.js');
+let connections = fs.readFileSync(connectionsPath, 'utf8');
+connections = connections.replace(
+  "  var [query, setQuery] = useState('');",
+  "  var [query, setQuery] = useState('');\n  var [netFilter, setNetFilter] = useState('all');\n  var [orderKey, setOrderKey] = useState('default');",
+);
+connections = connections.replace(
+  "  function closeAll() {",
+  "  visible = visible.filter(function (entry) {\n    return netFilter === 'all' || String(entry.network || '').toLowerCase() === netFilter;\n  });\n  visible = visible.slice().sort(function (a, b) {\n    if (orderKey === 'upload') return (b.upload || 0) - (a.upload || 0);\n    if (orderKey === 'download') return (b.download || 0) - (a.download || 0);\n    return (b.startMs || 0) - (a.startMs || 0);\n  });\n\n  function closeAll() {",
+);
+connections = connections.replace(
+  "        createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })",
+  "        createElement(Segmented, {\n          small: true,\n          value: netFilter,\n          options: [\n            { value: 'all', label: t('connNetAll') },\n            { value: 'tcp', label: 'TCP' },\n            { value: 'udp', label: 'UDP' }\n          ],\n          onChange: setNetFilter\n        }),\n        createElement(Segmented, {\n          small: true,\n          value: orderKey,\n          options: [\n            { value: 'default', label: t('connOrderDefault') },\n            { value: 'upload', label: t('connOrderUpload') },\n            { value: 'download', label: t('connOrderDownload') }\n          ],\n          onChange: setOrderKey\n        }),\n        createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })",
+);
+connections = connections.replace(
+  "import { Button, Card, CardError, Input, LabelText } from '../primitives.js';",
+  "import { Button, Card, CardError, Input, LabelText, Segmented } from '../primitives.js';",
+);
+fs.writeFileSync(connectionsPath, connections);
+
+// Proxies page: Clash Verge cycles the node order (default, delay, name) from a
+// single toolbar button instead of a per-group toggle.
+const proxiesPath = path.join(SRC, 'tabs/proxies.js');
+let proxies = fs.readFileSync(proxiesPath, 'utf8');
+proxies = proxies.replace(
+  "  var [sortGroups, setSortGroups] = useState({});",
+  "  var [sortGroups, setSortGroups] = useState({});\n  var [globalSort, setGlobalSort] = useState(0);",
+);
+proxies = proxies.replace(
+  "    var nodes = groupPlainNodes(group, map);",
+  "    var nodes = groupPlainNodes(group, map);\n    if (globalSort === 1) nodes = nodes.slice().sort(function (a, b) {\n      return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);\n    });\n    if (globalSort === 2) nodes = nodes.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });",
+);
+proxies = proxies.replace(
+  "      createElement(Button, { icon: 'chain', label: t('chainProxy'), disabled: true })",
+  "      createElement(Button, {\n        icon: [\'sort\', \'history\', \'sort\'][globalSort],\n        label: [t(\'sortDefault\'), t(\'sortDelay\'), t(\'sortName\')][globalSort],\n        onClick: function () { setGlobalSort((globalSort + 1) % 3); }\n      })",
+);
+fs.writeFileSync(proxiesPath, proxies);
+
+messages = fs.readFileSync(messagesPath, 'utf8');
+messages = messages.replace('"connTotals": "累计流量"', '"connNetAll": "全部",\n    "connOrderDefault": "连接时间",\n    "connOrderUpload": "上传速率",\n    "connOrderDownload": "下载速率",\n    "connTotals": "累计流量"');
+messages = messages.replace('"connTotals": "Traffic totals"', '"connNetAll": "All",\n    "connOrderDefault": "Start time",\n    "connOrderUpload": "Upload",\n    "connOrderDownload": "Download",\n    "connTotals": "Traffic totals"');
+messages = messages.replace('"connTotals": "累计流量"', '"sortDefault": "默认排序",\n    "sortDelay": "延迟排序",\n    "sortName": "名称排序",\n    "connTotals": "累计流量"');
+messages = messages.replace('"connTotals": "Traffic totals"', '"sortDefault": "Sort by default",\n    "sortDelay": "Sort by delay",\n    "sortName": "Sort by name",\n    "connTotals": "Traffic totals"');
+fs.writeFileSync(messagesPath, messages);
+
 const cssPath = path.join(SRC, 'css.js');
 let css = fs.readFileSync(cssPath, 'utf8');
 const fill = "  .clash-proxy-profile-progress-fill { height: 100%; border-radius: inherit; background: var(--clash-primary); }";

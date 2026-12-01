@@ -2134,6 +2134,13 @@ let MESSAGES = {
     "connSelected": "已选择",
     "connCloseDone": "连接已关闭",
     "connClosedAll": "已关闭全部连接",
+    "connNetAll": "全部",
+    "connOrderDefault": "连接时间",
+    "connOrderUpload": "上传速率",
+    "connOrderDownload": "下载速率",
+    "sortDefault": "默认排序",
+    "sortDelay": "延迟排序",
+    "sortName": "名称排序",
     "connTotals": "累计流量",
     "subUrlLabel": "订阅文件链接",
     "subImport": "导入",
@@ -2517,6 +2524,13 @@ let MESSAGES = {
     "connSelected": "Selected",
     "connCloseDone": "Connection closed",
     "connClosedAll": "All connections closed",
+    "connNetAll": "All",
+    "connOrderDefault": "Start time",
+    "connOrderUpload": "Upload",
+    "connOrderDownload": "Download",
+    "sortDefault": "Sort by default",
+    "sortDelay": "Sort by delay",
+    "sortName": "Sort by name",
     "connTotals": "Traffic totals",
     "subUrlLabel": "Subscription file URL",
     "subImport": "Import",
@@ -3466,7 +3480,7 @@ var { CONNECTIONS_POLL_MS } = __req("core.js");
 var { Glyph } = __req("glyphs.js");
 var { cx, useInterval, useNowStamp, useResource } = __req("hooks.js");
 var { destinationText, normalizeConnections, normalizeError } = __req("normalize.js");
-var { Button, Card, CardError, Input, LabelText } = __req("primitives.js");
+var { Button, Card, CardError, Input, LabelText, Segmented } = __req("primitives.js");
 var { Fragment, createElement, useCallback, useState } = __req("react.js");
 var { formatBytes, formatDuration, plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
@@ -3482,6 +3496,8 @@ function ConnectionsPage(props) {
   var t = props.t;
   var [flags, setFlags] = useState({});
   var [query, setQuery] = useState('');
+  var [netFilter, setNetFilter] = useState('all');
+  var [orderKey, setOrderKey] = useState('default');
   var [selectedId, setSelectedId] = useState(null);
   var [clearing, setClearing] = useState(false);
   var [closingId, setClosingId] = useState(null);
@@ -3509,6 +3525,15 @@ function ConnectionsPage(props) {
       matches(entry.processPath) ||
       matches(entry.chains.join(' '));
   }) : connections;
+
+  visible = visible.filter(function (entry) {
+    return netFilter === 'all' || String(entry.network || '').toLowerCase() === netFilter;
+  });
+  visible = visible.slice().sort(function (a, b) {
+    if (orderKey === 'upload') return (b.upload || 0) - (a.upload || 0);
+    if (orderKey === 'download') return (b.download || 0) - (a.download || 0);
+    return (b.startMs || 0) - (a.startMs || 0);
+  });
 
   function closeAll() {
     if (clearing) return;
@@ -3558,6 +3583,26 @@ function ConnectionsPage(props) {
       ),
       createElement('div', { className: 'clash-proxy-list-filter' },
         createElement('span', { className: 'clash-proxy-connection-count' }, t('connTotals') + ' ' + connections.length),
+        createElement(Segmented, {
+          small: true,
+          value: netFilter,
+          options: [
+            { value: 'all', label: t('connNetAll') },
+            { value: 'tcp', label: 'TCP' },
+            { value: 'udp', label: 'UDP' }
+          ],
+          onChange: setNetFilter
+        }),
+        createElement(Segmented, {
+          small: true,
+          value: orderKey,
+          options: [
+            { value: 'default', label: t('connOrderDefault') },
+            { value: 'upload', label: t('connOrderUpload') },
+            { value: 'download', label: t('connOrderDownload') }
+          ],
+          onChange: setOrderKey
+        }),
         createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })
       ),
       !visible.length ? createElement(InboxState, { className: 'clash-proxy-inbox-centered', text: resource.loading ? t('loading') : t('emptyInbox') }) :
@@ -4253,7 +4298,7 @@ return __exports(["IpCard"]);
 // inline editor and reorder. Hand-written: tools/port-client.mjs never touches
 // this file (it only deletes what its manifest lists).
 
-var { createElement, useEffect, useMemo, useState } = __req("react.js");
+var { createElement, useEffect, useMemo, useRef, useState } = __req("react.js");
 var { apiGet, apiPost, apiRequest } = __req("transport.js");
 var { Button, Card, Chip, EmptyState, Input, Loading, Segmented, StatusDot, Switch, Textarea } = __req("primitives.js");
 var { normalizeError } = __req("normalize.js");
@@ -4330,6 +4375,49 @@ function ProfileLibraryPage(props) {
   const [subscribeUrl, setSubscribeUrl] = useState('');
   const [summary, setSummary] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [backupFile, setBackupFile] = useState('');
+  const [backupDraft, setBackupDraft] = useState(null);
+  const backupInput = useRef(null);
+
+  function exportBackup() {
+    apiGet('/backup')
+      .then((data) => {
+        const name = 'clash-for-dsh-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = name;
+        anchor.click();
+        URL.revokeObjectURL(url);
+      })
+      .catch((err) => setError(err));
+  }
+
+  function pickBackup() {
+    if (backupInput.current) backupInput.current.click();
+  }
+
+  function onPickBackup(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    file.text()
+      .then((text) => {
+        setBackupFile(file.name);
+        setBackupDraft(JSON.parse(text));
+      })
+      .catch((err) => { setBackupFile(file.name); setBackupDraft(null); setError(err); });
+  }
+
+  function restoreBackup() {
+    if (!backupDraft) return;
+    setBusy('restore');
+    send('/backup/restore', 'POST', backupDraft)
+      .then(() => { setBackupDraft(null); setBackupFile(''); return loadLibrary(); })
+      .catch((err) => setError(err))
+      .finally(() => setBusy(''));
+  }
+
   const [draft, setDraft] = useState('');
   const [optionDraft, setOptionDraft] = useState({ userAgent: '', updateIntervalHours: '12', allowAutoUpdate: false });
 
@@ -4608,6 +4696,27 @@ function ProfileLibraryPage(props) {
     )
   ) : null;
 
+  const backupCard = createElement(Card, {
+    title: say('备份与恢复', 'Backup & restore'),
+    subtitle: say('导出全部配置文件与设置', 'export every profile and setting'),
+    icon: 'cloudDownload',
+    actions: createElement(Button, { label: say('导出', 'Export'), icon: 'cloudDownload', onClick: exportBackup })
+  },
+    createElement('div', { className: 'clash-proxy-lib-create' },
+      createElement('span', { className: 'clash-proxy-lib-sub' }, say('恢复会覆盖同名配置并可重载内核', 'restoring replays the bundle and reloads the kernel')),
+      createElement(Button, { label: say('选择文件', 'Choose file'), icon: 'cloudUpload', onClick: pickBackup }),
+      backupFile ? createElement('span', { className: 'clash-proxy-lib-sub' }, backupFile) : null,
+      createElement(Button, { label: say('恢复', 'Restore'), variant: 'danger', busy: busy === 'restore', disabled: !backupDraft, onClick: restoreBackup })
+    ),
+    createElement('input', {
+      ref: backupInput,
+      type: 'file',
+      accept: 'application/json,.json',
+      style: { display: 'none' },
+      onChange: onPickBackup
+    })
+  );
+
   const errorBanner = error ? createElement(Card, {
     title: say('操作失败', 'operation failed'),
     icon: 'shield'
@@ -4620,7 +4729,8 @@ function ProfileLibraryPage(props) {
     editorCard,
     subscriptionCard,
     listCard,
-    createCard
+    createCard,
+    backupCard
   );
 }
 
@@ -4845,6 +4955,7 @@ function ProxiesPage(props) {
   var [actionError, setActionError] = useState(null);
   var [modeBusy, setModeBusy] = useState(false);
   var [sortGroups, setSortGroups] = useState({});
+  var [globalSort, setGlobalSort] = useState(0);
   var [searchGroup, setSearchGroup] = useState('');
   var [nodeQuery, setNodeQuery] = useState('');
   var sectionRefs = useRef({});
@@ -5017,6 +5128,10 @@ function ProxiesPage(props) {
     var expanded = !!expandedGroups[group.name];
     var children = groupChildren(group, map);
     var nodes = groupPlainNodes(group, map);
+    if (globalSort === 1) nodes = nodes.slice().sort(function (a, b) {
+      return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);
+    });
+    if (globalSort === 2) nodes = nodes.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
     var nodeCount = group.nodes.length;
     if (sortGroups[group.name]) nodes = nodes.slice().sort(function (a, b) {
       return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);
@@ -5093,7 +5208,11 @@ function ProxiesPage(props) {
         disabled: modeBusy,
         ariaLabel: t('settingsClashMode')
       }),
-      createElement(Button, { icon: 'chain', label: t('chainProxy'), disabled: true })
+      createElement(Button, {
+        icon: ['sort', 'history', 'sort'][globalSort],
+        label: [t('sortDefault'), t('sortDelay'), t('sortName')][globalSort],
+        onClick: function () { setGlobalSort((globalSort + 1) % 3); }
+      })
     ),
     createElement(Card, {
       title: t('cardProxies'),

@@ -5,7 +5,7 @@ import { CONNECTIONS_POLL_MS } from '../core.js';
 import { Glyph } from '../glyphs.js';
 import { cx, useInterval, useNowStamp, useResource } from '../hooks.js';
 import { destinationText, normalizeConnections, normalizeError } from '../normalize.js';
-import { Button, Card, CardError, Input, LabelText } from '../primitives.js';
+import { Button, Card, CardError, Input, LabelText, Segmented } from '../primitives.js';
 import { Fragment, createElement, useCallback, useState } from '../react.js';
 import { formatBytes, formatDuration, plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
@@ -21,6 +21,8 @@ export function ConnectionsPage(props) {
   var t = props.t;
   var [flags, setFlags] = useState({});
   var [query, setQuery] = useState('');
+  var [netFilter, setNetFilter] = useState('all');
+  var [orderKey, setOrderKey] = useState('default');
   var [selectedId, setSelectedId] = useState(null);
   var [clearing, setClearing] = useState(false);
   var [closingId, setClosingId] = useState(null);
@@ -48,6 +50,15 @@ export function ConnectionsPage(props) {
       matches(entry.processPath) ||
       matches(entry.chains.join(' '));
   }) : connections;
+
+  visible = visible.filter(function (entry) {
+    return netFilter === 'all' || String(entry.network || '').toLowerCase() === netFilter;
+  });
+  visible = visible.slice().sort(function (a, b) {
+    if (orderKey === 'upload') return (b.upload || 0) - (a.upload || 0);
+    if (orderKey === 'download') return (b.download || 0) - (a.download || 0);
+    return (b.startMs || 0) - (a.startMs || 0);
+  });
 
   function closeAll() {
     if (clearing) return;
@@ -97,6 +108,26 @@ export function ConnectionsPage(props) {
       ),
       createElement('div', { className: 'clash-proxy-list-filter' },
         createElement('span', { className: 'clash-proxy-connection-count' }, t('connTotals') + ' ' + connections.length),
+        createElement(Segmented, {
+          small: true,
+          value: netFilter,
+          options: [
+            { value: 'all', label: t('connNetAll') },
+            { value: 'tcp', label: 'TCP' },
+            { value: 'udp', label: 'UDP' }
+          ],
+          onChange: setNetFilter
+        }),
+        createElement(Segmented, {
+          small: true,
+          value: orderKey,
+          options: [
+            { value: 'default', label: t('connOrderDefault') },
+            { value: 'upload', label: t('connOrderUpload') },
+            { value: 'download', label: t('connOrderDownload') }
+          ],
+          onChange: setOrderKey
+        }),
         createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })
       ),
       !visible.length ? createElement(InboxState, { className: 'clash-proxy-inbox-centered', text: resource.loading ? t('loading') : t('emptyInbox') }) :

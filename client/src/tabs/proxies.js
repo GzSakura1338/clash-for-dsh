@@ -48,6 +48,7 @@ export function ProxiesPage(props) {
   var [actionError, setActionError] = useState(null);
   var [modeBusy, setModeBusy] = useState(false);
   var [sortGroups, setSortGroups] = useState({});
+  var [globalSort, setGlobalSort] = useState(0);
   var [searchGroup, setSearchGroup] = useState('');
   var [nodeQuery, setNodeQuery] = useState('');
   var sectionRefs = useRef({});
@@ -220,6 +221,10 @@ export function ProxiesPage(props) {
     var expanded = !!expandedGroups[group.name];
     var children = groupChildren(group, map);
     var nodes = groupPlainNodes(group, map);
+    if (globalSort === 1) nodes = nodes.slice().sort(function (a, b) {
+      return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);
+    });
+    if (globalSort === 2) nodes = nodes.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
     var nodeCount = group.nodes.length;
     if (sortGroups[group.name]) nodes = nodes.slice().sort(function (a, b) {
       return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);
@@ -296,7 +301,11 @@ export function ProxiesPage(props) {
         disabled: modeBusy,
         ariaLabel: t('settingsClashMode')
       }),
-      createElement(Button, { icon: 'chain', label: t('chainProxy'), disabled: true })
+      createElement(Button, {
+        icon: ['sort', 'history', 'sort'][globalSort],
+        label: [t('sortDefault'), t('sortDelay'), t('sortName')][globalSort],
+        onClick: function () { setGlobalSort((globalSort + 1) % 3); }
+      })
     ),
     createElement(Card, {
       title: t('cardProxies'),
