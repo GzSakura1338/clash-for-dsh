@@ -12,6 +12,7 @@ import { modeOf } from '../src/app/ops/control-write.js';
 import { diagnose, logsOf } from '../src/app/ops/diagnose.js';
 import { LockTable } from '../src/state/locks.js';
 import { ClashProxyService } from '../src/app/service.js';
+import { Engine } from '../src/app/startup.js';
 import { ClashProxyError } from '../src/infra/errors.js';
 import { tmpPaths, quietLog } from './helpers.mjs';
 
@@ -207,6 +208,17 @@ test('logsOf filters by level suffix and caps the ring', async () => {
   const warns = logsOf(deps, { level: 'warn', limit: 10 });
   assert.equal(warns.lines.length, 1);
   assert.match(warns.lines[0], /WARN/);
+});
+
+test('the engine reinstalls the egress policy when the runtime drifts', async () => {
+  const deps = await buildDeps();
+  const engine = new Engine(deps);
+  deps.runtime.set({ mode: 'external' });
+  deps.runtime.setPorts({ mixed: 7890, controller: 7891 });
+  assert.equal(await engine.verifyEgress(), true, 'a matching runtime is clean');
+  deps.runtime.setPorts({ mixed: 7892, controller: 7891 });
+  assert.equal(await engine.verifyEgress(), false, 'drift is reported');
+  assert.equal(deps.runtime.snapshot().ports.mixed, 7892, 'the drift check keeps the live ports');
 });
 
 test('lock table rejects inverted acquisitions and serialises work', async () => {

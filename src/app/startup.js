@@ -13,7 +13,7 @@ import { getVersion } from '../control/version.js';
 import { setMode } from '../control/rules.js';
 import { pickFreePort } from '../control/ports.js';
 import { installPolicy, restorePolicy } from '../egress/policy.js';
-import { expectation } from '../egress/expectation.js';
+import { expectation, matches, staleError } from '../egress/expectation.js';
 import { composeBase } from '../profile/compose.js';
 import { enhance } from '../enhance/pipeline.js';
 import { capture } from '../enhance/authoritative.js';
@@ -26,6 +26,7 @@ export class Engine {
   #supervisor;
   #client;
   #policy;
+  #observed;
   #health;
   #starting;
 
@@ -48,6 +49,32 @@ export class Engine {
   get expectation() {
     const state = this.#deps.runtime.snapshot();
     return expectation({ mode: state.mode, generation: state.generation, ports: state.ports });
+  }
+
+  async verifyEgress() {
+    const state = this.#deps.runtime.snapshot();
+    const current = {
+      mode: state.mode,
+      generation: state.generation,
+      mixed: state.ports.mixed,
+      controller: state.ports.controller,
+    };
+    if (!this.#observed) {
+      this.#observed = current;
+      return true;
+    }
+    if (matches(current, this.#observed)) return true;
+    this.#deps.log.warn('egress', staleError(this.#observed, current).message);
+    this.#observed = current;
+    if (current.mixed > 0 && current.mode !== 'external') {
+      await restorePolicy(this.#policy).catch(() => {});
+      this.#policy = await installPolicy({
+        proxyUrl: `http://127.0.0.1:${current.mixed}`,
+        noProxyExtra: this.#deps.settings.noProxyExtra,
+        log: this.#deps.log,
+      });
+    }
+    return false;
   }
 
   async init() {
@@ -161,7 +188,10 @@ export class Engine {
     const { settings, runtime, timers, log } = this.#deps;
     this.#health?.stop();
     this.#health = new HealthMonitor({
-      probe: () => getVersion(this.#client).then(() => true, () => false),
+      probe: () => getVersion(this.#client).then(async () => {
+        await this.verifyEgress().catch(() => {});
+        return true;
+      }, () => false),
       intervalMs: settings.healthIntervalMs,
       onRestart: () => this.restart(),
       onGiveUp: () => runtime.setHealth({ kernel: 'failed' }),
