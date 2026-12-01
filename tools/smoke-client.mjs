@@ -161,6 +161,8 @@ if ((view.counts.get('clash-proxy-card') || 0) < 8) failures.push('home cards mi
 if (!bundle.includes('connOrderDownload')) failures.push('connections toolbar missing');
 if (!bundle.includes('clash-proxy-unlock-grid')) failures.push('unlock page missing');
 if (!bundle.includes('clash-proxy-lib-option')) failures.push('profile options missing');
+if (!bundle.includes('backup/restore')) failures.push('backup card missing');
+if (!bundle.includes('sortDelay')) failures.push('proxy sort missing');
 if (!view.classes.has('clash-proxy-rail') || !view.classes.has('clash-proxy-main')) failures.push('shell layout classes missing');
 if (view.text.indexOf('Clash Verge') < 0) failures.push('brand text missing');
 if (!bundle.includes('clash-proxy-lib-row')) failures.push('profile library page missing from the bundle');
