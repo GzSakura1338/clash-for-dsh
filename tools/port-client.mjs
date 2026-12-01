@@ -261,6 +261,41 @@ panel = panel.replace(
 );
 fs.writeFileSync(path.join(SRC, 'panel.js'), panel);
 
+// Appearance (language, theme) is persisted in the plugin config so a reload
+// keeps the choice, like Verge keeps it in verge.yaml.
+let appearancePanel = fs.readFileSync(path.join(SRC, 'panel.js'), 'utf8');
+appearancePanel = appearancePanel.replace(
+  "    setTheme(value);\n    try { localStorage.setItem('clash-proxy-theme', value); } catch (error) {}",
+  "    setTheme(value);\n    try { localStorage.setItem('clash-proxy-theme', value); } catch (error) {}\n    saveAppearance({ theme: value === 'system' ? 'auto' : value });",
+);
+appearancePanel = appearancePanel.replace(
+  "  function changeLang(next) {",
+  `  function saveAppearance(patch) {
+    apiPost('/config', patch).then(function () {}).catch(function () {});
+  }
+  function changeLang(next) {`,
+);
+appearancePanel = appearancePanel.replace(
+  "    setLang(next);\n    setPanelLang(next);",
+  "    setLang(next);\n    setPanelLang(next);\n    saveAppearance({ language: next });",
+);
+appearancePanel = appearancePanel.replace(
+  "  useEffect(function () {\n    setPanelLang(lang);\n  }, [lang]);",
+  `  useEffect(function () {
+    setPanelLang(lang);
+  }, [lang]);
+
+  useEffect(function () {
+    apiGet('/config').then(function (result) {
+      if (!result || !result.ok || !result.data) return;
+      var config = result.data;
+      if (config.language === 'zh' || config.language === 'en') setLang(config.language);
+      if (config.theme === 'light' || config.theme === 'dark') setTheme(config.theme);
+    }).catch(function () {});
+  }, []);`,
+);
+fs.writeFileSync(path.join(SRC, 'panel.js'), appearancePanel);
+
 // The proxies page gains the Verge header that summarises the selected node of
 // every selector or auto group.
 const proxiesHeadPath = path.join(SRC, 'tabs/proxies.js');

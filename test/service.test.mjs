@@ -56,7 +56,7 @@ const YAML = 'proxies:\n  - name: node-a\n    type: ss\n    server: 1.1.1.1\n   
 test('readConfig exposes editable fields and paths without secrets', async () => {
   const deps = await buildDeps();
   const config = await readConfig(deps);
-  assert.equal(config.editableFields.length, 16);
+  assert.equal(config.editableFields.length, 18);
   assert.ok(config.restartFields.includes('mixedPort'));
   assert.equal(config.dataDir, deps.paths.dataDir);
   assert.equal(config.runtimeConfigPath, deps.paths.runtimePath);
@@ -269,3 +269,20 @@ async function buildService() {
   const engine = { calls, restart: async () => { calls.push('restart'); }, start: async () => { calls.push('start'); }, stop: async () => { calls.push('stop'); } };
   return { service: new ClashProxyService({ ...deps, engine }), engine };
 }
+
+test('theme and language accept the documented enums only', async () => {
+  const engine = recordingEngine();
+  const deps = await buildDeps({ engine });
+  const service = new ClashProxyService(deps);
+  const before = await service.getConfig();
+  assert.equal(before.theme, 'auto');
+  assert.equal(before.language, 'auto');
+
+  const after = await service.updateConfig({ theme: 'dark', language: 'zh' });
+  assert.equal(after.theme, 'dark');
+  assert.equal(after.language, 'zh');
+  assert.deepEqual(engine.calls, [], 'appearance fields do not restart the kernel');
+
+  await assert.rejects(() => service.updateConfig({ theme: 'blue' }), (err) => err.code === 'E_CONFIG_VALUE');
+  await assert.rejects(() => service.updateConfig({ language: 'ja' }), (err) => err.code === 'E_CONFIG_VALUE');
+});

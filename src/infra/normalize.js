@@ -1,13 +1,23 @@
 import { ClashProxyError } from './errors.js';
 import { expandHomePath } from './paths.js';
 import { DEFAULTS, EDITABLE_FIELDS } from './config.js';
-import { MODE_VALUES, CLASH_MODE_VALUES, FAIL_MODE_VALUES, LOG_LEVEL_VALUES } from './values.js';
+import {
+  MODE_VALUES,
+  CLASH_MODE_VALUES,
+  FAIL_MODE_VALUES,
+  LOG_LEVEL_VALUES,
+} from './values.js';
+
+const THEME_VALUES = ['auto', 'light', 'dark'];
+const LANGUAGE_VALUES = ['auto', 'zh', 'en'];
 
 const ENUMS = {
   mode: MODE_VALUES,
   clashMode: CLASH_MODE_VALUES,
   failMode: FAIL_MODE_VALUES,
   logLevel: LOG_LEVEL_VALUES,
+  theme: THEME_VALUES,
+  language: LANGUAGE_VALUES,
 };
 
 function pickEnum(key, value) {
@@ -56,6 +66,8 @@ export function normalizeConfig(input) {
     noProxyExtra,
     binaryVersion: pickString('binaryVersion', source.binaryVersion) || DEFAULTS.binaryVersion,
     logLevel: pickEnum('logLevel', source.logLevel),
+    theme: pickEnum('theme', source.theme),
+    language: pickEnum('language', source.language),
     healthIntervalMs: pickNumber(source.healthIntervalMs, DEFAULTS.healthIntervalMs, { min: 10000 }),
     autoUpdateProfileHours: pickNumber(source.autoUpdateProfileHours, DEFAULTS.autoUpdateProfileHours, { min: 0 }),
     ipv6: pickBoolean(source.ipv6, DEFAULTS.ipv6),

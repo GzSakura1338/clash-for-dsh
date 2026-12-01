@@ -3007,6 +3007,7 @@ function ClashProxyPage(props) {
   function changeTheme(value) {
     setTheme(value);
     try { localStorage.setItem('clash-proxy-theme', value); } catch (error) {}
+    saveAppearance({ theme: value === 'system' ? 'auto' : value });
   }
   var [status, setStatus] = useState(null);
   var [statusError, setStatusError] = useState(null);
@@ -3069,6 +3070,15 @@ function ClashProxyPage(props) {
     setPanelLang(lang);
   }, [lang]);
 
+  useEffect(function () {
+    apiGet('/config').then(function (result) {
+      if (!result || !result.ok || !result.data) return;
+      var config = result.data;
+      if (config.language === 'zh' || config.language === 'en') setLang(config.language);
+      if (config.theme === 'light' || config.theme === 'dark') setTheme(config.theme);
+    }).catch(function () {});
+  }, []);
+
   function refresh() {
     setRefreshToken(function (value) { return value + 1; });
     loadStatus();
@@ -3087,10 +3097,14 @@ function ClashProxyPage(props) {
     setPage(next);
   }
 
+  function saveAppearance(patch) {
+    apiPost('/config', patch).then(function () {}).catch(function () {});
+  }
   function changeLang(next) {
     if (next === lang) return;
     setLang(next);
     setPanelLang(next);
+    saveAppearance({ language: next });
   }
 
   var stateText = status ? t(stateLabelKey(status.state)) : t('stateUnknown');
