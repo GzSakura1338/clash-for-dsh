@@ -18,6 +18,10 @@ function pickString(key, value) {
   return typeof value === 'string' ? value.trim() : DEFAULTS[key];
 }
 
+function pickBoolean(value, fallback) {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
 function pickNumber(value, fallback, { min = -Infinity, max = Infinity } = {}) {
   const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
   if (!Number.isFinite(n)) return fallback;
@@ -54,6 +58,8 @@ export function normalizeConfig(input) {
     logLevel: pickEnum('logLevel', source.logLevel),
     healthIntervalMs: pickNumber(source.healthIntervalMs, DEFAULTS.healthIntervalMs, { min: 10000 }),
     autoUpdateProfileHours: pickNumber(source.autoUpdateProfileHours, DEFAULTS.autoUpdateProfileHours, { min: 0 }),
+    ipv6: pickBoolean(source.ipv6, DEFAULTS.ipv6),
+    unifiedDelay: pickBoolean(source.unifiedDelay, DEFAULTS.unifiedDelay),
     testUrl: pickString('testUrl', source.testUrl) || DEFAULTS.testUrl,
   };
 }

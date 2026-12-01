@@ -26,7 +26,9 @@ export function formFromConfig(config) {
     logLevel: config.logLevel || 'info',
     healthIntervalMs: config.healthIntervalMs === null || config.healthIntervalMs === undefined ? '' : String(config.healthIntervalMs),
     autoUpdateProfileHours: config.autoUpdateProfileHours === null || config.autoUpdateProfileHours === undefined ? '' : String(config.autoUpdateProfileHours),
-    testUrl: config.testUrl || ''
+    testUrl: config.testUrl || '',
+    ipv6: !!config.ipv6,
+    unifiedDelay: !!config.unifiedDelay
   };
 }
 
@@ -140,6 +142,8 @@ export function SettingsPage(props) {
     add('healthIntervalMs', form.healthIntervalMs.trim() === '' ? 0 : Number(form.healthIntervalMs.trim()));
     add('autoUpdateProfileHours', form.autoUpdateProfileHours.trim() === '' ? 0 : Number(form.autoUpdateProfileHours.trim()));
     add('testUrl', form.testUrl.trim());
+    add('ipv6', !!form.ipv6);
+    add('unifiedDelay', !!form.unifiedDelay);
     return payload;
   }
 
@@ -371,7 +375,7 @@ export function SettingsPage(props) {
           switchRow('autoStart', 'settingsAutoStart'), readonlySwitch('silentLaunch')
         ]),
         settingsCard('clashSettings', [
-          readonlySwitch('lanAccess'), readonlySwitch('dnsOverride'), readonlySwitch('ipv6'), readonlySwitch('unifiedDelay'),
+          readonlySwitch('lanAccess'), readonlySwitch('dnsOverride'), switchRow('ipv6', 'ipv6'), switchRow('unifiedDelay', 'unifiedDelay'),
           selectRow('logLevel', CONFIG_LOG_LEVEL_OPTIONS, 'settingsLogLevel'),
           textRow('mixedPort', 'fieldMixedPort', null, true),
           createElement(Row, { key: 'external', settings: true, label: t('externalController'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) }),

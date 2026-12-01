@@ -14,6 +14,8 @@ export const DEFAULTS = Object.freeze({
   logLevel: 'info',
   healthIntervalMs: 60000,
   autoUpdateProfileHours: 12,
+  ipv6: false,
+  unifiedDelay: false,
   testUrl: 'https://www.gstatic.com/generate_204',
 });
 
@@ -31,10 +33,14 @@ export const Config = z.object({
   logLevel: z.union([z.const('info'), z.const('debug')]).default(DEFAULTS.logLevel),
   healthIntervalMs: z.natural().min(1).default(DEFAULTS.healthIntervalMs),
   autoUpdateProfileHours: z.natural().default(DEFAULTS.autoUpdateProfileHours),
+  ipv6: z.boolean().default(DEFAULTS.ipv6),
+  unifiedDelay: z.boolean().default(DEFAULTS.unifiedDelay),
   testUrl: z.string().default(DEFAULTS.testUrl),
 });
 
 export const EDITABLE_FIELDS = Object.freeze([
+  'ipv6',
+  'unifiedDelay',
   'mode',
   'externalProxyUrl',
   'profilePath',

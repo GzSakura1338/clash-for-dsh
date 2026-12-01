@@ -14,4 +14,6 @@ export const KEY_RESTART_FIELDS = Object.freeze([
   'failMode',
   'noProxyExtra',
   'binaryVersion',
+  'ipv6',
+  'unifiedDelay',
 ]);

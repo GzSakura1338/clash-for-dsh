@@ -357,6 +357,24 @@ proxies = proxies.replace(
 );
 fs.writeFileSync(proxiesPath, proxies);
 
+// Settings page: Clash Verge exposes ipv6 and unified-delay as real switches
+// instead of read-only placeholders.
+const settingsPath = path.join(SRC, 'tabs/settings.js');
+let settings = fs.readFileSync(settingsPath, 'utf8');
+settings = settings.replace(
+  "    testUrl: config.testUrl || ''",
+  "    testUrl: config.testUrl || '',\n    ipv6: !!config.ipv6,\n    unifiedDelay: !!config.unifiedDelay",
+);
+settings = settings.replace(
+  "readonlySwitch('ipv6'), readonlySwitch('unifiedDelay')",
+  "switchRow('ipv6', 'ipv6'), switchRow('unifiedDelay', 'unifiedDelay')",
+);
+settings = settings.replace(
+  "    add('testUrl', form.testUrl.trim());",
+  "    add('testUrl', form.testUrl.trim());\n    add('ipv6', !!form.ipv6);\n    add('unifiedDelay', !!form.unifiedDelay);",
+);
+fs.writeFileSync(settingsPath, settings);
+
 messages = fs.readFileSync(messagesPath, 'utf8');
 messages = messages.replace('"connTotals": "累计流量"', '"connNetAll": "全部",\n    "connOrderDefault": "连接时间",\n    "connOrderUpload": "上传速率",\n    "connOrderDownload": "下载速率",\n    "connTotals": "累计流量"');
 messages = messages.replace('"connTotals": "Traffic totals"', '"connNetAll": "All",\n    "connOrderDefault": "Start time",\n    "connOrderUpload": "Upload",\n    "connOrderDownload": "Download",\n    "connTotals": "Traffic totals"');

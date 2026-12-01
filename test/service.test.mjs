@@ -56,7 +56,7 @@ const YAML = 'proxies:\n  - name: node-a\n    type: ss\n    server: 1.1.1.1\n   
 test('readConfig exposes editable fields and paths without secrets', async () => {
   const deps = await buildDeps();
   const config = await readConfig(deps);
-  assert.equal(config.editableFields.length, 14);
+  assert.equal(config.editableFields.length, 16);
   assert.ok(config.restartFields.includes('mixedPort'));
   assert.equal(config.dataDir, deps.paths.dataDir);
   assert.equal(config.runtimeConfigPath, deps.paths.runtimePath);
@@ -249,3 +249,23 @@ test('unknown service errors stay typed', async () => {
   assert.equal(err.code, 'E_PROFILE_UID');
   assert.equal(String(err.message), 'bad uid');
 });
+
+test('ipv6 and unified-delay toggle through config and restart', async () => {
+  await (async ({ service, engine }) => {
+    const before = await service.getConfig();
+    assert.equal(before.ipv6, false);
+    assert.equal(before.unifiedDelay, false);
+    const after = await service.updateConfig({ ipv6: true, unifiedDelay: true });
+    assert.equal(after.ipv6 ?? true, true);
+    assert.deepEqual(engine.calls, ['restart']);
+    await assert.rejects(() => service.updateConfig({ ipv6: 'yes' }), (err) => err.code === 'E_CONFIG_VALUE');
+  })(await buildService());
+});
+
+
+async function buildService() {
+  const deps = await buildDeps();
+  const calls = [];
+  const engine = { calls, restart: async () => { calls.push('restart'); }, start: async () => { calls.push('start'); }, stop: async () => { calls.push('stop'); } };
+  return { service: new ClashProxyService({ ...deps, engine }), engine };
+}

@@ -9,6 +9,7 @@ export const CONTROL_PLANE = Object.freeze([
   'allow-lan',
   'bind-address',
   'ipv6',
+  'unified-delay',
   'port',
   'socks-port',
   'redir-port',
@@ -31,7 +32,8 @@ export function capture(settings = {}, ports = {}) {
     'log-level': settings.logLevel || 'info',
     'allow-lan': false,
     'bind-address': '127.0.0.1',
-    'ipv6': false,
+    'ipv6': Boolean(settings.ipv6),
+    'unified-delay': Boolean(settings.unifiedDelay),
   };
 }
 
