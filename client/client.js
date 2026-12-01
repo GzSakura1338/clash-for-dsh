@@ -3076,6 +3076,7 @@ function ClashProxyPage(props) {
       var config = result.data;
       if (config.language === 'zh' || config.language === 'en') setLang(config.language);
       if (config.theme === 'light' || config.theme === 'dark') setTheme(config.theme);
+      else if (config.theme === 'auto') setTheme('system');
     }).catch(function () {});
   }, []);
 
