@@ -311,6 +311,47 @@ proxiesHead = proxiesHead.replace(
 );
 fs.writeFileSync(proxiesHeadPath, proxiesHead);
 
+// Per group "hide unavailable nodes", mirroring Verge's hideUnavailableProxies.
+let proxiesHide = fs.readFileSync(proxiesHeadPath, 'utf8');
+proxiesHide = proxiesHide.replace(
+  "var [sortGroups, setSortGroups] = useState({});",
+  "var [sortGroups, setSortGroups] = useState({});\n  var [hideUnavailable, setHideUnavailable] = useState({});",
+);
+proxiesHide = proxiesHide.replace(
+  "    var busy = !!testing[group.name];",
+  `    if (hideUnavailable[group.name]) {
+      nodes = nodes.filter(function (node) { return (groupNodeDelay(overlay, group.name, node) || 0) > 0; });
+    }
+    var busy = !!testing[group.name];`,
+);
+proxiesHide = proxiesHide.replace(
+  "          createElement(Button, { icon: 'broadcast', iconOnly: true, label: 'UDP', disabled: true }),",
+  `          createElement(Button, { icon: 'eyeOff', iconOnly: true, label: t('hideUnavailable'),
+            onClick: function () {
+              setHideUnavailable(Object.assign({}, hideUnavailable, { [group.name]: !hideUnavailable[group.name] }));
+              if (!expanded) toggleGroup(group.name);
+            } }),
+          createElement(Button, { icon: 'broadcast', iconOnly: true, label: 'UDP', disabled: true }),`,
+);
+proxiesHide = proxiesHide.replace(
+  "          createElement('span', { className: 'clash-proxy-group-badge' }, String(nodeCount)),",
+  "          createElement('span', { className: 'clash-proxy-group-badge' }, nodes.length === nodeCount ? String(nodeCount) : nodes.length + ' / ' + nodeCount),",
+);
+fs.writeFileSync(proxiesHeadPath, proxiesHide);
+
+let hideGlyphs = fs.readFileSync(path.join(SRC, 'glyphs.js'), 'utf8');
+hideGlyphs = hideGlyphs.replace(
+  "  eye: [",
+  `  eyeOff: ['M12 5c-7.35 0-10 7-10 7.0 2.73 4.39 4.92 6.5 7 7.94l1.44 1.44 9.62 9.62 1.27-1.27-2.6-2.6C21.27 15.89 22 12 22 12c-1.44-3.5-4.9-7-10-7m0 2c3.79 0 7.17 2.13 8.82 5.5-.65 1.32-1.5 2.44-2.5 3.36l-1.5-1.5c1.09-.9 1.9-2.05 2.28-3.36-.9-1.79-2.43-3.3-4.33-4.1l-1.4 1.41c-.5-.2-1.05-.31-1.62-.31m-2.61 1.05C7.9 6.1 6.28 7.6 5.32 9.5c.66 1.31 1.5 2.44 2.5 3.36l1.5-1.5c-1.09-.9-1.9-2.05-2.28-3.36C9 7.53 10.5 6 12 6'],
+  eye: [`,
+);
+fs.writeFileSync(path.join(SRC, 'glyphs.js'), hideGlyphs);
+
+let hideMessages = fs.readFileSync(path.join(SRC, 'messages.js'), 'utf8');
+hideMessages = hideMessages.replace('    "groupCollapse": "收起",', '    "groupCollapse": "收起",\n    "hideUnavailable": "隐藏不可用节点",');
+hideMessages = hideMessages.replace('    "groupCollapse": "Collapse",', '    "groupCollapse": "Collapse",\n    "hideUnavailable": "Hide unavailable",');
+fs.writeFileSync(path.join(SRC, 'messages.js'), hideMessages);
+
 // Connections gain Verge's multi-select: a checkbox on every row, a select all
 // box in the header and a toolbar action that closes the checked entries.
 const connPath = path.join(SRC, 'tabs/connections.js');

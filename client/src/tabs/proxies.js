@@ -51,6 +51,7 @@ export function ProxiesPage(props) {
   var [modeBusy, setModeBusy] = useState(false);
   var [sortGroups, setSortGroups] = useState({});
   var [globalSort, setGlobalSort] = useState(0);
+  var [hideUnavailable, setHideUnavailable] = useState({});
   var [searchGroup, setSearchGroup] = useState('');
   var [nodeQuery, setNodeQuery] = useState('');
   var sectionRefs = useRef({});
@@ -232,6 +233,9 @@ export function ProxiesPage(props) {
     if (searchGroup === group.name && nodeQuery) {
       nodes = nodes.filter(function (node) { return includesText(node.name, nodeQuery); });
     }
+    if (hideUnavailable[group.name]) {
+      nodes = nodes.filter(function (node) { return (groupNodeDelay(overlay, group.name, node) || 0) > 0; });
+    }
     var busy = !!testing[group.name];
     var focused = focusGroup === group.name;
     return createElement('section', {
@@ -261,6 +265,11 @@ export function ProxiesPage(props) {
               setSortGroups(Object.assign({}, sortGroups, { [group.name]: !sortGroups[group.name] }));
               if (!expanded) toggleGroup(group.name);
             } }),
+          createElement(Button, { icon: 'eyeOff', iconOnly: true, label: t('hideUnavailable'),
+            onClick: function () {
+              setHideUnavailable(Object.assign({}, hideUnavailable, { [group.name]: !hideUnavailable[group.name] }));
+              if (!expanded) toggleGroup(group.name);
+            } }),
           createElement(Button, { icon: 'broadcast', iconOnly: true, label: 'UDP', disabled: true }),
           createElement(Button, { icon: 'eye', iconOnly: true, label: expanded ? t('groupCollapse') : t('groupExpand'),
             onClick: function () { toggleGroup(group.name); } }),
@@ -270,7 +279,7 @@ export function ProxiesPage(props) {
               setSearchGroup(searchGroup === group.name ? '' : group.name);
               setNodeQuery('');
             } }),
-          createElement('span', { className: 'clash-proxy-group-badge' }, String(nodeCount)),
+          createElement('span', { className: 'clash-proxy-group-badge' }, nodes.length === nodeCount ? String(nodeCount) : nodes.length + ' / ' + nodeCount),
           createElement(Button, { icon: expanded ? 'chevronUp' : 'chevronDown', iconOnly: true,
             label: expanded ? t('groupCollapse') : t('groupExpand'), onClick: function () { toggleGroup(group.name); } })
         )
