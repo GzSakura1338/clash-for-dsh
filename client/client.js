@@ -1801,7 +1801,13 @@ function orderConnections(list, netFilter, orderKey) {
   return sortConnections(filterConnections(list, netFilter), orderKey);
 }
 
-return __exports(["SORT_MODES","sortNodes","filterConnections","sortConnections","orderConnections"]);
+function clampDelay(value) {
+  const delay = Number(value);
+  if (!Number.isFinite(delay) || delay <= 0) return 0;
+  return Math.min(Math.round(delay), 65535);
+}
+
+return __exports(["SORT_MODES","sortNodes","filterConnections","sortConnections","orderConnections","clampDelay"]);
   };
   __defs["messages.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
@@ -2982,7 +2988,7 @@ var { SettingsPage } = __req("tabs/settings.js");
 var { TestPage } = __req("tabs/test.js");
 var { apiGet } = __req("transport.js");
 function ClashProxyPage(props) {
-  var [page, setPage] = useState('home');
+  var [page, setPage] = useState(props.initialPage || 'home');
   var [lang, setLang] = useState(LANG);
   var [theme, setTheme] = useState(function () {
     try {
@@ -4945,6 +4951,7 @@ var { Fragment, createElement, useCallback, useRef, useState } = __req("react.js
 var { plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
 var { sortNodes } = __req("lib/ordering.js");
+var { ProxyHead } = __req("tabs/proxy-head.js");
 function groupNodeDelay(overlay, groupName, node) {
   var bucket = overlay[groupName];
   if (bucket && bucket[node.name] !== undefined) return bucket[node.name];
@@ -5225,6 +5232,7 @@ function ProxiesPage(props) {
 
   return createElement(Fragment, null,
     createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),
+    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),
     createElement('div', { className: 'clash-proxy-page-tools clash-proxy-page-actions' },
       createElement(Segmented, {
         small: true,
@@ -5268,6 +5276,79 @@ function ProxiesPage(props) {
 // ------------------------------------------------------------- subscription page
 
 return __exports(["groupNodeDelay","ProxyGroupIcon","ProxiesPage"]);
+  };
+  __defs["tabs/proxy-head.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+var { createElement, useMemo, useState } = __req("react.js");
+var { Card, Chip, DelayPill, EmptyState, Segmented, Button } = __req("primitives.js");
+var { clampDelay } = __req("lib/ordering.js");
+
+const HEAD_STYLE_ID = 'clash-proxy-head-styles';
+const HEAD_CSS = `
+.clash-proxy-head-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.clash-proxy-head-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.clash-proxy-head-name { font-weight: 600; }
+.clash-proxy-head-muted { color: var(--text-secondary); }
+`;
+
+function ensureHeadStyles(doc) {
+  const target = doc || (typeof document === 'undefined' ? null : document);
+  if (!target || !target.head) return;
+  if (target.getElementById(HEAD_STYLE_ID)) return;
+  const style = target.createElement('style');
+  style.id = HEAD_STYLE_ID;
+  style.textContent = HEAD_CSS;
+  target.head.appendChild(style);
+}
+
+function ProxyHead(props) {
+  const zh = props.lang === 'zh';
+  const say = (cn, en) => (zh ? cn : en);
+  ensureHeadStyles();
+  const groups = Array.isArray(props.groups) ? props.groups : [];
+  const [scope, setScope] = useState('select');
+  const chosen = useMemo(() => {
+    const pick = (type) => groups.filter((group) => group.type === type);
+    if (scope === 'all') return groups;
+    return pick(scope);
+  }, [groups, scope]);
+
+  const options = [
+    { value: 'select', label: say('选择器', 'Selectors') },
+    { value: 'url-test', label: say('自动', 'Auto') },
+    { value: 'all', label: say('全部', 'All') },
+  ];
+
+  return createElement(Card, {
+    title: say('当前代理', 'Current proxy'),
+    icon: 'nav-proxies',
+    actions: createElement(Segmented, {
+      small: true,
+      value: scope,
+      options,
+      ariaLabel: say('分组类型', 'Group filter'),
+      onChange: setScope,
+    }),
+  },
+    chosen.length
+      ? createElement('div', { className: 'clash-proxy-head-grid' }, chosen.slice(0, 6).map((group) => {
+        const nodes = props.map && props.map[group.name];
+        const current = group.now || '';
+        const node = nodes && nodes.get ? nodes.get(current) : (nodes || {})[current];
+        const delay = node && typeof node.delay === 'number' ? clampDelay(node.delay) : 0;
+        return createElement('div', { className: 'clash-proxy-head-row', 'data-clash-head': group.name },
+          createElement('span', { className: 'clash-proxy-head-muted' }, group.type === 'url-test' ? say('自动', 'Auto') : ''),
+          createElement('span', { className: 'clash-proxy-head-name' }, group.name),
+          createElement('span', { className: 'clash-proxy-head-muted' }, '→'),
+          createElement('span', { className: 'clash-proxy-head-name' }, current || say('未选择', 'none')),
+          createElement(DelayPill, { delay, t: props.t })
+        );
+      }))
+      : createElement(EmptyState, { t: props.t, text: say('没有可展示的代理组', 'no groups to show') }),
+  );
+}
+
+return __exports(["HEAD_STYLE_ID","HEAD_CSS","ensureHeadStyles","ProxyHead"]);
   };
   __defs["tabs/rules.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };

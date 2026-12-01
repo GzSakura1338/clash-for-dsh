@@ -261,6 +261,20 @@ panel = panel.replace(
 );
 fs.writeFileSync(path.join(SRC, 'panel.js'), panel);
 
+// The proxies page gains the Verge header that summarises the selected node of
+// every selector or auto group.
+const proxiesHeadPath = path.join(SRC, 'tabs/proxies.js');
+let proxiesHead = fs.readFileSync(proxiesHeadPath, 'utf8');
+proxiesHead = proxiesHead.replace(
+  "import { apiGet, apiPost } from '../transport.js';",
+  "import { apiGet, apiPost } from '../transport.js';\nimport { ProxyHead } from './proxy-head.js';",
+);
+proxiesHead = proxiesHead.replace(
+  "  return createElement(Fragment, null,\n    createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),",
+  "  return createElement(Fragment, null,\n    createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),\n    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),",
+);
+fs.writeFileSync(proxiesHeadPath, proxiesHead);
+
 // Nav entry, page meta, dictionary keys and the shield glyph.
 const corePath = path.join(SRC, 'core.js');
 let core = fs.readFileSync(corePath, 'utf8');

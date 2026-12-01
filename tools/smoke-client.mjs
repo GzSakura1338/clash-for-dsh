@@ -188,6 +188,7 @@ if (!bundle.includes('clash-proxy-unlock-grid')) failures.push('unlock page miss
 if (!bundle.includes('clash-proxy-lib-option')) failures.push('profile options missing');
 if (!bundle.includes('backup/restore')) failures.push('backup card missing');
 if (!bundle.includes('sortDelay')) failures.push('proxy sort missing');
+if (!bundle.includes('data-clash-head')) failures.push('proxy head missing');
 if (!view.classes.has('clash-proxy-rail') || !view.classes.has('clash-proxy-main')) failures.push('shell layout classes missing');
 if (view.text.indexOf('Clash Verge') < 0) failures.push('brand text missing');
 if (!bundle.includes('clash-proxy-lib-row')) failures.push('profile library page missing from the bundle');

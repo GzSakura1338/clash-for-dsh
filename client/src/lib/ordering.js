@@ -26,3 +26,9 @@ export function sortConnections(list, orderKey) {
 export function orderConnections(list, netFilter, orderKey) {
   return sortConnections(filterConnections(list, netFilter), orderKey);
 }
+
+export function clampDelay(value) {
+  const delay = Number(value);
+  if (!Number.isFinite(delay) || delay <= 0) return 0;
+  return Math.min(Math.round(delay), 65535);
+}

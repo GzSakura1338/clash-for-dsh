@@ -11,6 +11,7 @@ import { Fragment, createElement, useCallback, useRef, useState } from '../react
 import { plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
 import { sortNodes } from '../lib/ordering.js';
+import { ProxyHead } from './proxy-head.js';
 export function groupNodeDelay(overlay, groupName, node) {
   var bucket = overlay[groupName];
   if (bucket && bucket[node.name] !== undefined) return bucket[node.name];
@@ -291,6 +292,7 @@ export function ProxiesPage(props) {
 
   return createElement(Fragment, null,
     createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),
+    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),
     createElement('div', { className: 'clash-proxy-page-tools clash-proxy-page-actions' },
       createElement(Segmented, {
         small: true,
