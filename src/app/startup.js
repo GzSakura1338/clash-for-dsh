@@ -134,6 +134,8 @@ export class Engine {
       });
       policy = await this.#installEgress(config);
       await setMode(this.#client, capture(settings, { ...runtime.snapshot().ports, controllerSecret: this.#deps.controllerSecret() }).mode);
+      this.#observed = undefined;
+      await this.verifyEgress().catch(() => {});
       this.#startMonitors();
       await this.#persist();
       runtime.setHealth({ kernel: 'running', controller: 'ready' });
@@ -218,6 +220,7 @@ export class Engine {
   async stop() {
     const { timers, runtime } = this.#deps;
     this.#starting = undefined;
+    this.#observed = undefined;
     this.#health?.stop();
     timers.stopAll();
     await restorePolicy(this.#policy).catch(() => {});

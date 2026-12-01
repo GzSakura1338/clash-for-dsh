@@ -219,6 +219,10 @@ test('the engine reinstalls the egress policy when the runtime drifts', async ()
   deps.runtime.setPorts({ mixed: 7892, controller: 7891 });
   assert.equal(await engine.verifyEgress(), false, 'drift is reported');
   assert.equal(deps.runtime.snapshot().ports.mixed, 7892, 'the drift check keeps the live ports');
+  await engine.stop();
+  assert.equal(await engine.verifyEgress(), true, 'a stop drops the baseline so the next start can adopt new ports');
+  deps.runtime.setPorts({ mixed: 7893, controller: 7891 });
+  assert.equal(await engine.verifyEgress(), false, 'the rebuilt baseline still tracks later drift');
 });
 
 test('lock table rejects inverted acquisitions and serialises work', async () => {
