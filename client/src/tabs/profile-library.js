@@ -7,7 +7,7 @@ import { createElement, useEffect, useMemo, useState } from './../react.js';
 import { apiGet, apiPost, apiRequest } from './../transport.js';
 import { Button, Card, Chip, EmptyState, Input, Loading, Segmented, StatusDot, Textarea } from './../primitives.js';
 import { normalizeError } from './../normalize.js';
-import { formatAge } from './../text.js';
+import { formatAge, formatBytes, formatTime } from './../text.js';
 
 export const LIBRARY_STYLE_ID = 'clash-proxy-library-styles';
 export const TYPE_LABELS = {
@@ -44,6 +44,24 @@ export function ensureLibraryStyles() {
   style.id = LIBRARY_STYLE_ID;
   style.textContent = LIBRARY_CSS;
   document.head.appendChild(style);
+}
+
+function usageText(t, extra, zh) {
+  if (!extra) return '';
+  const used = Number(extra.upload || 0) + Number(extra.download || 0);
+  const total = Number(extra.total || 0);
+  const parts = [];
+  if (total > 0) parts.push(formatBytes(used) + ' / ' + formatBytes(total));
+  else if (used > 0) parts.push(formatBytes(used));
+  if (extra.expire) parts.push(sayExpire(t, extra.expire, zh));
+  return parts.join(' · ');
+}
+
+function sayExpire(t, expire, zh) {
+  const at = Number(expire) * (expire > 1e12 ? 1 : 1000);
+  if (!isFinite(at) || at <= 0) return '';
+  const label = zh ? '到期' : 'expires';
+  return label + ' ' + formatTime(at);
 }
 
 export function ProfileLibraryPage(props) {
@@ -193,10 +211,13 @@ export function ProfileLibraryPage(props) {
   const current = library && library.current;
   const summaryHost = summary && summary.host ? summary.host : '';
   const summaryAge = summary && summary.updatedAt ? formatAge(t, summary.updatedAt) : '';
+  const summaryUsage = usageText(t, summary && summary.extra, zh);
+  const usageSuffix = summaryUsage ? ' · ' + summaryUsage : '';
 
   const listRows = useMemo(() => items.map((item) => {
     const meta = TYPE_LABELS[item.type] || { zh: item.type, en: item.type, tone: '' };
     const active = item.uid === current;
+    const usage = usageText(t, item.extra, zh);
     return createElement('div', {
       key: item.uid,
       className: 'clash-proxy-lib-row' + (active ? ' is-current' : ''),
@@ -208,6 +229,7 @@ export function ProfileLibraryPage(props) {
         createElement('span', { className: 'clash-proxy-lib-sub' },
           meta[zh ? 'zh' : 'en'],
           item.urlHost ? ' · ' + item.urlHost : '',
+          usage ? ' · ' + usage : '',
           item.updated ? ' · ' + formatAge(t, item.updated) : ''
         )
       ),
@@ -227,7 +249,7 @@ export function ProfileLibraryPage(props) {
     title: say('订阅来源', 'Subscription'),
     icon: 'globe',
     subtitle: summaryHost
-      ? summaryHost + (summaryAge ? ' · ' + summaryAge : '')
+      ? summaryHost + (summaryAge ? ' · ' + summaryAge : '') + usageSuffix
       : say('尚未配置订阅地址', 'no subscription configured'),
     actions: createElement(Button, { small: true, icon: 'refresh', label: say('更新', 'Update'), busy: busy === 'refresh-subscription', onClick: refreshSubscription })
   },

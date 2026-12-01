@@ -91,6 +91,7 @@ export class ProfileStore {
       }
       item.option = option;
     }
+    if (patch.extra !== undefined) item.extra = mergeExtra(item.extra, patch.extra);
     item.updated = Date.now();
     await this.#save();
     return publicItem(item);
@@ -176,6 +177,19 @@ export class ProfileStore {
 
 function isItem(value) {
   return value && typeof value === 'object' && typeof value.uid === 'string' && typeof value.type === 'string';
+}
+
+const EXTRA_FIELDS = ['upload', 'download', 'total', 'expire'];
+
+function mergeExtra(current, patch) {
+  if (!isMapping(patch)) throw new ClashProxyError('E_PROFILE_TYPE', 'extra must be a mapping');
+  const extra = { ...(current || {}) };
+  for (const key of EXTRA_FIELDS) {
+    if (patch[key] === undefined) continue;
+    const value = Number(patch[key]);
+    if (isFinite(value) && value >= 0) extra[key] = value;
+  }
+  return extra;
 }
 
 function isMapping(value) {

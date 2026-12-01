@@ -14,6 +14,7 @@ import { ConnectionsPage } from './tabs/connections.js';
 import { HomePage } from './tabs/home.js';
 import { LogsPage } from './tabs/logs.js';
 import { ProfileLibraryPage } from './tabs/profile-library.js';
+import { UnlockPage } from './tabs/unlock.js';
 import { ProxiesPage } from './tabs/proxies.js';
 import { RulesPage } from './tabs/rules.js';
 import { SettingsPage } from './tabs/settings.js';
@@ -148,6 +149,7 @@ export function ClashProxyPage(props) {
   else if (page === 'logs') pageNode = createElement(LogsPage, pageProps);
   else if (page === 'test') pageNode = createElement(TestPage, pageProps);
   else if (page === 'settings') pageNode = createElement(SettingsPage, pageProps);
+  else if (page === 'unlock') pageNode = createElement(UnlockPage, pageProps);
   else pageNode = createElement(HomePage, pageProps);
 
   return createElement('div', { className: 'clash-proxy-panel', lang: lang, 'data-clash-theme': theme, ref: panelRef },

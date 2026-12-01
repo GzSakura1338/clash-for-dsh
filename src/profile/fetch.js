@@ -16,10 +16,12 @@ export async function fetchSubscription({
   const cached = await readCache(cachePath, metaPath);
   if (cached && reuseMs > 0 && Date.now() - cached.fetchTime < reuseMs) {
     const text = await fs.readFile(cachePath, 'utf8');
-    return { text, bytes: text.length, fetchedAt: cached.fetchTime, reused: true };
+    return { text, bytes: text.length, fetchedAt: cached.fetchTime, reused: true, userInfo: cached.userInfo };
   }
 
   const headers = { 'accept': 'text/yaml, application/yaml, text/plain, */*' };
+  // Clash Verge reads the same header; it feeds the profile usage card.
+
   if (userAgent) headers['user-agent'] = userAgent;
 
   let response;
@@ -40,12 +42,28 @@ export async function fetchSubscription({
   if (text.length > maxBytes) {
     throw new ClashProxyError('E_SUBSCRIPTION_FETCH', `subscription exceeds ${maxBytes} bytes`);
   }
+  const userInfo = parseUserInfo(response.headers.get('subscription-userinfo'));
   const fetchTime = Date.now();
   if (cachePath) {
     await writeAtomic(cachePath, text);
-    if (metaPath) await writeJson(metaPath, { fetchTime, bytes: text.length, etag: response.headers.get('etag') || '' });
+    if (metaPath) await writeJson(metaPath, { fetchTime, bytes: text.length, etag: response.headers.get('etag') || '', userInfo });
   }
-  return { text, bytes: text.length, fetchedAt: fetchTime, reused: false };
+  return { text, bytes: text.length, fetchedAt: fetchTime, reused: false, userInfo };
+}
+
+function parseUserInfo(value) {
+  if (!value) return undefined;
+  const out = {};
+  for (const part of String(value).split(';')) {
+    const at = part.indexOf('=');
+    if (at < 0) continue;
+    const key = part.slice(0, at).trim();
+    const raw = part.slice(at + 1).trim();
+    const num = Number(raw);
+    if (!key || !isFinite(num)) continue;
+    out[key] = num;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 async function readCache(cachePath, metaPath) {

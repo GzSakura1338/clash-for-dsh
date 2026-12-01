@@ -246,7 +246,43 @@ panel = panel.replace(
   "import { ProfileLibraryPage } from './tabs/profile-library.js';",
 );
 panel = panel.replace('createElement(SubscriptionPage, pageProps)', 'createElement(ProfileLibraryPage, pageProps)');
+
+// The unlock tab is hand-written too; the ported bundle has no such page.
+panel = panel.replace(
+  "import { ProfileLibraryPage } from './tabs/profile-library.js';",
+  "import { ProfileLibraryPage } from './tabs/profile-library.js';\nimport { UnlockPage } from './tabs/unlock.js';",
+);
+panel = panel.replace(
+  "else if (page === 'settings') pageNode = createElement(SettingsPage, pageProps);",
+  "else if (page === 'settings') pageNode = createElement(SettingsPage, pageProps);\n  else if (page === 'unlock') pageNode = createElement(UnlockPage, pageProps);",
+);
 fs.writeFileSync(panelPath, panel);
+
+// Nav entry, page meta, dictionary keys and the shield glyph.
+const corePath = path.join(SRC, 'core.js');
+let core = fs.readFileSync(corePath, 'utf8');
+core = core.replace(
+  "  { id: 'settings', labelKey: 'titleSettings', icon: 'settings' }",
+  "  { id: 'unlock', labelKey: 'titleUnlock', icon: 'shield' },\n  { id: 'settings', labelKey: 'titleSettings', icon: 'settings' }",
+);
+core = core.replace(
+  "  settings: { titleKey: 'pageTitleSettings', subtitleKey: 'subtitleSettings' }",
+  "  unlock: { titleKey: 'pageTitleUnlock', subtitleKey: 'subtitleUnlock' },\n  settings: { titleKey: 'pageTitleSettings', subtitleKey: 'subtitleSettings' }",
+);
+fs.writeFileSync(corePath, core);
+
+const messagesPath = path.join(SRC, 'messages.js');
+let messages = fs.readFileSync(messagesPath, 'utf8');
+messages = messages.replace('"pageTitleSettings": "设置",',
+  '"pageTitleSettings": "设置",\n    "pageTitleUnlock": "媒体解锁",\n    "titleUnlock": "解锁",\n    "subtitleUnlock": "流媒体与 AI 服务在当前节点下的可见地区",');
+messages = messages.replace('"pageTitleSettings": "Settings",',
+  '"pageTitleSettings": "Settings",\n    "pageTitleUnlock": "Media unlock",\n    "titleUnlock": "Unlock",\n    "subtitleUnlock": "Where streaming and AI services are reachable from the active node",');
+fs.writeFileSync(messagesPath, messages);
+
+const glyphPath = path.join(SRC, 'glyphs.js');
+let glyphs = fs.readFileSync(glyphPath, 'utf8');
+glyphs = glyphs.replace("  settings: ['", "  shield: ['M12 1 3 5v6c0 5.55 3.84 10.74 9 12 9-6.16 1.26-9 6.45-9 12zm0 19c-2.76 0-5-2.24-5-5V6.65c1.44 1.06 3.14 1.72 5 1.8 1.86-.08 3.56-.74 5-1.8V15c0 2.76-2.24 5-5 5z'][0],\n  settings: ['");
+fs.writeFileSync(glyphPath, glyphs);
 
 const generated = [...written.keys()].map((file) => `${file}.js`).concat(['entry.js', 'index.js', 'panel.js']);
 fs.writeFileSync(MANIFEST, JSON.stringify([...new Set(generated)].sort(), null, 2) + '\n');

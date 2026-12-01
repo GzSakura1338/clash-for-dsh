@@ -156,7 +156,7 @@ if (!localeRegistrations.length) failures.push('locale dictionary not registered
 const tree = React.createElement(main.component, {});
 const view = collect(tree);
 const navItems = view.counts.get('clash-proxy-nav-item') || 0;
-if (navItems !== 8) failures.push(`expected 8 nav entries, got ${navItems}`);
+if (navItems !== 9) failures.push(`expected 9 nav entries, got ${navItems}`);
 if ((view.counts.get('clash-proxy-card') || 0) < 8) failures.push('home cards missing');
 if (!view.classes.has('clash-proxy-rail') || !view.classes.has('clash-proxy-main')) failures.push('shell layout classes missing');
 if (view.text.indexOf('Clash Verge') < 0) failures.push('brand text missing');

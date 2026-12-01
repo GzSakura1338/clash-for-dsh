@@ -81,7 +81,7 @@ Clash for dsh/
 
 - **位置**：左侧主导航，与「插件」「插件市场」「自动化」同级的一级入口，标签为「Clash」（order 10）。
 - **外观**：按 Clash Verge Rev 桌面端重做的控制台——左侧 168 px 竖栏（品牌「Clash Verge」、8 个导航项、底部流量悬浮条），右侧卡片式内容区，右上角固定「中 / EN」与「刷新」。窄屏（<720 px）收为 48 px 图标栏。
-- **八个页面**：
+- **九个页面**：
   - **首页**：内核状态（state/运行时长/端口/版本/故障模式/停止/重启）、代理模式切换、出口测试、当前节点（按分组）、系统信息；
   - **代理组**：顶部模式分段（规则/全局/直连），按分组展示节点瓦片（国家 chip + 名称 + 延迟色 + 协议 chip），可切换节点、单组测延迟、折叠、聚焦子分组；
   - **订阅**：订阅链接输入 + 导入 / 新建（保存后自动刷新），profile 卡片（文件名/host/上次更新/文件路径），Merge/Script 占位卡；
@@ -89,6 +89,7 @@ Clash for dsh/
   - **规则**：模式切换、搜索、`显示 N / M`、命中计数、80 行首屏 + 显示全部；
   - **日志**：级别筛选、跟随最新、行数选择、等宽日志视图；
   - **测试**：按分组批量测速（开始/停止、`已测 N / M`、最快/最慢/平均）；
+  - **解锁**：13 个流媒体/AI 服务的解锁检测（状态 解锁/仅自制剧/受限/不可用/失败 + 应答地区），并发 4、单站超时 15 s；
   - **设置**：通用/内核/订阅/高级/只读信息/诊断 6 张卡，14 个字段双向绑定，诊断一键跑 6 项检查。
 - **渲染约定**：节点/分组/链路名统一经展示层 `sanitizeLabel()` 处理——区域旗帜 emoji 转成 `HK`/`JP` 等国家码 chip，其余象形符号剔除；API 调用仍用原始名称。因此在没有 emoji 字体的浏览器里也不会出现「口口口」豆腐块。
 - 面板**不注册** Settings 页的 section，与 Settings 解耦；空态（未配置订阅 / 内核未启动）会显示引导或「启动后可用」提示。
@@ -111,7 +112,7 @@ curl -s -H 'Host: 127.0.0.1:3080' \
 
 - `Host: 127.0.0.1:3080` 必须与 DSH Web 的访问权威（`dsh web` 启动时打印的网址 / 部署声明的 trusted host）一致；用反代或 LAN 名称访问时，换成该名称对应的权威，否则请求门会拒绝。
 - 统一响应形状：`{ "ok": true, "data": { ... } }` 或 `{ "ok": false, "error": { "code": "...", "message": "..." } }`。
-- 端点：`GET|POST status|start|stop|restart|config|subscription|subscription/refresh|proxies|proxies/select|proxies/delay|rules|rules/mode|logs|test|diagnose`，面板专用的 `GET traffic`（速率/累计/内存）、`GET connections`（实时连接表）、`POST connections/close`（`{id?}`，缺省清空），以及 profile 库的 `GET|POST profiles`、`PATCH|DELETE profiles/:uid`、`POST profiles/:uid/select`、`GET|PUT profiles/:uid/file`、`POST profiles/reorder`、`POST profiles/:uid/refresh`。
+- 端点：`GET|POST status|start|stop|restart|config|subscription|subscription/refresh|proxies|proxies/select|proxies/delay|rules|rules/mode|logs|test|diagnose`，面板专用的 `GET traffic`（速率/累计/内存）、`GET connections`（实时连接表）、`POST connections/close`（`{id?}`，缺省清空），以及 profile 库的 `GET|POST profiles`、`PATCH|DELETE profiles/:uid`、`POST profiles/:uid/select`、`GET|PUT profiles/:uid/file`、`POST profiles/reorder`、`POST profiles/:uid/refresh`，以及媒体解锁的 `POST media/unlock`（`{only?}`）。
 - 写接口（`write:true`）在带 `Origin` 头时必须与请求 Host 同源；curl 不带 `Origin` 按非浏览器客户端处理，但仍需先过请求门。
 - 写接口（如 `POST /dsh-clash-proxy/api/start`）在浏览器里由面板同源发起；用 curl 时不带 `Origin` 头，按设计按「非浏览器客户端」处理，但仍必须先过请求门。不要从第三方页面跨源调用（无 CORS，且写操作要求同源）。
 

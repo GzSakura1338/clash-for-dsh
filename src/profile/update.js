@@ -5,6 +5,10 @@ import { readLocalProfile } from './local.js';
 
 const UPDATE_FLOOR_MS = 60 * 60 * 1000;
 
+function currentUid(store) {
+  return store.snapshot().current || '';
+}
+
 export class ProfileUpdater {
   #store;
   #paths;
@@ -38,6 +42,7 @@ export class ProfileUpdater {
     } catch (err) {
       throw err instanceof ClashProxyError ? err : new ClashProxyError('E_SUBSCRIPTION_FETCH', 'subscription refresh failed', err);
     }
+    await this.#recordExtra(currentUid(this.#store), result.userInfo);
     return result;
   }
 
@@ -46,6 +51,7 @@ export class ProfileUpdater {
     if (item.type === 'remote') {
       const result = await this.refreshSubscription();
       await this.#store.replaceFile(uid, result.text);
+      await this.#recordExtra(uid, result.userInfo);
       await this.#onApplied?.({ uid, fetchedAt: result.fetchedAt });
       return { uid, bytes: result.bytes, reused: result.reused };
     }
@@ -55,6 +61,15 @@ export class ProfileUpdater {
       return { uid, bytes: text.length, reused: false };
     }
     throw new ClashProxyError('E_PROFILE_TYPE', `profile type ${item.type} cannot be refreshed`);
+  }
+
+  async #recordExtra(uid, userInfo) {
+    if (!uid || !userInfo) return;
+    try {
+      await this.#store.patch(uid, { extra: userInfo });
+    } catch {
+      // usage counters are cosmetic: a failed write must not fail the refresh
+    }
   }
 
   async tickAutoUpdate() {

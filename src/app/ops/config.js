@@ -33,12 +33,14 @@ export async function writeConfig(deps, patch) {
 
 export async function subscriptionSummary(deps) {
   const url = await getSubscriptionUrl(deps.ctx).catch(() => '');
+  const active = deps.store.snapshot().items.find((item) => item.uid === deps.store.snapshot().current);
   return {
     configured: Boolean(url),
     host: url ? urlHost(url) : '',
     cachePath: deps.paths.subscriptionPath,
     updatedAt: deps.runtime.snapshot().profile.updatedAt,
     defaultUserAgent: deps.settings.subscriptionUserAgent || '',
+    extra: active && active.extra ? { ...active.extra } : undefined,
   };
 }
 

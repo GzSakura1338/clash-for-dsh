@@ -157,3 +157,27 @@ test('subscription helpers keep secrets out of disk state', async () => {
   assert.equal('url' in meta, false);
   assert.equal(typeof meta.fetchTime, 'number');
 });
+
+test('subscription usage headers land on the profile item', async () => {
+  const paths = await tmpPaths();
+  const store = new ProfileStore({ paths, log: quietLog() });
+  await store.load();
+  const item = await store.create({ type: 'remote', name: 'sub', url: 'https://example.com/sub.yaml' });
+  await store.setCurrent(item.uid);
+
+  const result = await fetchSubscription({
+    url: 'https://example.com/sub.yaml',
+    fetchImpl: async () => ({
+      ok: true,
+      headers: new Headers({ 'subscription-userinfo': 'upload=1024; download=4096; total=10240; expire=1700000000' }),
+      text: async () => 'proxies: []\n',
+    }),
+  });
+  assert.deepEqual(result.userInfo, { upload: 1024, download: 4096, total: 10240, expire: 1700000000 });
+
+  await store.patch(item.uid, { extra: result.userInfo });
+  const stored = store.snapshot().items.find((entry) => entry.uid === item.uid);
+  assert.deepEqual(stored.extra, { upload: 1024, download: 4096, total: 10240, expire: 1700000000 });
+  assert.deepEqual(publicItem(stored).extra, stored.extra);
+  assert.equal('url' in publicItem(stored), false);
+});

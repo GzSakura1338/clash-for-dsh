@@ -173,6 +173,7 @@ let NAV_ITEMS = [
   { id: 'rules', labelKey: 'titleRules', icon: 'rules' },
   { id: 'logs', labelKey: 'titleLogs', icon: 'logs' },
   { id: 'test', labelKey: 'titleTest', icon: 'test' },
+  { id: 'unlock', labelKey: 'titleUnlock', icon: 'shield' },
   { id: 'settings', labelKey: 'titleSettings', icon: 'settings' }
 ];
 
@@ -184,6 +185,7 @@ let PAGE_META = {
   rules: { titleKey: 'pageTitleRules', subtitleKey: 'subtitleRules' },
   logs: { titleKey: 'pageTitleLogs', subtitleKey: 'subtitleLogs' },
   test: { titleKey: 'unlockTest', subtitleKey: 'subtitleTest' },
+  unlock: { titleKey: 'pageTitleUnlock', subtitleKey: 'subtitleUnlock' },
   settings: { titleKey: 'pageTitleSettings', subtitleKey: 'subtitleSettings' }
 };
 
@@ -1337,6 +1339,7 @@ let NAV_PATHS = {
   rules: ['M14.59 15.59 16 17l4-4-4-4-1.41 1.41L16.17 12c-1.51-.33-3.73.08-5.17 1.36V6.83l1.59 1.59L14 7l-4-4-4 4 1.41 1.41L9 6.83V21h2v-4c.73-2.58 3.07-3.47 5.17-3z'][0],
   logs: ['M14 17H4v2h10zm6-8H4v2h16zM4 15h16v-2H4zM4 5v2h16V5z'][0],
   test: ['M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h2c0-1.66 1.34-3 3-3s3 1.34 3 3v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2m0 12H6V10h12zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2'][0],
+  shield: ['M12 1 3 5v6c0 5.55 3.84 10.74 9 12 9-6.16 1.26-9 6.45-9 12zm0 19c-2.76 0-5-2.24-5-5V6.65c1.44 1.06 3.14 1.72 5 1.8 1.86-.08 3.56-.74 5-1.8V15c0 2.76-2.24 5-5 5z'][0],
   settings: ['M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.09-.16-.26-.25-.44-.25-.06 0-.12.01-.17.03l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1q-.09-.03-.18-.03c-.17 0-.34.09-.43.25l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.09.16.26.25.44.25.06 0 .12-.01.17-.03l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1q.09.03.18.03c.17 0 .34-.09.43-.25l2-3.46c.12-.22.07-.49-.12-.64zm-1.98-1.71c.04.31.05.52.05.73s-.02.43-.05.73l-.14 1.13.89.7 1.08.84-.7 1.21-1.27-.51-1.04-.42-.9.68c-.43.32-.84.56-1.25.73l-1.06.43-.16 1.13-.2 1.35h-1.4l-.19-1.35-.16-1.13-1.06-.43c-.43-.18-.83-.41-1.23-.71l-.91-.7-1.06.43-1.27.51-.7-1.21 1.08-.84.89-.7-.14-1.13c-.03-.31-.05-.54-.05-.74s.02-.43.05-.73l.14-1.13-.89-.7-1.08-.84.7-1.21 1.27.51 1.04.42.9-.68c.43-.32.84-.56 1.25-.73l1.06-.43.16-1.13.2-1.35h1.39l.19 1.35.16 1.13 1.06.43c.43.18.83.41 1.23.71l.91.7 1.06-.43 1.27-.51.7 1.21-1.07.85-.89.7zM12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4m0 6c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2'][0],
 };
 
@@ -2069,6 +2072,9 @@ let MESSAGES = {
     "pageTitleLogs": "日志",
     "pageTitleTest": "测试",
     "pageTitleSettings": "设置",
+    "pageTitleUnlock": "媒体解锁",
+    "titleUnlock": "解锁",
+    "subtitleUnlock": "流媒体与 AI 服务在当前节点下的可见地区",
     "subtitleConnections": "实时连接、代理链路与累计流量",
     "subtitleTest": "按分组批量测速，掌握节点延迟分布",
     "trafficTitle": "流量",
@@ -2444,6 +2450,9 @@ let MESSAGES = {
     "pageTitleLogs": "Logs",
     "pageTitleTest": "Latency test",
     "pageTitleSettings": "Settings",
+    "pageTitleUnlock": "Media unlock",
+    "titleUnlock": "Unlock",
+    "subtitleUnlock": "Where streaming and AI services are reachable from the active node",
     "subtitleConnections": "Live connections, proxy chains and traffic totals",
     "subtitleTest": "Batch-test latency across nodes in a group",
     "trafficTitle": "Traffic",
@@ -2908,6 +2917,7 @@ var { ConnectionsPage } = __req("tabs/connections.js");
 var { HomePage } = __req("tabs/home.js");
 var { LogsPage } = __req("tabs/logs.js");
 var { ProfileLibraryPage } = __req("tabs/profile-library.js");
+var { UnlockPage } = __req("tabs/unlock.js");
 var { ProxiesPage } = __req("tabs/proxies.js");
 var { RulesPage } = __req("tabs/rules.js");
 var { SettingsPage } = __req("tabs/settings.js");
@@ -3042,6 +3052,7 @@ function ClashProxyPage(props) {
   else if (page === 'logs') pageNode = createElement(LogsPage, pageProps);
   else if (page === 'test') pageNode = createElement(TestPage, pageProps);
   else if (page === 'settings') pageNode = createElement(SettingsPage, pageProps);
+  else if (page === 'unlock') pageNode = createElement(UnlockPage, pageProps);
   else pageNode = createElement(HomePage, pageProps);
 
   return createElement('div', { className: 'clash-proxy-panel', lang: lang, 'data-clash-theme': theme, ref: panelRef },
@@ -4184,7 +4195,7 @@ var { createElement, useEffect, useMemo, useState } = __req("react.js");
 var { apiGet, apiPost, apiRequest } = __req("transport.js");
 var { Button, Card, Chip, EmptyState, Input, Loading, Segmented, StatusDot, Textarea } = __req("primitives.js");
 var { normalizeError } = __req("normalize.js");
-var { formatAge } = __req("text.js");
+var { formatAge, formatBytes, formatTime } = __req("text.js");
 
 const LIBRARY_STYLE_ID = 'clash-proxy-library-styles';
 const TYPE_LABELS = {
@@ -4221,6 +4232,24 @@ function ensureLibraryStyles() {
   style.id = LIBRARY_STYLE_ID;
   style.textContent = LIBRARY_CSS;
   document.head.appendChild(style);
+}
+
+function usageText(t, extra, zh) {
+  if (!extra) return '';
+  const used = Number(extra.upload || 0) + Number(extra.download || 0);
+  const total = Number(extra.total || 0);
+  const parts = [];
+  if (total > 0) parts.push(formatBytes(used) + ' / ' + formatBytes(total));
+  else if (used > 0) parts.push(formatBytes(used));
+  if (extra.expire) parts.push(sayExpire(t, extra.expire, zh));
+  return parts.join(' · ');
+}
+
+function sayExpire(t, expire, zh) {
+  const at = Number(expire) * (expire > 1e12 ? 1 : 1000);
+  if (!isFinite(at) || at <= 0) return '';
+  const label = zh ? '到期' : 'expires';
+  return label + ' ' + formatTime(at);
 }
 
 function ProfileLibraryPage(props) {
@@ -4370,10 +4399,13 @@ function ProfileLibraryPage(props) {
   const current = library && library.current;
   const summaryHost = summary && summary.host ? summary.host : '';
   const summaryAge = summary && summary.updatedAt ? formatAge(t, summary.updatedAt) : '';
+  const summaryUsage = usageText(t, summary && summary.extra, zh);
+  const usageSuffix = summaryUsage ? ' · ' + summaryUsage : '';
 
   const listRows = useMemo(() => items.map((item) => {
     const meta = TYPE_LABELS[item.type] || { zh: item.type, en: item.type, tone: '' };
     const active = item.uid === current;
+    const usage = usageText(t, item.extra, zh);
     return createElement('div', {
       key: item.uid,
       className: 'clash-proxy-lib-row' + (active ? ' is-current' : ''),
@@ -4385,6 +4417,7 @@ function ProfileLibraryPage(props) {
         createElement('span', { className: 'clash-proxy-lib-sub' },
           meta[zh ? 'zh' : 'en'],
           item.urlHost ? ' · ' + item.urlHost : '',
+          usage ? ' · ' + usage : '',
           item.updated ? ' · ' + formatAge(t, item.updated) : ''
         )
       ),
@@ -4404,7 +4437,7 @@ function ProfileLibraryPage(props) {
     title: say('订阅来源', 'Subscription'),
     icon: 'globe',
     subtitle: summaryHost
-      ? summaryHost + (summaryAge ? ' · ' + summaryAge : '')
+      ? summaryHost + (summaryAge ? ' · ' + summaryAge : '') + usageSuffix
       : say('尚未配置订阅地址', 'no subscription configured'),
     actions: createElement(Button, { small: true, icon: 'refresh', label: say('更新', 'Update'), busy: busy === 'refresh-subscription', onClick: refreshSubscription })
   },
@@ -5685,6 +5718,124 @@ function TestPage(props) {
 // ------------------------------------------------------------- settings page
 
 return __exports(["TestPage"]);
+  };
+  __defs["tabs/unlock.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+// Media unlock page — the Clash Verge "unlock" view: one row per streaming or
+// AI service, the status it reported through the current egress, and the
+// country it answered from. Hand-written: tools/port-client.mjs never touches
+// this file.
+
+var { createElement, useEffect, useMemo, useState } = __req("react.js");
+var { apiPost } = __req("transport.js");
+var { Button, Card, Chip, EmptyState, Loading, StatusDot } = __req("primitives.js");
+var { normalizeError } = __req("normalize.js");
+var { formatAge } = __req("text.js");
+
+const UNLOCK_STYLE_ID = 'clash-proxy-unlock-styles';
+
+const UNLOCK_CSS = [
+  '.clash-proxy-unlock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }',
+  '.clash-proxy-unlock-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--divider-color); border-radius: calc(var(--border-radius) - 2px); background: var(--surface-color); }',
+  '.clash-proxy-unlock-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }',
+  '.clash-proxy-unlock-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+  '.clash-proxy-unlock-sub { font-size: 11px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+].join('\n');
+
+function ensureUnlockStyles() {
+  if (typeof document === 'undefined') return;
+  if (document.getElementById(UNLOCK_STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = UNLOCK_STYLE_ID;
+  style.textContent = UNLOCK_CSS;
+  document.head.appendChild(style);
+}
+
+const STATUS_LABELS = {
+  Yes: { zh: '解锁', en: 'Unlocked', tone: 'success' },
+  'Originals Only': { zh: '仅自制剧', en: 'Originals only', tone: 'warning' },
+  Limited: { zh: '受限', en: 'Limited', tone: 'warning' },
+  No: { zh: '不可用', en: 'Blocked', tone: 'error' },
+  Failed: { zh: '检测失败', en: 'Failed', tone: '' },
+  Pending: { zh: '待检测', en: 'Pending', tone: '' },
+};
+
+function UnlockPage(props) {
+  const t = props.t;
+  const notice = props.notice || function () {};
+  const zh = props.lang === 'zh';
+  const say = (cn, en) => (zh ? cn : en);
+  const [items, setItems] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [checkedAt, setCheckedAt] = useState(0);
+
+  async function run() {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await apiPost('/media/unlock', {});
+      setItems((result && result.items) || []);
+      setCheckedAt(Date.now());
+    } catch (err) {
+      setError(normalizeError(err));
+      notice(say('解锁检测失败', 'unlock check failed'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    ensureUnlockStyles();
+    run();
+  }, [props.refreshToken]);
+
+  const rows = useMemo(() => items.map((item, index) => {
+    const meta = STATUS_LABELS[item.status] || { zh: item.status, en: item.status, tone: '' };
+    const tone = item.status === 'Yes' ? 'success' : item.status === 'No' ? 'error' : '';
+    return createElement('div', {
+      key: item.name || index,
+      className: 'clash-proxy-unlock-row',
+      'data-clash-unlock': item.name,
+    },
+      createElement(StatusDot, { tone }),
+      createElement('div', { className: 'clash-proxy-unlock-main' },
+        createElement('span', { className: 'clash-proxy-unlock-name' }, item.name),
+        createElement('span', { className: 'clash-proxy-unlock-sub' }, item.region ? item.region : say('无地区信息', 'no region'))
+      ),
+      createElement(Chip, { label: meta[zh ? 'zh' : 'en'], tone: meta.tone || undefined })
+    );
+  }), [items, zh]);
+
+  const body = busy && !items.length
+    ? createElement(Loading, { label: say('正在通过当前节点检测…', 'probing through the active node…') })
+    : rows.length
+      ? createElement('div', { className: 'clash-proxy-unlock-grid' }, rows)
+      : createElement(EmptyState, {
+        title: say('尚未检测', 'nothing checked yet'),
+        hint: say('点击重新检测，会用当前节点逐个平台探测', 'run the check to probe each service through the active node'),
+      });
+
+  return createElement(Card, {
+    title: say('媒体解锁', 'Media unlock'),
+    icon: 'shield',
+    subtitle: checkedAt
+      ? say('检测于 ', 'checked ') + formatAge(t, checkedAt)
+      : say('检测流媒体与 AI 服务在当前节点下的可用地区', 'checks where streaming and AI services are available'),
+    actions: createElement(Button, {
+      small: true,
+      icon: 'refresh',
+      label: say('重新检测', 'Check again'),
+      busy,
+      onClick: run,
+    }),
+  },
+    error ? createElement('div', { className: 'clash-proxy-unlock-error' }, error) : null,
+    body
+  );
+}
+
+return __exports(["UNLOCK_STYLE_ID","UNLOCK_CSS","ensureUnlockStyles","UnlockPage"]);
   };
   __defs["text.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };

@@ -72,6 +72,7 @@ export let NAV_ITEMS = [
   { id: 'rules', labelKey: 'titleRules', icon: 'rules' },
   { id: 'logs', labelKey: 'titleLogs', icon: 'logs' },
   { id: 'test', labelKey: 'titleTest', icon: 'test' },
+  { id: 'unlock', labelKey: 'titleUnlock', icon: 'shield' },
   { id: 'settings', labelKey: 'titleSettings', icon: 'settings' }
 ];
 
@@ -83,6 +84,7 @@ export let PAGE_META = {
   rules: { titleKey: 'pageTitleRules', subtitleKey: 'subtitleRules' },
   logs: { titleKey: 'pageTitleLogs', subtitleKey: 'subtitleLogs' },
   test: { titleKey: 'unlockTest', subtitleKey: 'subtitleTest' },
+  unlock: { titleKey: 'pageTitleUnlock', subtitleKey: 'subtitleUnlock' },
   settings: { titleKey: 'pageTitleSettings', subtitleKey: 'subtitleSettings' }
 };
 

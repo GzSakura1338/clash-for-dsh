@@ -44,6 +44,7 @@ export function publicItem(item, { full = true } = {}) {
   if (!item) return item;
   const base = { uid: item.uid, type: item.type, name: item.name, updated: item.updated };
   if (item.url) base.urlHost = urlHost(item.url);
+  if (item.extra) base.extra = { ...item.extra };
   if (!full) return base;
   const option = { ...(item.option || OPTION_FIELDS) };
   delete option.userAgent;
