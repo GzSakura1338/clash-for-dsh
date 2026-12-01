@@ -1,0 +1,6 @@
+# dsh-clash-proxy bundle patch: inserts the bundle's host row into the profile
+# composition. No config block: every field has a default in lib/config.js and
+# the row config is written by the config editor when the user saves a change.
+- insert:
+    - id: dsh-clash-proxy
+      name: '@local/dsh-clash-proxy'

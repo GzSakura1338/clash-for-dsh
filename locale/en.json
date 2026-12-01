@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Clash Proxy",
+    "description": "Runs a managed mihomo kernel in this container and routes DSH's own HTTP(S) traffic through it; the left-nav Clash panel is an 8-page console styled after the Clash Verge desktop app (home, proxy groups, subscriptions, connections, rules, logs, tests, settings).",
+    "detail": "docs/DETAIL.md"
+  }
+}

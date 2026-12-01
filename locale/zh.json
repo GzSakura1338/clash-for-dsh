@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Clash 代理",
+    "description": "在 DSH 容器内自管 mihomo 内核，让 DSH 自身及其子进程的 HTTP(S) 请求经它出网；左侧「Clash」面板按 Clash Verge 桌面端风格提供 8 页控制台（首页/代理组/订阅/连接/规则/日志/测试/设置），管理订阅、节点与请求规则。",
+    "detail": "docs/DETAIL.md"
+  }
+}

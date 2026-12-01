@@ -1,0 +1,9 @@
+# Upstream reference checkout: its own repository, never part of this project
+skid/
+
+# Linked dependencies (yaml resolves into the dsh installation)
+node_modules/
+
+# Runtime debris
+*.log
+.DS_Store
