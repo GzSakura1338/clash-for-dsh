@@ -92,7 +92,7 @@ Clash for dsh/
   - **日志**：级别筛选、跟随最新、行数选择、等宽日志视图；
   - **测试**：按分组批量测速（开始/停止、`已测 N / M`、最快/最慢/平均）；
   - **解锁**：13 个流媒体/AI 服务的解锁检测（状态 解锁/仅自制剧/受限/不可用/失败 + 应答地区），并发 4、单站超时 15 s；
-  - **设置**：通用/内核/订阅/高级/只读信息/诊断 6 张卡，16 个字段双向绑定（含 IPv6 与统一延迟开关），诊断一键跑 6 项检查。
+  - **设置**：通用/内核/订阅/高级/只读信息/诊断 6 张卡（内核行显示已装版本并可在线更新），16 个字段双向绑定（含 IPv6 与统一延迟开关），诊断一键跑 6 项检查。
 - **渲染约定**：节点/分组/链路名统一经展示层 `sanitizeLabel()` 处理——区域旗帜 emoji 转成 `HK`/`JP` 等国家码 chip，其余象形符号剔除；API 调用仍用原始名称。因此在没有 emoji 字体的浏览器里也不会出现「口口口」豆腐块。
 - 面板**不注册** Settings 页的 section，与 Settings 解耦；空态（未配置订阅 / 内核未启动）会显示引导或「启动后可用」提示。
 - 非 web profile（没有 `webServer`/`connection` 服务）不注册面板与 API 路由，面板入口不可用，但 agent 工具仍可用。
@@ -114,7 +114,7 @@ curl -s -H 'Host: 127.0.0.1:3080' \
 
 - `Host: 127.0.0.1:3080` 必须与 DSH Web 的访问权威（`dsh web` 启动时打印的网址 / 部署声明的 trusted host）一致；用反代或 LAN 名称访问时，换成该名称对应的权威，否则请求门会拒绝。
 - 统一响应形状：`{ "ok": true, "data": { ... } }` 或 `{ "ok": false, "error": { "code": "...", "message": "..." } }`。
-- 端点：`GET|POST status|start|stop|restart|config|subscription|subscription/refresh|proxies|proxies/select|proxies/delay|rules|rules/mode|logs|test|diagnose`，面板专用的 `GET traffic`（速率/累计/内存）、`GET connections`（实时连接表）、`POST connections/close`（`{id?}`，缺省清空），以及 profile 库的 `GET|POST profiles`、`PATCH|DELETE profiles/:uid`、`POST profiles/:uid/select`、`GET|PUT profiles/:uid/file`、`POST profiles/reorder`、`POST profiles/:uid/refresh`、`GET rules/providers`、`PUT rules/providers/:name`，媒体解锁的 `POST media/unlock`（`{only?}`）与出口探测的 `GET network/ip`，以及配置备份的 `GET backup`（导出设置与全部 profile 文件）与 `POST backup/restore`（恢复并重载内核）。
+- 端点：`GET|POST status|start|stop|restart|config|subscription|subscription/refresh|proxies|proxies/select|proxies/delay|rules|rules/mode|logs|test|diagnose`，面板专用的 `GET traffic`（速率/累计/内存）、`GET connections`（实时连接表）、`POST connections/close`（`{id?}`，缺省清空），以及 profile 库的 `GET|POST profiles`、`PATCH|DELETE profiles/:uid`、`POST profiles/:uid/select`、`GET|PUT profiles/:uid/file`、`POST profiles/reorder`、`POST profiles/:uid/refresh`、`GET rules/providers`、`PUT rules/providers/:name`、`POST core/update`，媒体解锁的 `POST media/unlock`（`{only?}`）与出口探测的 `GET network/ip`，以及配置备份的 `GET backup`（导出设置与全部 profile 文件）与 `POST backup/restore`（恢复并重载内核）。
 - 写接口（`write:true`）在带 `Origin` 头时必须与请求 Host 同源；curl 不带 `Origin` 按非浏览器客户端处理，但仍需先过请求门。
 - 写接口（如 `POST /dsh-clash-proxy/api/start`）在浏览器里由面板同源发起；用 curl 时不带 `Origin` 头，按设计按「非浏览器客户端」处理，但仍必须先过请求门。不要从第三方页面跨源调用（无 CORS，且写操作要求同源）。
 

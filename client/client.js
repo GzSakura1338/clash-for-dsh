@@ -3750,6 +3750,55 @@ function InboxState(props) {
 
 return __exports(["connectionChainText","ConnectionsPage","SearchFilter","filterMatcher","InboxState"]);
   };
+  __defs["tabs/core-row.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+var { createElement, useState } = __req("react.js");
+var { apiPost } = __req("transport.js");
+var { Button, Row } = __req("primitives.js");
+
+function CoreRow(props) {
+  const zh = props.lang === 'zh';
+  const say = (cn, en) => (zh ? cn : en);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const version = (props.status && props.status.kernelVersion) || '';
+  const installed = (props.status && props.status.coreVersion) || '';
+
+  function update() {
+    setBusy(true);
+    setNote('');
+    apiPost('/core/update', {})
+      .then((result) => {
+        const data = result && result.data ? result.data : result;
+        setNote(say('已下载 ', 'downloaded ') + ((data && data.version) || ''));
+        if (props.refresh) props.refresh();
+        return null;
+      })
+      .catch((error) => setNote(error && error.code ? error.code : 'E_INTERNAL'))
+      .finally(() => setBusy(false));
+  }
+
+  const label = installed || version || '-';
+  const text = note ? label + ' · ' + note : label;
+
+  return createElement(Row, {
+    key: 'core',
+    settings: true,
+    label: props.t('clashCore'),
+    control: createElement('div', { className: 'clash-proxy-rows-inline' },
+      createElement('span', { className: 'clash-proxy-settings-value' }, text),
+      createElement(Button, {
+        variant: 'ghost',
+        label: say('更新内核', 'Update core'),
+        busy: busy,
+        onClick: update,
+      }),
+    ),
+  });
+}
+
+return __exports(["CoreRow"]);
+  };
   __defs["tabs/home.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 // tabs/home.js — ported verbatim from the legacy bundle; keep the rendering
@@ -5497,6 +5546,7 @@ var { cx, noop, useResource } = __req("hooks.js");
 var { checkLabelKey, normalizeConfig, normalizeDiagnose, normalizeError, normalizeTraffic } = __req("normalize.js");
 var { Banner, Button, Card, CardError, Chip, EmptyState, Input, Loading, Row, Segmented, Select, Switch } = __req("primitives.js");
 var { Fragment, createElement, useCallback, useEffect, useMemo, useState } = __req("react.js");
+var { CoreRow } = __req("tabs/core-row.js");
 var { formatMemory, formatTime, plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
 function formFromConfig(config) {
@@ -5869,7 +5919,7 @@ function SettingsPage(props) {
           textRow('mixedPort', 'fieldMixedPort', null, true),
           createElement(Row, { key: 'external', settings: true, label: t('externalController'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) }),
           createElement(Row, { key: 'webui', settings: true, label: t('webInterface'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) }),
-          createElement(Row, { key: 'core', settings: true, label: t('clashCore'), control: createElement('span', { className: 'clash-proxy-settings-value' }, '-') }),
+          createElement(CoreRow, { key: 'core', t: t, lang: props.lang, status: props.status, refresh: props.refresh }),
           createElement(Row, { key: 'geo', settings: true, label: t('updateGeoData'), control: createElement(Button, { variant: 'ghost', label: t('update'), onClick: function () { props.refresh(); } }) }),
           createElement(Row, { key: 'tunnels', settings: true, label: t('trafficTunnels'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) })
         ])

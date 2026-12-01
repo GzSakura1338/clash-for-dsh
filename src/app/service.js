@@ -6,6 +6,7 @@ import * as profileEdit from './ops/profile-edit.js';
 import * as control from './ops/control.js';
 import * as controlWrite from './ops/control-write.js';
 import { logsOf, testProxy, diagnose } from './ops/diagnose.js';
+import * as diagnoseOps from './ops/diagnose.js';
 import { unlockOf, networkOf } from './ops/media.js';
 import { exportBundle, restoreBundle } from './ops/backup.js';
 
@@ -140,6 +141,10 @@ export class ClashProxyService {
 
   async getRules() {
     return control.rulesOf(await this.#ensureRunning());
+  }
+
+  async updateCore() {
+    return this.#deps.locks.run(['kernel'], () => diagnoseOps.coreUpdate(this.#deps));
   }
 
   async getRuleProviders() {

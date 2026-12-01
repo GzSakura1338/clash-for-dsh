@@ -8,6 +8,7 @@ import { cx, noop, useResource } from '../hooks.js';
 import { checkLabelKey, normalizeConfig, normalizeDiagnose, normalizeError, normalizeTraffic } from '../normalize.js';
 import { Banner, Button, Card, CardError, Chip, EmptyState, Input, Loading, Row, Segmented, Select, Switch } from '../primitives.js';
 import { Fragment, createElement, useCallback, useEffect, useMemo, useState } from '../react.js';
+import { CoreRow } from './core-row.js';
 import { formatMemory, formatTime, plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
 export function formFromConfig(config) {
@@ -380,7 +381,7 @@ export function SettingsPage(props) {
           textRow('mixedPort', 'fieldMixedPort', null, true),
           createElement(Row, { key: 'external', settings: true, label: t('externalController'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) }),
           createElement(Row, { key: 'webui', settings: true, label: t('webInterface'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) }),
-          createElement(Row, { key: 'core', settings: true, label: t('clashCore'), control: createElement('span', { className: 'clash-proxy-settings-value' }, '-') }),
+          createElement(CoreRow, { key: 'core', t: t, lang: props.lang, status: props.status, refresh: props.refresh }),
           createElement(Row, { key: 'geo', settings: true, label: t('updateGeoData'), control: createElement(Button, { variant: 'ghost', label: t('update'), onClick: function () { props.refresh(); } }) }),
           createElement(Row, { key: 'tunnels', settings: true, label: t('trafficTunnels'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) })
         ])

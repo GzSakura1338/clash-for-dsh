@@ -1,4 +1,5 @@
 import { ClashProxyError } from '../../infra/errors.js';
+import { ensureBinary } from '../../kernel/binary/download.js';
 import { ENHANCE_STEPS } from '../../enhance/pipeline.js';
 import { getVersion } from '../../control/version.js';
 import { getDelay } from '../../control/proxies.js';
@@ -7,6 +8,12 @@ export function logsOf(deps, { level = '', limit = 100 } = {}) {
   const lines = deps.log.tail(limit);
   const filtered = level ? lines.filter((line) => line.includes(` ${level.toUpperCase()} `)) : lines;
   return { lines: filtered, count: filtered.length };
+}
+
+export async function coreUpdate(deps) {
+  const version = deps.settings.binaryVersion;
+  const file = await ensureBinary({ version, cacheDir: deps.paths.cacheDir });
+  return { version, file };
 }
 
 export async function testProxy(deps, engine, { name, url, timeout = 5000 } = {}) {

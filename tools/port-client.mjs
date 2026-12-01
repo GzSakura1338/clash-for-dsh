@@ -294,6 +294,24 @@ rules = rules.replace(
 
 fs.writeFileSync(rulesPath, rules);
 
+// Settings page: the core row shows the installed binary and can fetch the
+// configured version instead of printing a dash.
+const settingsRowsPath = path.join(SRC, 'tabs/settings.js');
+let settingsRows = fs.readFileSync(settingsRowsPath, 'utf8');
+settingsRows = settingsRows.replace(
+  "          createElement(Row, { key: 'core', settings: true, label: t('clashCore'), control: createElement('span', { className: 'clash-proxy-settings-value' }, '-') }),",
+  "          createElement(CoreRow, { key: 'core', t: t, lang: props.lang, status: props.status, refresh: props.refresh }),",
+);
+settingsRows = settingsRows.replace(
+  "import { formatMemory, formatTime, plainLabel } from '../text.js';",
+  "import { CoreRow } from './core-row.js';\nimport { formatMemory, formatTime, plainLabel } from '../text.js';",
+);
+settingsRows = settingsRows.replace(
+  "var [busy, setBusy] = useState('');",
+  "var [busy, setBusy] = useState('');",
+);
+fs.writeFileSync(settingsRowsPath, settingsRows);
+
 // Nav entry, page meta, dictionary keys and the shield glyph.
 const corePath = path.join(SRC, 'core.js');
 let core = fs.readFileSync(corePath, 'utf8');

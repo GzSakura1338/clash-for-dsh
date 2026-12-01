@@ -20,5 +20,11 @@ export const lifecycleRoutes = [
   { method: 'POST', path: 'subscription/refresh', write: true, timeoutMs: 120000, handler: ({ service }) => service.refreshSubscription() },
 
   { method: 'GET', path: 'logs', timeoutMs: 10000, handler: ({ service, url }) => service.getLogs({ limit: parseLines(url) }) },
+  {
+    method: 'POST',
+    path: 'core/update',
+    timeoutMs: 120000,
+    handler: ({ service }) => service.updateCore(),
+  },
   { method: 'GET', path: 'diagnose', timeoutMs: 30000, handler: ({ service, url }) => service.diagnose({ limit: parseLines(url) }) },
 ];
