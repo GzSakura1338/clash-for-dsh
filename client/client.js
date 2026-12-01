@@ -222,6 +222,7 @@ return __exports(["NS","PANEL_ID","API_BASE","NARROW_WIDTH","STATUS_POLL_MS","LO
 
 var { createElement } = __req("react.js");
 let PANEL_CSS = [
+  '  .clash-proxy-profile-progress-fill { height: 100%; border-radius: inherit; background: var(--clash-primary); }',
   // tokens ---------------------------------------------------------------
   '.clash-proxy-panel{--clash-primary:#0A84FF;--clash-primary-hover:#409CFF;--clash-primary-fill:#0A84FF;--clash-success:var(--dsw-alias-state-success-primary,#30D158);--clash-warn:var(--dsw-alias-state-warn-primary,#FF9F0A);--clash-error:var(--dsw-alias-state-error-primary,#FF453A);--clash-delay-fast:#0A84FF;--clash-bg-app:var(--dsw-alias-bg-layer-1,#24252F);--clash-bg-card:var(--dsw-alias-bg-layer-2,#2E303D);--clash-bg-sunken:var(--dsw-alias-bg-layer-3,#242632);--clash-bg-hover:var(--dsw-alias-interactive-bg-hover,rgba(255,255,255,0.06));--clash-bg-active:var(--dsw-alias-interactive-bg-active,rgba(255,255,255,0.1));--clash-text:var(--dsw-alias-label-primary,#FFFFFF);--clash-text-2:var(--dsw-alias-label-secondary,#EBEBF5);--clash-text-3:var(--dsw-alias-label-tertiary,rgba(235,235,245,0.6));--clash-border:var(--dsw-alias-border-l2,rgba(255,255,255,0.14));--clash-border-soft:var(--dsw-alias-border-l1,rgba(255,255,255,0.07));--clash-border-strong:var(--dsw-alias-border-l3,rgba(255,255,255,0.22));--clash-radius:var(--dsw-radius-md,10px);--clash-radius-sm:var(--dsw-radius-sm,6px);--clash-ring:var(--dsw-focus-ring-primary,#0A84FF);--clash-font:var(--dsw-font-family-base,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif);--clash-mono:var(--dsw-font-family-mono,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);display:flex;align-items:stretch;height:100%;min-height:0;background:var(--clash-bg-app);color:var(--clash-text);font-family:var(--clash-font);font-size:13px;-webkit-font-smoothing:antialiased;}',
   '@media (prefers-color-scheme: light){.clash-proxy-panel{--clash-primary:#007AFF;--clash-primary-hover:#0062CC;--clash-primary-fill:#007AFF;--clash-success:#06943D;--clash-warn:#FF9500;--clash-error:#FF3B30;--clash-delay-fast:#007AFF;--clash-bg-app:#F5F5F5;--clash-bg-card:#FFFFFF;--clash-bg-sunken:#F3F4F6;--clash-bg-hover:rgba(0,0,0,0.05);--clash-bg-active:rgba(0,0,0,0.08);--clash-text:#1C1C1E;--clash-text-2:rgba(60,60,67,0.85);--clash-text-3:rgba(60,60,67,0.55);--clash-border:rgba(60,60,67,0.18);--clash-border-soft:rgba(60,60,67,0.1);--clash-border-strong:rgba(60,60,67,0.3);}}',
@@ -3773,6 +3774,11 @@ function HomePage(props) {
   var delay = selected && currentDelay && currentDelay.name === selected.name && currentDelay.group === current.group.name
     ? currentDelay.delay : selected && selected.delay;
   var subscription = status && status.subscription;
+  var subExtra = (subscription && subscription.extra) || {};
+  var subUsed = (subExtra.upload || 0) + (subExtra.download || 0);
+  var subTotal = subExtra.total || 0;
+  var subUsage = formatBytes(subUsed) + ' / ' + (subTotal ? formatBytes(subTotal) : '\u2014');
+  var subPercent = subTotal ? Math.min(100, Math.round((subUsed * 100) / subTotal)) : 0;
   var source = subscription && subscription.host ? subscription.host.split('://')[0] : t('noneDash');
   var connectionsResource = useResource(useCallback(function () {
     return apiGet('/connections');
@@ -3894,10 +3900,10 @@ function HomePage(props) {
         ),
         createElement('div', { className: 'clash-proxy-home-profile-row' },
           createElement(Glyph, { name: 'speed', size: 18 }),
-          t('profileUsage') + ': ' + (formatBytes((traffic.upTotal || 0) + (traffic.downTotal || 0)) || '0.00B') + ' / 0.00B'
+          t('profileUsage') + ': ' + subUsage
         ),
-        createElement('small', { className: 'clash-proxy-profile-percent' }, '0%'),
-        createElement('div', { className: 'clash-proxy-profile-progress', title: t('subUsageNote') })
+        createElement('small', { className: 'clash-proxy-profile-percent' }, String(subPercent) + '%'),
+        createElement('div', { className: 'clash-proxy-profile-progress', title: t('subUsageNote') }, createElement('div', { className: 'clash-proxy-profile-progress-fill', style: { width: String(subPercent) + '%' } }))
       ),
       createElement(Card, {
         className: 'clash-proxy-home-current',

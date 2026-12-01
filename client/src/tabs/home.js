@@ -108,6 +108,11 @@ export function HomePage(props) {
   var delay = selected && currentDelay && currentDelay.name === selected.name && currentDelay.group === current.group.name
     ? currentDelay.delay : selected && selected.delay;
   var subscription = status && status.subscription;
+  var subExtra = (subscription && subscription.extra) || {};
+  var subUsed = (subExtra.upload || 0) + (subExtra.download || 0);
+  var subTotal = subExtra.total || 0;
+  var subUsage = formatBytes(subUsed) + ' / ' + (subTotal ? formatBytes(subTotal) : '\u2014');
+  var subPercent = subTotal ? Math.min(100, Math.round((subUsed * 100) / subTotal)) : 0;
   var source = subscription && subscription.host ? subscription.host.split('://')[0] : t('noneDash');
   var connectionsResource = useResource(useCallback(function () {
     return apiGet('/connections');
@@ -229,10 +234,10 @@ export function HomePage(props) {
         ),
         createElement('div', { className: 'clash-proxy-home-profile-row' },
           createElement(Glyph, { name: 'speed', size: 18 }),
-          t('profileUsage') + ': ' + (formatBytes((traffic.upTotal || 0) + (traffic.downTotal || 0)) || '0.00B') + ' / 0.00B'
+          t('profileUsage') + ': ' + subUsage
         ),
-        createElement('small', { className: 'clash-proxy-profile-percent' }, '0%'),
-        createElement('div', { className: 'clash-proxy-profile-progress', title: t('subUsageNote') })
+        createElement('small', { className: 'clash-proxy-profile-percent' }, String(subPercent) + '%'),
+        createElement('div', { className: 'clash-proxy-profile-progress', title: t('subUsageNote') }, createElement('div', { className: 'clash-proxy-profile-progress-fill', style: { width: String(subPercent) + '%' } }))
       ),
       createElement(Card, {
         className: 'clash-proxy-home-current',

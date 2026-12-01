@@ -284,6 +284,30 @@ let glyphs = fs.readFileSync(glyphPath, 'utf8');
 glyphs = glyphs.replace("  settings: ['", "  shield: ['M12 1 3 5v6c0 5.55 3.84 10.74 9 12 9-6.16 1.26-9 6.45-9 12zm0 19c-2.76 0-5-2.24-5-5V6.65c1.44 1.06 3.14 1.72 5 1.8 1.86-.08 3.56-.74 5-1.8V15c0 2.76-2.24 5-5 5z'][0],\n  settings: ['");
 fs.writeFileSync(glyphPath, glyphs);
 
+// The ported home card left the usage numbers as placeholders; the status
+// reply already carries the subscription counters.
+const homePath = path.join(SRC, 'tabs/home.js');
+let home = fs.readFileSync(homePath, 'utf8');
+home = home.replace(
+  " var subscription = status && status.subscription;",
+  " var subscription = status && status.subscription;\n  var subExtra = (subscription && subscription.extra) || {};\n  var subUsed = (subExtra.upload || 0) + (subExtra.download || 0);\n  var subTotal = subExtra.total || 0;\n  var subUsage = formatBytes(subUsed) + ' / ' + (subTotal ? formatBytes(subTotal) : '\\u2014');\n  var subPercent = subTotal ? Math.min(100, Math.round((subUsed * 100) / subTotal)) : 0;",
+);
+home = home.replace(
+  "t('profileUsage') + ': ' + (formatBytes((traffic.upTotal || 0) + (traffic.downTotal || 0)) || '0.00B') + ' / 0.00B'",
+  "t('profileUsage') + ': ' + subUsage",
+);
+home = home.replace("createElement('small', { className: 'clash-proxy-profile-percent' }, '0%')",
+  "createElement('small', { className: 'clash-proxy-profile-percent' }, String(subPercent) + '%')");
+home = home.replace("createElement('div', { className: 'clash-proxy-profile-progress', title: t('subUsageNote') })",
+  "createElement('div', { className: 'clash-proxy-profile-progress', title: t('subUsageNote') }, createElement('div', { className: 'clash-proxy-profile-progress-fill', style: { width: String(subPercent) + '%' } }))");
+fs.writeFileSync(homePath, home);
+
+const cssPath = path.join(SRC, 'css.js');
+let css = fs.readFileSync(cssPath, 'utf8');
+const fill = "  .clash-proxy-profile-progress-fill { height: 100%; border-radius: inherit; background: var(--clash-primary); }";
+if (!css.includes('profile-progress-fill')) css = css.replace("PANEL_CSS = [", "PANEL_CSS = [\n  '" + fill.replace("'", "\\'") + "',");
+fs.writeFileSync(cssPath, css);
+
 const generated = [...written.keys()].map((file) => `${file}.js`).concat(['entry.js', 'index.js', 'panel.js']);
 fs.writeFileSync(MANIFEST, JSON.stringify([...new Set(generated)].sort(), null, 2) + '\n');
 

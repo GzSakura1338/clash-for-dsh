@@ -47,6 +47,7 @@ export async function statusOf(deps, engine) {
       configured: subscription.configured,
       host: subscription.host,
       updatedAt: subscription.updatedAt !== undefined ? subscription.updatedAt : null,
+      extra: subscription.extra,
     },
     labels: deps.labels || {},
   };
