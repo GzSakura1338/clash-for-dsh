@@ -189,3 +189,17 @@ test('profiles file writes are visible to the store on the next read', async () 
     assert.equal(stored, 'rules:\n  - DOMAIN,example.com,DIRECT\n');
   });
 });
+
+test('profiles patch options on a remote profile', async () => {
+  await withService(async ({ call }) => {
+    const uid = (await call('POST', '/profiles', { type: 'remote', name: 'sub', url: 'https://example.com/p.yaml' })).payload.data.item.uid;
+    const patched = await call('PATCH', '/profiles/' + uid, {
+      option: { userAgent: 'clash-verge/2.0', updateIntervalHours: 6, allowAutoUpdate: true },
+    });
+    assert.equal(patched.status, 200);
+    const option = patched.payload.data.item.option;
+    assert.equal(option.updateIntervalHours, 6);
+    assert.equal(option.allowAutoUpdate, true);
+    assert.equal('userAgent' in option, false);
+  });
+});

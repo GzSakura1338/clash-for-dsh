@@ -5,7 +5,7 @@
 
 import { createElement, useEffect, useMemo, useState } from './../react.js';
 import { apiGet, apiPost, apiRequest } from './../transport.js';
-import { Button, Card, Chip, EmptyState, Input, Loading, Segmented, StatusDot, Textarea } from './../primitives.js';
+import { Button, Card, Chip, EmptyState, Input, Loading, Segmented, StatusDot, Switch, Textarea } from './../primitives.js';
 import { normalizeError } from './../normalize.js';
 import { formatAge, formatBytes, formatTime } from './../text.js';
 
@@ -32,6 +32,7 @@ export const LIBRARY_CSS = `
 .clash-proxy-lib-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
 .clash-proxy-lib-create { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .clash-proxy-lib-create .clash-proxy-input { flex: 1 1 220px; min-width: 160px; }
+.clash-proxy-lib-option { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; align-items: center; margin-bottom: 8px; }
 .clash-proxy-lib-editor { display: flex; flex-direction: column; gap: 8px; }
 .clash-proxy-lib-editor textarea.clash-proxy-textarea { min-height: 300px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 .clash-proxy-lib-editor-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -80,6 +81,7 @@ export function ProfileLibraryPage(props) {
   const [summary, setSummary] = useState(null);
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState('');
+  const [optionDraft, setOptionDraft] = useState({ userAgent: '', updateIntervalHours: '12', allowAutoUpdate: false });
 
   useEffect(ensureLibraryStyles, []);
 
@@ -147,11 +149,24 @@ export function ProfileLibraryPage(props) {
   }
 
   function openEditor(item) {
+    const option = item.option || {};
+    const draftOption = {
+      userAgent: option.userAgent || '',
+      updateIntervalHours: String(option.updateIntervalHours === undefined ? 12 : option.updateIntervalHours),
+      allowAutoUpdate: !!option.allowAutoUpdate,
+    };
+    if (item.type === 'remote') {
+      setEditing({ uid: item.uid, name: item.name, type: item.type });
+      setOptionDraft(draftOption);
+      setDraft('');
+      return;
+    }
     setBusy('load:' + item.uid);
     apiGet('/profiles/' + item.uid + '/file').then((result) => {
       setBusy('');
       if (!result.ok) return setError(normalizeError(result.error));
       setEditing({ uid: item.uid, name: item.name, type: item.type });
+      setOptionDraft(draftOption);
       setDraft((result.data || {}).text || '');
       if (props.onDirtyChange) props.onDirtyChange(true);
     });
@@ -160,7 +175,14 @@ export function ProfileLibraryPage(props) {
   async function saveEditor() {
     if (!editing) return;
     setBusy('save:' + editing.uid);
-    const result = await send('/profiles/' + editing.uid + '/file', 'PUT', { text: draft });
+    const option = {
+      userAgent: optionDraft.userAgent.trim(),
+      updateIntervalHours: Math.max(0, Number(optionDraft.updateIntervalHours) || 0),
+      allowAutoUpdate: !!optionDraft.allowAutoUpdate,
+    };
+    const result = editing.type === 'remote'
+      ? await send('/profiles/' + editing.uid, 'PATCH', { option })
+      : await send('/profiles/' + editing.uid + '/file', 'PUT', { text: draft });
     setBusy('');
     if (!result.ok) return setError(normalizeError(result.error));
     notice(say('内容已保存', 'file saved'));
@@ -302,7 +324,26 @@ export function ProfileLibraryPage(props) {
     actions: createElement(Button, { small: true, iconOnly: true, icon: 'close', ariaLabel: say('关闭', 'Close'), onClick: closeEditor })
   },
     createElement('div', { className: 'clash-proxy-lib-editor' },
-      createElement(Textarea, {
+      editing.type === 'remote' ? createElement('div', { className: 'clash-proxy-lib-option' },
+        createElement(Input, {
+          value: optionDraft.userAgent,
+          placeholder: say('User-Agent（留空用默认）', 'User-Agent (blank uses the default)'),
+          ariaLabel: say('User-Agent', 'User-Agent'),
+          onChange: (event) => setOptionDraft({ ...optionDraft, userAgent: event.target.value }),
+        }),
+        createElement(Input, {
+          value: optionDraft.updateIntervalHours,
+          placeholder: say('自动更新间隔（小时）', 'auto update interval (hours)'),
+          ariaLabel: say('自动更新间隔', 'auto update interval'),
+          onChange: (event) => setOptionDraft({ ...optionDraft, updateIntervalHours: event.target.value }),
+        }),
+        createElement(Switch, {
+          checked: optionDraft.allowAutoUpdate,
+          ariaLabel: say('允许自动更新', 'allow auto update'),
+          onChange: (value) => setOptionDraft({ ...optionDraft, allowAutoUpdate: value }),
+        }),
+        createElement('span', { className: 'clash-proxy-lib-sub' }, say('远程配置内容由订阅覆盖，只能改抓取选项', 'remote bodies come from the subscription; only fetch options are editable'))
+      ) : createElement(Textarea, {
         value: draft,
         ariaLabel: say('配置内容', 'profile content'),
         onChange: (event) => {
