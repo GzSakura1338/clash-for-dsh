@@ -712,6 +712,21 @@ messages = messages.replace('"ipInfo": "IP information",',
 fs.writeFileSync(messagesPath, messages);
 
 home = fs.readFileSync(homePath, 'utf8');
+home = home.replace(
+  "createElement(KV, { k: t('fieldFailMode')",
+  `createElement(KV, { k: t('fieldEgress'), v: status ? (status.egressDrift ? t('egressDrift') : status.policyInstalled ? t('egressAligned') : t('disabled')) : t('noneDash') }),
+        createElement(KV, { k: t('fieldFailMode')`,
+);
+fs.writeFileSync(homePath, home);
+
+let egressMessages = fs.readFileSync(messagesPath, 'utf8');
+egressMessages = egressMessages.replace('    "fieldFailMode": "故障模式",',
+  '    "fieldFailMode": "故障模式",\n    "fieldEgress": "出口策略",\n    "egressAligned": "已安装",\n    "egressDrift": "已漂移",');
+egressMessages = egressMessages.replace('    "fieldFailMode": "Fail mode",',
+  '    "fieldFailMode": "Fail mode",\n    "fieldEgress": "Egress policy",\n    "egressAligned": "installed",\n    "egressDrift": "drifted",');
+fs.writeFileSync(messagesPath, egressMessages);
+
+home = fs.readFileSync(homePath, 'utf8');
 home = home.replace("import { InboxState }", "import { IpCard } from './net-card.js';\nimport { InboxState }");
 home = home.replace(
   "createElement(Card, { title: t('ipInfo'), icon: 'pin' },\n        createElement(InboxState, { text: t('emptyInbox') })\n      ),",
