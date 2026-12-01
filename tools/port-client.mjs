@@ -239,8 +239,7 @@ fs.writeFileSync(path.join(SRC, 'index.js'), entry);
 // The subscription tab is replaced by a hand-written profile library that also
 // carries the subscription source card; the ported page stays available for
 // reference through its own module.
-const panelPath = path.join(SRC, 'panel.js');
-let panel = fs.readFileSync(panelPath, 'utf8');
+let panel = fs.readFileSync(path.join(SRC, 'panel.js'), 'utf8');
 panel = panel.replace(
   "import { SubscriptionPage } from './tabs/profile.js';",
   "import { ProfileLibraryPage } from './tabs/profile-library.js';",
@@ -256,7 +255,11 @@ panel = panel.replace(
   "else if (page === 'settings') pageNode = createElement(SettingsPage, pageProps);",
   "else if (page === 'settings') pageNode = createElement(SettingsPage, pageProps);\n  else if (page === 'unlock') pageNode = createElement(UnlockPage, pageProps);",
 );
-fs.writeFileSync(panelPath, panel);
+panel = panel.replace(
+  "  var [page, setPage] = useState('home');",
+  "  var [page, setPage] = useState(props.initialPage || 'home');",
+);
+fs.writeFileSync(path.join(SRC, 'panel.js'), panel);
 
 // Nav entry, page meta, dictionary keys and the shield glyph.
 const corePath = path.join(SRC, 'core.js');
@@ -382,6 +385,9 @@ settings = settings.replace(
   "    add('testUrl', form.testUrl.trim());\n    add('ipv6', !!form.ipv6);\n    add('unifiedDelay', !!form.unifiedDelay);",
 );
 fs.writeFileSync(settingsPath, settings);
+
+// The panel accepts an explicit entry page so the smoke run can render every
+// tab without driving the mouse through the sidebar.
 
 messages = fs.readFileSync(messagesPath, 'utf8');
 messages = messages.replace('"connTotals": "累计流量"', '"connNetAll": "全部",\n    "connOrderDefault": "连接时间",\n    "connOrderUpload": "上传速率",\n    "connOrderDownload": "下载速率",\n    "connTotals": "累计流量"');

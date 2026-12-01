@@ -21,7 +21,7 @@ import { SettingsPage } from './tabs/settings.js';
 import { TestPage } from './tabs/test.js';
 import { apiGet } from './transport.js';
 export function ClashProxyPage(props) {
-  var [page, setPage] = useState('home');
+  var [page, setPage] = useState(props.initialPage || 'home');
   var [lang, setLang] = useState(LANG);
   var [theme, setTheme] = useState(function () {
     try {

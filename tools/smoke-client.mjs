@@ -144,6 +144,18 @@ const ctx = {
 exports.apply(ctx);
 
 const failures = [];
+const pagesSeen = new Set();
+const PAGE_MARKERS = {
+  home: 'clash-proxy-home',
+  proxies: 'clash-proxy-groups-card',
+  subscription: 'clash-proxy-lib',
+  connections: 'clash-proxy-connections-card',
+  rules: 'clash-proxy-rules-card',
+  logs: 'clash-proxy-logs-card',
+  test: 'clash-proxy-test-toggle',
+  settings: 'clash-proxy-settings',
+  unlock: 'clash-proxy-unlock-grid',
+};
 if (registrations.length !== 2) failures.push(`expected 2 slot registrations, got ${registrations.length}`);
 const panel = registrations.find((entry) => entry.slot === 'sidebar.panellist');
 const main = registrations.find((entry) => entry.slot === 'main');
@@ -152,6 +164,19 @@ if (!main) failures.push('main registration missing');
 if (panel && typeof panel.label !== 'function') failures.push('panel label must be a function');
 if (panel && panel.label() !== 'Clash') failures.push(`panel label resolved to ${panel && panel.label()} instead of Clash`);
 if (!localeRegistrations.length) failures.push('locale dictionary not registered');
+
+for (const [page, marker] of Object.entries(PAGE_MARKERS)) {
+  try {
+    const view = collect(React.createElement(main.component, { initialPage: page }));
+    if (!view.classes.has('clash-proxy-content')) failures.push(`page ${page} rendered no content area`);
+    if (page === 'home' && !view.classes.has(marker)) failures.push('home page marker missing');
+    pagesSeen.add(page);
+  } catch (error) {
+    failures.push(`page ${page} threw: ${error && error.message}`);
+  }
+}
+
+if (pagesSeen.size !== Object.keys(PAGE_MARKERS).length) failures.push(`rendered ${pagesSeen.size} of 9 pages`);
 
 const tree = React.createElement(main.component, {});
 const view = collect(tree);
