@@ -429,6 +429,22 @@ dirActions = dirActions.replace(
 );
 fs.writeFileSync(path.join(SRC, 'tabs/settings.js'), dirActions);
 
+// Reads-only switches must say why they are disabled instead of looking broken.
+let disabledNotes = fs.readFileSync(path.join(SRC, 'tabs/settings.js'), 'utf8');
+disabledNotes = disabledNotes.replace(
+  "  function readonlySwitch(labelKey) {\n    return createElement(Row, { key: labelKey, settings: true, label: t(labelKey),\n      control: createElement(Switch, { checked: false, disabled: true, ariaLabel: t(labelKey) }) });\n  }",
+  `  function readonlySwitch(labelKey) {
+    return createElement(Row, { key: labelKey, settings: true, label: t(labelKey), hint: t('notSupportedHere'),
+      control: createElement(Switch, { checked: false, disabled: true, ariaLabel: t(labelKey), title: t('notSupportedHere') }) });
+  }`,
+);
+fs.writeFileSync(path.join(SRC, 'tabs/settings.js'), disabledNotes);
+
+let notesMessages = fs.readFileSync(path.join(SRC, 'messages.js'), 'utf8');
+notesMessages = notesMessages.replace('    "hideUnavailable": "隐藏不可用节点",', '    "hideUnavailable": "隐藏不可用节点",\n    "notSupportedHere": "当前容器内不可用（无系统代理/ TUN 权限）",');
+notesMessages = notesMessages.replace('    "hideUnavailable": "Hide unavailable",', '    "hideUnavailable": "Hide unavailable",\n    "notSupportedHere": "unsupported in this container (no system proxy / TUN rights)",');
+fs.writeFileSync(path.join(SRC, 'messages.js'), notesMessages);
+
 // Connections gain Verge's multi-select: a checkbox on every row, a select all
 // box in the header and a toolbar action that closes the checked entries.
 const connPath = path.join(SRC, 'tabs/connections.js');

@@ -1924,6 +1924,7 @@ let MESSAGES = {
     "groupTestDone": "测速完成",
     "groupCollapse": "收起",
     "hideUnavailable": "隐藏不可用节点",
+    "notSupportedHere": "当前容器内不可用（无系统代理/ TUN 权限）",
     "groupExpand": "展开",
     "switchDone": "已切换节点",
     "nodeUntested": "未测试",
@@ -2317,6 +2318,7 @@ let MESSAGES = {
     "groupTestDone": "Latency test finished",
     "groupCollapse": "Collapse",
     "hideUnavailable": "Hide unavailable",
+    "notSupportedHere": "unsupported in this container (no system proxy / TUN rights)",
     "groupExpand": "Expand",
     "switchDone": "Node switched",
     "nodeUntested": "Untested",
@@ -5921,8 +5923,8 @@ function SettingsPage(props) {
   }
 
   function readonlySwitch(labelKey) {
-    return createElement(Row, { key: labelKey, settings: true, label: t(labelKey),
-      control: createElement(Switch, { checked: false, disabled: true, ariaLabel: t(labelKey) }) });
+    return createElement(Row, { key: labelKey, settings: true, label: t(labelKey), hint: t('notSupportedHere'),
+      control: createElement(Switch, { checked: false, disabled: true, ariaLabel: t(labelKey), title: t('notSupportedHere') }) });
   }
 
   function settingsCard(titleKey, rows) {

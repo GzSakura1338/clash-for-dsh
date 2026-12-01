@@ -247,8 +247,8 @@ export function SettingsPage(props) {
   }
 
   function readonlySwitch(labelKey) {
-    return createElement(Row, { key: labelKey, settings: true, label: t(labelKey),
-      control: createElement(Switch, { checked: false, disabled: true, ariaLabel: t(labelKey) }) });
+    return createElement(Row, { key: labelKey, settings: true, label: t(labelKey), hint: t('notSupportedHere'),
+      control: createElement(Switch, { checked: false, disabled: true, ariaLabel: t(labelKey), title: t('notSupportedHere') }) });
   }
 
   function settingsCard(titleKey, rows) {
