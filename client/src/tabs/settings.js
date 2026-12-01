@@ -78,6 +78,8 @@ export function SettingsPage(props) {
     return apiGet('/config');
   }, [props.refreshToken]), [props.refreshToken]);
 
+  var coreBehind = Boolean(props.status && props.status.kernelVersion && resource.data && resource.data.binaryVersion && props.status.kernelVersion !== resource.data.binaryVersion);
+
   var trafficResource = useResource(useCallback(function () {
     return apiGet('/traffic');
   }, [props.refreshToken]), [props.refreshToken]);
@@ -433,7 +435,17 @@ export function SettingsPage(props) {
           createElement(Row, { key: 'configDir', settings: true, label: t('configDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'config', t); } }) }),
           createElement(Row, { key: 'coreDir', settings: true, label: t('coreDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'core', t); } }) }),
           createElement(Row, { key: 'logsDir', settings: true, label: t('logsDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'logs', t); } }) }),
-          createElement(Row, { key: 'updates', settings: true, label: t('checkUpdates'), control: createElement(Button, { variant: 'ghost', label: t('check'), onClick: function () { if (props.refresh) props.refresh(); if (props.notice) props.notice('info', t('check')); } }) }),
+          createElement(Row, { key: 'updates', settings: true, label: t('checkUpdates'), control: createElement(Button, {
+            variant: 'ghost',
+            label: coreBehind ? t('coreAvailable') : t('coreLatest'),
+            onClick: function () {
+              if (!coreBehind) { if (props.refresh) props.refresh(); if (props.notice) props.notice('info', t('coreLatest')); return; }
+              apiPost('/core/update', {}).then(function (result) {
+                if (result && result.ok) { if (props.notice) props.notice('success', t('coreAvailable')); if (props.refresh) props.refresh(); }
+                else if (props.notice) props.notice('error', t('coreUpdateFailed'));
+              });
+            }
+          }) }),
           createElement(Row, { key: 'devtools', settings: true, label: t('developerTools'), control: createElement(Button, { variant: 'ghost', label: t('open'), onClick: noop }) }),
           createElement(Row, { key: 'lite', settings: true, label: t('liteModeSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
           createElement(Row, { key: 'exit', settings: true, label: t('exit'), control: createElement(Button, { variant: 'ghost', label: t('exit'), onClick: noop }) }),

@@ -197,6 +197,7 @@ if (!bundle.includes('hideUnavailable')) failures.push('hide-unavailable toggle 
 if (!bundle.includes('copyEndpoint')) failures.push('endpoint copy actions missing');
 if (!bundle.includes('copyPath')) failures.push('directory copy actions missing');
 if (!bundle.includes('notSupportedHere')) failures.push('disabled-switch hints missing');
+if (!bundle.includes('coreBehind')) failures.push('core update check missing');
 if (!bundle.includes('data-clash-provider')) failures.push('rule providers card missing');
 if (!view.classes.has('clash-proxy-rail') || !view.classes.has('clash-proxy-main')) failures.push('shell layout classes missing');
 if (view.text.indexOf('Clash Verge') < 0) failures.push('brand text missing');

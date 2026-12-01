@@ -425,9 +425,31 @@ dirActions = dirActions.replace(
 );
 dirActions = dirActions.replace(
   "createElement(Row, { key: 'updates', settings: true, label: t('checkUpdates'), control: createElement(Button, { variant: 'ghost', label: t('check'), onClick: noop }) }),",
-  "createElement(Row, { key: 'updates', settings: true, label: t('checkUpdates'), control: createElement(Button, { variant: 'ghost', label: t('check'), onClick: function () { if (props.refresh) props.refresh(); if (props.notice) props.notice('info', t('check')); } }) }),",
+  `createElement(Row, { key: 'updates', settings: true, label: t('checkUpdates'), control: createElement(Button, {
+            variant: 'ghost',
+            label: coreBehind ? t('coreAvailable') : t('coreLatest'),
+            onClick: function () {
+              if (!coreBehind) { if (props.refresh) props.refresh(); if (props.notice) props.notice('info', t('coreLatest')); return; }
+              apiPost('/core/update', {}).then(function (result) {
+                if (result && result.ok) { if (props.notice) props.notice('success', t('coreAvailable')); if (props.refresh) props.refresh(); }
+                else if (props.notice) props.notice('error', t('coreUpdateFailed'));
+              });
+            }
+          }) }),`,
 );
 fs.writeFileSync(path.join(SRC, 'tabs/settings.js'), dirActions);
+
+let coreVersionRow = fs.readFileSync(path.join(SRC, 'tabs/settings.js'), 'utf8');
+coreVersionRow = coreVersionRow.replace(
+  "  var trafficResource = useResource(useCallback(function () {",
+  "  var coreBehind = Boolean(props.status && props.status.kernelVersion && resource.data && resource.data.binaryVersion && props.status.kernelVersion !== resource.data.binaryVersion);\n\n  var trafficResource = useResource(useCallback(function () {",
+);
+fs.writeFileSync(path.join(SRC, 'tabs/settings.js'), coreVersionRow);
+
+let coreMessages = fs.readFileSync(path.join(SRC, 'messages.js'), 'utf8');
+coreMessages = coreMessages.replace('    "checkUpdates": "检查更新",', '    "checkUpdates": "检查更新",\n    "coreLatest": "已是最新",\n    "coreAvailable": "有新版本可下载",\n    "coreUpdateFailed": "内核更新失败",');
+coreMessages = coreMessages.replace('    "checkUpdates": "Check for updates",', '    "checkUpdates": "Check for updates",\n    "coreLatest": "Up to date",\n    "coreAvailable": "Update available",\n    "coreUpdateFailed": "core update failed",');
+fs.writeFileSync(path.join(SRC, 'messages.js'), coreMessages);
 
 // Reads-only switches must say why they are disabled instead of looking broken.
 let disabledNotes = fs.readFileSync(path.join(SRC, 'tabs/settings.js'), 'utf8');
