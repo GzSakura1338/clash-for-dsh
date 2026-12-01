@@ -13,14 +13,16 @@
   },
   "files": [
     "index.js",
-    "lib",
-    "server",
+    "src",
     "client",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
     "README.md",
-    "docs/DETAIL.md"
+    "DESIGN.md",
+    "docs",
+    "tools",
+    "test/helpers.mjs"
   ],
   "dsh": {
     "bundle": {
@@ -35,5 +37,11 @@
         "@deepseek-ai/dsh-client-ui-sidebar"
       ]
     }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check:structure": "node tools/check-structure.mjs src --strict",
+    "check:codes": "node tools/xref-check.mjs",
+    "check": "pnpm run check:structure && pnpm run check:codes && pnpm run test"
   }
 }

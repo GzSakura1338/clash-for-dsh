@@ -1,0 +1,24 @@
+import { ClashProxyError } from '../infra/errors.js';
+
+export async function getConnections(client) {
+  const data = await client.get('/connections');
+  const raw = Array.isArray(data?.connections) ? data.connections : [];
+  const items = raw.map((entry) => ({
+    id: String(entry.id || ''),
+    host: String(entry.metadata?.host || entry.metadata?.destinationIP || ''),
+    rule: String(entry.rule || ''),
+    chains: Array.isArray(entry.chains) ? entry.chains.map(String) : [],
+    download: Number(entry.download || 0),
+    upload: Number(entry.upload || 0),
+    start: String(entry.start || ''),
+  }));
+  return { total: items.length, items };
+}
+
+export async function closeConnection(client, id) {
+  if (!id) throw new ClashProxyError('E_CONNECTION_NOT_FOUND', 'connection id is empty');
+  const { items } = await getConnections(client);
+  if (!items.some((entry) => entry.id === id)) throw new ClashProxyError('E_CONNECTION_NOT_FOUND', `connection not found: ${id}`);
+  await client.delete(`/connections/${encodeURIComponent(id)}`);
+  return { id };
+}

@@ -97,7 +97,7 @@
 
 ## 配置字段
 
-插件的行 config 可用 DSH 配置编辑器修改（`cordis.patch.yml` 行 config；字段默认值来自 `lib/config.js`）：
+插件的行 config 可用 DSH 配置编辑器修改（`cordis.patch.yml` 行 config；字段默认值来自 `src/infra/config.js`）：
 
 | 字段 | 类型 | 默认 | 说明 |
 | --- | --- | --- | --- |
@@ -123,7 +123,7 @@
 | --- | --- | --- |
 | `subscription` | GrantRecord，`payload = { type:'subscription-url', url, updatedAt }` | 含 token 的订阅 URL（下载用） |
 | `controller-secret` | GrantRecord，`payload = { type:'controller-secret', secret }`（随机生成） | 控制器 Bearer token，防止本机其他进程调用 mihomo 控制器 |
-| `external-proxy-auth` | 设计预留（可选）：`http://user:pass@host:port` 的认证部分 | `external` 模式；当前实现以 `lib/credentials.js` 为准 |
+| `external-proxy-auth` | 设计预留（可选）：`http://user:pass@host:port` 的认证部分 | `external` 模式；当前实现以 `src/infra/credentials.js` 为准 |
 
 面板与工具只展示「已设置 / 来源 / 是否可写」，不回显 secret 值；轮换后下一次请求自动生效。
 
@@ -135,7 +135,7 @@
 | `$DSH_HOME/data/clash-proxy/` | 运行时数据：订阅 YAML 缓存、生成的运行配置、`state.json`（当前端口/PID/版本）、`logs/`（环形日志） |
 | `$DSH_HOME/data/clash-proxy/geo/` | `Country.mmdb` / `GeoSite.dat` 等 Geo 数据（mihomo 可自动下载，失败则用缓存） |
 
-`DSH_HOME` 环境变量优先，缺省 `~/.dsh`。实际目录常量以 `lib/config.js` 的 `dataPaths()` 为准。内核二进制必须落在可执行挂载上；`/tmp` 是 `noexec`，直接执行会失败（126/EACCES）。
+`DSH_HOME` 环境变量优先，缺省 `~/.dsh`。实际目录常量以 `src/infra/paths.js` 的 `dataPaths()` 为准。内核二进制必须落在可执行挂载上；`/tmp` 是 `noexec`，直接执行会失败（126/EACCES）。
 
 ## 错误与状态
 
@@ -151,7 +151,7 @@
 | `error` | 一次操作失败（如订阅下载/启动失败），保留最近错误；可重试 |
 | `failed` | 连续失败（如崩溃重启超限），按 `failMode` 决定直连或阻断，需要人工处理 |
 
-错误码（工具/面板返回的 `error.code`，Host `ClashProxyError`；完整集合见 `lib/errors.js` 的 `ERROR_CODES`，控制器/监控模块另抛 `E_CONTROLLER_*` / `E_KERNEL_*`）：
+错误码（工具/面板返回的 `error.code`，Host `ClashProxyError`；完整集合见 `src/infra/errors.js` 的 `ERROR_CODES`，控制器/监控模块另抛 `E_CONTROLLER_*` / `E_KERNEL_*`）：
 
 | code | 含义 | 处理建议 |
 | --- | --- | --- |
@@ -215,4 +215,4 @@
 - **验证状态**：已在 `/data/dsh/profiles/web` 安装启用并端到端实测——mihomo v1.19.34 下载/sha256/启动/仅 loopback 监听/REST/退出、`@deepseek-ai/dsh-http-proxy` 进程内运行时安装与还原、同源路由与请求门、真实订阅 + 面板 8 页、隔离抽查（模型调用仍 DIRECT）全部通过。替换 `client/client.js` 后「停用→启用」插件即重新发布客户端模块（`rev` 变化），刷新页面即可生效，无需重启 DSH。
 - **未做**：`mode:"external"`（复用外部 Clash 端点）未实测；订阅卡的使用量/到期日不解析（订阅方私有响应头）；Merge/Script 扩展卡为置灰占位；TUN/系统代理明确不支持。
 
-设计与实测记录见仓库根目录 `DESIGN.md`（§6 配置、§8 生命周期、§9 代理策略、§10 代理边界、§11 隔离性、§13 面板、§19–§21 落地与 UI 记录、附录 C P0 冒烟记录）；实现契约见 `lib/INTERFACES.md`；界面截图见 `docs/preview/`。
+设计与实测记录见仓库根目录 `DESIGN.md`（§6 配置、§8 生命周期、§9 代理策略、§10 代理边界、§11 隔离性、§13 面板、§19–§21 落地与 UI 记录、附录 C P0 冒烟记录）；实现契约见 `docs/backend-refactor/05-contracts.md`；界面截图见 `docs/preview/`。

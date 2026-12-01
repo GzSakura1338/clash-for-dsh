@@ -1,0 +1,46 @@
+import { ClashProxyError } from '../../infra/errors.js';
+import { ENHANCE_STEPS } from '../../enhance/pipeline.js';
+import { getVersion } from '../../control/version.js';
+import { getDelay } from '../../control/proxies.js';
+
+export function logsOf(deps, { level = '', limit = 100 } = {}) {
+  const lines = deps.log.tail(limit);
+  const filtered = level ? lines.filter((line) => line.includes(` ${level.toUpperCase()} `)) : lines;
+  return { lines: filtered, total: lines.length };
+}
+
+export async function testProxy(deps, engine, { name, url, timeout = 5000 } = {}) {
+  if (!name) throw new ClashProxyError('E_PROXY_NODE', 'test needs a proxy name');
+  const started = Date.now();
+  const result = await getDelay(engine.client, { name, url: url || deps.settings.testUrl, timeout });
+  return { ...result, elapsedMs: Date.now() - started };
+}
+
+export async function diagnose(deps, engine) {
+  const state = deps.runtime.snapshot();
+  const checks = [];
+  const push = (id, ok, detail) => checks.push({ id, ok, detail: String(detail ?? '') });
+
+  push('binary', Boolean(state.kernel.version), state.kernel.version);
+  push('ports', state.ports.mixed > 0 && state.ports.controller > 0, `${state.ports.mixed}/${state.ports.controller}`);
+  push('secret', Boolean(deps.controllerSecret()), deps.controllerSecret() ? 'configured' : 'missing');
+  push('profiles', Boolean(deps.store.snapshot().current), deps.store.snapshot().current || 'none');
+
+  if (engine.client && state.health.kernel === 'running') {
+    try {
+      const version = await getVersion(engine.client);
+      push('controller', true, version.version);
+    } catch (err) {
+      push('controller', false, err.message);
+    }
+  } else {
+    push('controller', false, `kernel is ${state.health.kernel}`);
+  }
+
+  push('enhance', true, ENHANCE_STEPS.join(' > '));
+  return { checks, state, generatedAt: Date.now(), logPath: deps.paths.logPath };
+}
+
+export function enhanceSteps() {
+  return [...ENHANCE_STEPS];
+}

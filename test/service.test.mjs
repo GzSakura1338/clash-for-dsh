@@ -1,0 +1,250 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import http from 'node:http';
+import { normalizeConfig } from '../src/infra/normalize.js';
+import { assertHttpUrl } from '../src/infra/credentials.js';
+import { createContext } from '../src/app/context.js';
+import { readConfig, writeConfig, setSubscription, refreshSubscription, subscriptionSummary } from '../src/app/ops/config.js';
+import { createProfile, listProfiles } from '../src/app/ops/profile.js';
+import { selectProfile } from '../src/app/ops/profile-edit.js';
+import { statusOf } from '../src/app/ops/control.js';
+import { modeOf } from '../src/app/ops/control-write.js';
+import { diagnose, logsOf } from '../src/app/ops/diagnose.js';
+import { LockTable } from '../src/state/locks.js';
+import { ClashProxyService } from '../src/app/service.js';
+import { ClashProxyError } from '../src/infra/errors.js';
+import { tmpPaths, quietLog } from './helpers.mjs';
+
+function fakeCtx() {
+  const records = new Map();
+  const service = {
+    readRecord: async (key) => records.get(key),
+    modifyRecord: async (key, mutate) => {
+      const next = await mutate(records.get(key));
+      records.set(key, next);
+      return next;
+    },
+    deleteRecord: async (key) => records.delete(key),
+  };
+  return {
+    records,
+    get: (name) => (name === 'credentials' ? service : undefined),
+  };
+}
+
+async function buildDeps(overrides = {}) {
+  const paths = await tmpPaths();
+  const ctx = fakeCtx();
+  const settings = normalizeConfig({});
+  const deps = createContext({ ctx, settings, log: quietLog(), paths });
+  return Object.assign(deps, overrides);
+}
+
+function recordingEngine() {
+  const calls = [];
+  return {
+    calls,
+    client: undefined,
+    async restart() {
+      calls.push('restart');
+    },
+  };
+}
+
+const YAML = 'proxies:\n  - name: node-a\n    type: ss\n    server: 1.1.1.1\n    port: 8388\n    cipher: aes-128-gcm\n    password: pw\n';
+
+test('readConfig exposes editable fields and paths without secrets', async () => {
+  const deps = await buildDeps();
+  const config = await readConfig(deps);
+  assert.equal(config.editableFields.length, 14);
+  assert.ok(config.restartFields.includes('mixedPort'));
+  assert.equal(config.dataDir, deps.paths.dataDir);
+  assert.equal(config.runtimeConfigPath, deps.paths.runtimePath);
+  assert.equal(config.clashMode, 'rule');
+  assert.equal(config.subscription.configured, false);
+  assert.equal(config.subscription.host, '');
+  const text = JSON.stringify(config);
+  assert.equal(text.includes('secret'), false);
+});
+
+test('writeConfig validates patches and restarts only on restart fields', async () => {
+  const deps = await buildDeps();
+  const engine = recordingEngine();
+  deps.engine = engine;
+
+  const applied = await writeConfig(deps, { logLevel: 'debug', healthIntervalMs: 120000 });
+  assert.equal(applied.logLevel, 'debug');
+  assert.equal(deps.settings.logLevel, 'debug');
+  assert.deepEqual(engine.calls, []);
+
+  await writeConfig(deps, { mixedPort: 7890 });
+  assert.deepEqual(engine.calls, ['restart']);
+  assert.equal(deps.settings.mixedPort, 7890);
+
+  await assert.rejects(writeConfig(deps, { unknownField: 1 }), (err) => err.code === 'E_CONFIG_FIELD');
+  await assert.rejects(writeConfig(deps, { mixedPort: 70000 }), (err) => err.code === 'E_CONFIG_VALUE');
+  await assert.rejects(writeConfig(deps, { clashMode: 'sideways' }), (err) => err.code === 'E_CONFIG_VALUE');
+});
+
+test('subscription url is stored as a credential and never echoed back', async () => {
+  const deps = await buildDeps();
+  assert.throws(() => assertHttpUrl('ftp://example.com/sub'), (err) => err.code === 'E_SUBSCRIPTION_URL');
+  assert.throws(() => assertHttpUrl('https://user:pw@example.com/sub'), (err) => err.code === 'E_SUBSCRIPTION_URL');
+
+  const summary = await setSubscription(deps, 'https://sub.example.com/link?token=abc');
+  assert.equal(summary.configured, true);
+  assert.equal(summary.host, 'sub.example.com');
+  assert.equal(JSON.stringify(summary).includes('token=abc'), false);
+  assert.equal(deps.ctx.records.size, 1);
+
+  const cleared = await setSubscription(deps, '');
+  assert.equal(cleared.configured, false);
+});
+
+test('refreshSubscription rewrites the current profile and restarts the kernel', async () => {
+  const payload = YAML;
+  const server = http.createServer((request, response) => {
+    response.writeHead(200, { 'content-type': 'text/yaml' });
+    response.end(payload);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${server.address().port}/sub`;
+  try {
+    const deps = await buildDeps();
+    const engine = recordingEngine();
+    deps.engine = engine;
+    await deps.store.load();
+    const { item } = await createProfile(deps, { type: 'remote', name: 'demo', url: 'https://sub.example.com/x' });
+    await deps.store.setCurrent(item.uid);
+    await setSubscription(deps, url);
+
+    const result = await refreshSubscription(deps);
+    assert.equal(result.text, undefined);
+    assert.ok(result.bytes > 0);
+    assert.equal(await deps.store.readFile(item.uid), payload);
+    assert.deepEqual(engine.calls, ['restart']);
+    const meta = JSON.parse(await (await import('node:fs/promises')).readFile(deps.paths.subscriptionMetaPath, 'utf8'));
+    assert.equal(typeof meta.fetchTime, 'number');
+    assert.equal(JSON.stringify(meta).includes(url), false);
+    assert.equal(JSON.stringify(meta).includes('token'), false);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('subscription refresh without a url fails with E_SUBSCRIPTION_URL', async () => {
+  const deps = await buildDeps();
+  deps.engine = recordingEngine();
+  await deps.store.load();
+  await assert.rejects(refreshSubscription(deps), (err) => err.code === 'E_SUBSCRIPTION_URL');
+});
+
+test('profile selection updates the index and restarts once', async () => {
+  const deps = await buildDeps();
+  const engine = recordingEngine();
+  await deps.store.load();
+  const first = await createProfile(deps, { type: 'merge', name: 'merge me' });
+  const second = await createProfile(deps, { type: 'script', name: 'script me' });
+
+  const listed = listProfiles(deps);
+  const uids = listed.items.map((item) => item.uid);
+  assert.ok(uids.includes(first.item.uid) && uids.includes(second.item.uid), 'both created profiles are indexed');
+  assert.deepEqual(listed.types, ['remote', 'local', 'merge', 'script', 'rules', 'proxies', 'groups']);
+
+  const selected = await selectProfile({ ...deps, engine }, first.item.uid);
+  assert.equal(selected.current, first.item.uid);
+  assert.deepEqual(engine.calls, ['restart']);
+
+  await assert.rejects(selectProfile({ ...deps, engine }, second.item.uid.slice(0, 3)), (err) => err.code === 'E_PROFILE_UID');
+  await assert.rejects(selectProfile({ ...deps, engine }, 'rzzzzzzzz'), (err) => err.code === 'E_PROFILE_NOT_FOUND');
+});
+
+test('status merges runtime state with label fields', async () => {
+  const deps = await buildDeps();
+  deps.labels = { profile: 'demo' };
+  const engine = recordingEngine();
+  const status = await statusOf(deps, engine);
+  assert.equal(status.running, false);
+  assert.equal(status.labels.profile, 'demo');
+  assert.equal(status.mixedPort, 0);
+  assert.equal(status.health.controller, 'unknown');
+});
+
+test('control operations require a live controller client', async () => {
+  const engine = recordingEngine();
+  await assert.rejects(modeOf(engine, 'global'), (err) => err.code === 'E_CONTROLLER_UNREACHABLE' || err instanceof TypeError);
+});
+
+test('service facade refuses controller operations before start', async () => {
+  const deps = await buildDeps();
+  const service = new ClashProxyService(deps);
+  const status = await service.status();
+  assert.equal(status.running, false);
+  await assert.rejects(service.getProxies(), (err) => err.code === 'E_SERVICE_UNAVAILABLE');
+  await assert.rejects(service.setMode('global'), (err) => err.code === 'E_SERVICE_UNAVAILABLE');
+  const logs = service.getLogs({ limit: 5 });
+  assert.equal(Array.isArray(logs.lines), true);
+  await service.dispose();
+});
+
+test('diagnose reports every check id', async () => {
+  const deps = await buildDeps();
+  const engine = recordingEngine();
+  const report = await diagnose(deps, engine);
+  assert.deepEqual(report.checks.map((check) => check.id), ['binary', 'ports', 'secret', 'profiles', 'controller', 'enhance']);
+  assert.equal(report.logPath, deps.paths.logPath);
+  assert.equal(report.checks.find((check) => check.id === 'controller').ok, false);
+});
+
+test('logsOf filters by level suffix and caps the ring', async () => {
+  const deps = await buildDeps();
+  deps.log.setLevel('debug');
+  deps.log.info('svc', 'a info line');
+  deps.log.warn('svc', 'a warn line');
+  const all = logsOf(deps, { limit: 10 });
+  assert.equal(all.lines.length, 2);
+  const warns = logsOf(deps, { level: 'warn', limit: 10 });
+  assert.equal(warns.lines.length, 1);
+  assert.match(warns.lines[0], /WARN/);
+});
+
+test('lock table rejects inverted acquisitions and serialises work', async () => {
+  const locks = new LockTable({ log: quietLog() });
+  const order = [];
+  const outer = locks.run(['profile', 'config'], async () => {
+    order.push('outer-start');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    order.push('outer-end');
+  });
+  const inner = locks.run(['config'], () => {
+    order.push('inner');
+  });
+  await Promise.all([outer, inner]);
+  assert.deepEqual(order, ['outer-start', 'outer-end', 'inner']);
+  assert.equal(locks.busy.length, 0);
+
+  const blocked = locks.run(['config'], () => {}).then(() => 'done');
+  await blocked;
+  await assert.rejects(locks.run(['config', 'profile'], () => {}), (err) => err.code === 'E_PROFILE_LOCKED');
+  await assert.rejects(locks.run(['nope'], () => {}), (err) => err.code === 'E_STATE');
+
+  const serial = [];
+  await Promise.all([
+    locks.run(['profile'], async () => {
+      serial.push('a');
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }),
+    locks.run(['profile'], async () => {
+      serial.push('b');
+    }),
+  ]);
+  assert.deepEqual(serial, ['a', 'b']);
+  assert.equal(locks.busy.length, 0);
+  assert.ok(locks.stats().grants >= 4);
+});
+
+test('unknown service errors stay typed', async () => {
+  const err = new ClashProxyError('E_PROFILE_UID', 'bad uid');
+  assert.equal(err.code, 'E_PROFILE_UID');
+  assert.equal(String(err.message), 'bad uid');
+});

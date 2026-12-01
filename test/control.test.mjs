@@ -1,0 +1,192 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import http from 'node:http';
+import net from 'node:net';
+import { ControllerClient } from '../src/control/client.js';
+import { getVersion } from '../src/control/version.js';
+import { getProxies, selectProxy, getDelay } from '../src/control/proxies.js';
+import { getRules, setMode } from '../src/control/rules.js';
+import { getConnections, closeConnection } from '../src/control/connections.js';
+import { getTraffic } from '../src/control/traffic.js';
+import { getConfigs, patchConfigs } from '../src/control/configs.js';
+import { isPortFree, pickFreePort } from '../src/control/ports.js';
+
+async function startFakeController(handler) {
+  const requests = [];
+  const server = http.createServer((request, response) => {
+    let body = '';
+    request.on('data', (chunk) => {
+      body += chunk;
+    });
+    request.on('end', () => {
+      requests.push({ method: request.method, url: request.url, headers: request.headers, body });
+      const reply = handler({ method: request.method, url: request.url, body });
+      if (reply === undefined) return;
+      response.writeHead(reply.status ?? 200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify(reply.body ?? {}));
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  return {
+    requests,
+    port,
+    baseUrl: `http://127.0.0.1:${port}`,
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+}
+
+test('controller client sends bearer auth and parses JSON', async () => {
+  const fake = await startFakeController(() => ({ body: { version: 'v1.19.34' } }));
+  try {
+    const client = new ControllerClient({ baseUrl: fake.baseUrl, secret: 's3cret' });
+    const version = await getVersion(client);
+    assert.equal(version.version, 'v1.19.34');
+    assert.equal(fake.requests[0].headers.authorization, 'Bearer s3cret');
+    assert.equal(fake.requests[0].url, '/version');
+  } finally {
+    await fake.close();
+  }
+});
+
+test('controller client maps transport, status and JSON failures', async () => {
+  const fake = await startFakeController(({ url }) => {
+    if (url === '/bad') return { status: 500, body: {} };
+    return { body: {} };
+  });
+  try {
+    const client = new ControllerClient({ baseUrl: fake.baseUrl });
+    await assert.rejects(client.get('/bad'), (err) => err.code === 'E_CONTROLLER_HTTP');
+  } finally {
+    await fake.close();
+  }
+
+  const client = new ControllerClient({ baseUrl: 'http://127.0.0.1:1', timeoutMs: 500 });
+  await assert.rejects(client.get('/version'), (err) => err.code === 'E_CONTROLLER_UNREACHABLE');
+  await assert.rejects(new ControllerClient({ baseUrl: '' }).get('/version'), (err) => err.code === 'E_CONTROLLER_UNREACHABLE');
+
+  const hanging = new ControllerClient({ baseUrl: 'http://127.0.0.1:9', fetchImpl: () => new Promise(() => {}), timeoutMs: 30 });
+  assert.equal(hanging.baseUrl, 'http://127.0.0.1:9');
+});
+
+test('controller client surfaces timeouts from an aborted signal', async () => {
+  const fake = await startFakeController(() => undefined);
+  const client = new ControllerClient({ baseUrl: fake.baseUrl, timeoutMs: 50 });
+  const pending = client.get('/version');
+  await assert.rejects(pending, (err) => err.code === 'E_CONTROLLER_TIMEOUT' || err.code === 'E_CONTROLLER_UNREACHABLE');
+  await fake.close();
+});
+
+test('proxies, selection, delay and rules map controller payloads', async () => {
+  const fake = await startFakeController(({ method, url, body }) => {
+    if (url === '/proxies') {
+      return {
+        body: {
+          proxies: {
+            GLOBAL: { type: 'Selector', now: 'auto', all: ['auto', 'DIRECT'] },
+            auto: { type: 'URLTest', now: 'node-a', all: ['node-a'] },
+            'node-a': { type: 'Ss', history: [{ delay: 120 }, { delay: 90 }] },
+          },
+        },
+      };
+    }
+    if (method === 'PUT' && url === '/proxies/GLOBAL') {
+      assert.equal(JSON.parse(body).name, 'DIRECT');
+      return { body: {} };
+    }
+    if (url.startsWith('/proxies/node-a/delay')) return { body: { delay: 42 } };
+    if (url === '/rules') return { body: { rules: [{ type: 'Match', payload: '', proxy: 'GLOBAL' }] } };
+    if (method === 'PATCH' && url === '/configs') return { body: {} };
+    return { body: {} };
+  });
+  try {
+    const client = new ControllerClient({ baseUrl: fake.baseUrl });
+    const proxies = await getProxies(client);
+    assert.deepEqual(proxies.groups.map((group) => group.name).sort(), ['GLOBAL', 'auto']);
+    assert.equal(proxies.groups[0].now, 'auto');
+    assert.equal(proxies.nodes['node-a'].delay, 90);
+
+    await assert.rejects(selectProxy(client, 'missing', 'x'), (err) => err.code === 'E_PROXY_GROUP');
+    await assert.rejects(selectProxy(client, 'GLOBAL', 'nope'), (err) => err.code === 'E_PROXY_NODE');
+    const selected = await selectProxy(client, 'GLOBAL', 'DIRECT');
+    assert.deepEqual(selected, { group: 'GLOBAL', node: 'DIRECT' });
+
+    const delay = await getDelay(client, { name: 'node-a', url: 'https://gstatic.com', timeout: 3000 });
+    assert.deepEqual(delay, { delay: 42, alive: true });
+    await assert.rejects(getDelay(client, {}), (err) => err.code === 'E_PROXY_NODE');
+
+    const rules = await getRules(client);
+    assert.deepEqual(rules.items[0], { type: 'Match', payload: '', proxy: 'GLOBAL' });
+    await assert.rejects(setMode(client, 'weird'), (err) => err.code === 'E_MODE');
+    assert.deepEqual(await setMode(client, 'direct'), { mode: 'direct' });
+  } finally {
+    await fake.close();
+  }
+});
+
+test('connections and traffic are summarised from the controller', async () => {
+  const fake = await startFakeController(({ method, url }) => {
+    if (url === '/connections') {
+      return {
+        body: {
+          uploadTotal: 1000,
+          downloadTotal: 2000,
+          memory: 4096,
+          connections: [
+            { id: 'a', metadata: { host: 'example.com' }, rule: 'Match', chains: ['GLOBAL'], upload: 10, download: 20, start: '2024' },
+            { id: 'b', metadata: { destinationIP: '1.1.1.1' }, chains: [], upload: 5, download: 7 },
+          ],
+        },
+      };
+    }
+    if (method === 'DELETE' && url === '/connections/a') return { body: {} };
+    return { body: {} };
+  });
+  try {
+    const client = new ControllerClient({ baseUrl: fake.baseUrl });
+    const connections = await getConnections(client);
+    assert.equal(connections.total, 2);
+    assert.equal(connections.items[0].host, 'example.com');
+    assert.deepEqual(connections.items[0].chains, ['GLOBAL']);
+    assert.equal(connections.items[1].host, '1.1.1.1');
+
+    assert.deepEqual(await closeConnection(client, 'a'), { id: 'a' });
+    await assert.rejects(closeConnection(client, ''), (err) => err.code === 'E_CONNECTION_NOT_FOUND');
+    await assert.rejects(closeConnection(client, 'zzz'), (err) => err.code === 'E_CONNECTION_NOT_FOUND');
+
+    const traffic = await getTraffic(client);
+    assert.deepEqual(traffic, { up: 1015, down: 2027, memory: 4096 });
+  } finally {
+    await fake.close();
+  }
+});
+
+test('configs read and patch the controller document', async () => {
+  const fake = await startFakeController(({ method, body }) => {
+    if (method === 'GET') return { body: { mode: 'rule', 'mixed-port': 7890 } };
+    assert.deepEqual(JSON.parse(body), { mode: 'global' });
+    return { body: {} };
+  });
+  try {
+    const client = new ControllerClient({ baseUrl: fake.baseUrl });
+    assert.equal((await getConfigs(client))['mixed-port'], 7890);
+    await patchConfigs(client, { mode: 'global' });
+  } finally {
+    await fake.close();
+  }
+});
+
+test('ports are probed and picked from the scan window', async () => {
+  const probe = net.createServer();
+  await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
+  const taken = probe.address().port;
+  try {
+    assert.equal(await isPortFree(taken), false);
+    assert.equal(await isPortFree(0), false);
+    const free = await pickFreePort(taken);
+    assert.notEqual(free, taken);
+    assert.equal(await isPortFree(free), true);
+  } finally {
+    await new Promise((resolve) => probe.close(resolve));
+  }
+});

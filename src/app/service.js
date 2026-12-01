@@ -1,0 +1,166 @@
+import { ClashProxyError } from '../infra/errors.js';
+import { Engine } from './startup.js';
+import { readConfig, writeConfig, subscriptionSummary, setSubscription, refreshSubscription } from './ops/config.js';
+import * as profiles from './ops/profile.js';
+import * as profileEdit from './ops/profile-edit.js';
+import * as control from './ops/control.js';
+import * as controlWrite from './ops/control-write.js';
+import { logsOf, testProxy, diagnose } from './ops/diagnose.js';
+
+export class ClashProxyService {
+  #deps;
+  #engine;
+  #disposed = false;
+
+  constructor(deps) {
+    this.#deps = deps;
+    this.#engine = new Engine(deps);
+  }
+
+  get engine() {
+    return this.#engine;
+  }
+
+  get deps() {
+    return this.#deps;
+  }
+
+  async init() {
+    await this.#engine.init();
+    if (this.#deps.settings.autoStart) await this.#engine.start().catch(() => {});
+    return this.status();
+  }
+
+  async #ensureRunning() {
+    const state = this.#deps.runtime.snapshot();
+    if (!this.#engine.client) throw new ClashProxyError('E_SERVICE_UNAVAILABLE', 'controller is not initialized');
+    if (state.health.kernel !== 'running' && state.health.kernel !== 'external') {
+      throw new ClashProxyError('E_NOT_RUNNING', `kernel is ${state.health.kernel}`);
+    }
+    return this.#engine;
+  }
+
+  async status() {
+    return control.statusOf(this.#deps, this.#engine);
+  }
+
+  start() {
+    return this.#engine.start();
+  }
+
+  stop() {
+    return this.#engine.stop();
+  }
+
+  restart() {
+    return this.#engine.restart();
+  }
+
+  getConfig() {
+    return readConfig(this.#deps);
+  }
+
+  updateConfig(patch) {
+    return this.#deps.locks.run(['config'], () => writeConfig({ ...this.#deps, engine: this.#engine }, patch));
+  }
+
+  getSubscription() {
+    return subscriptionSummary(this.#deps);
+  }
+
+  setSubscription(url) {
+    return this.#deps.locks.run(['config'], () => setSubscription(this.#deps, url));
+  }
+
+  refreshSubscription() {
+    return this.#deps.locks.run(['profile', 'config'], () => refreshSubscription({ ...this.#deps, engine: this.#engine }));
+  }
+
+  listProfiles() {
+    return profiles.listProfiles(this.#deps);
+  }
+
+  createProfile(body) {
+    return this.#deps.locks.run(['profile'], () => profiles.createProfile(this.#deps, body));
+  }
+
+  patchProfile(uid, body) {
+    return this.#deps.locks.run(['profile'], () => profiles.patchProfile(this.#deps, uid, body));
+  }
+
+  deleteProfile(uid) {
+    return this.#deps.locks.run(['profile'], () => profiles.removeProfile(this.#deps, uid));
+  }
+
+  selectProfile(uid) {
+    return this.#deps.locks.run(['profile', 'kernel'], () => profileEdit.selectProfile({ ...this.#deps, engine: this.#engine }, uid));
+  }
+
+  readProfileFile(uid) {
+    return profileEdit.readProfileFile(this.#deps, uid);
+  }
+
+  writeProfileFile(uid, text) {
+    return this.#deps.locks.run(['profile'], () => profileEdit.writeProfileFile(this.#deps, uid, text));
+  }
+
+  reorderProfiles(uids) {
+    return this.#deps.locks.run(['profile'], () => profileEdit.reorderProfiles(this.#deps, uids));
+  }
+
+  refreshProfile(uid) {
+    return this.#deps.locks.run(['profile', 'kernel'], () => profileEdit.refreshProfile({ ...this.#deps, engine: this.#engine }, uid));
+  }
+
+  async getProxies() {
+    return control.proxiesOf(await this.#ensureRunning());
+  }
+
+  async selectProxy(group, node) {
+    return controlWrite.selectNode(await this.#ensureRunning(), group, node);
+  }
+
+  async delayNodes(body) {
+    return controlWrite.delayOf(await this.#ensureRunning(), body);
+  }
+
+  async getTraffic() {
+    return control.trafficOf(await this.#ensureRunning());
+  }
+
+  async getConnections() {
+    return control.connectionsOf(await this.#ensureRunning());
+  }
+
+  async closeConnections(id) {
+    return controlWrite.closeConnectionOf(await this.#ensureRunning(), id);
+  }
+
+  async getRules() {
+    return control.rulesOf(await this.#ensureRunning());
+  }
+
+  async setMode(mode) {
+    const result = await controlWrite.modeOf(await this.#ensureRunning(), mode);
+    this.#deps.settings.clashMode = mode;
+    return result;
+  }
+
+  getLogs(options) {
+    return logsOf(this.#deps, options);
+  }
+
+  async testProxy(body) {
+    return testProxy(this.#deps, await this.#ensureRunning(), body);
+  }
+
+  diagnose() {
+    return diagnose(this.#deps, this.#engine);
+  }
+
+  async dispose() {
+    if (this.#disposed) return;
+    this.#disposed = true;
+    await this.#engine.dispose();
+  }
+}

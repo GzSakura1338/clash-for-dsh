@@ -124,6 +124,8 @@
 | 组件 | 文件（规划） | 职责 |
 |---|---|---|
 | 插件入口 | `index.js` | `export function apply(ctx, config)`；`inject` 里声明 `subprocess`/`credentials`/`tools` 等；用 `ctx.effect` 持有所有资源 |
+> 后端模块已于重构后迁到 `src/`（`lib/` 与 `server/` 已删除）：下面的模块表是重构前的设计与决策记录，现行路径映射见 `docs/backend-refactor/04-target-architecture.md` 的「旧文件处置」。
+
 | 配置 schema | `lib/config.js` | `Config` schema + 默认值；配置经 DSH 配置校验 |
 | 凭据 | `lib/credentials.js` | 订阅 URL、mihomo 控制器 secret 等走 `ctx.credentials.modifyRecord()`（键按插件 scope 命名），不进 config |
 | 二进制管理 | `lib/binary.js` | 解析/下载 mihomo（arm64/x64），sha256 校验，缓存到 `$DSH_HOME/cache/…`，版本 pin |

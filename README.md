@@ -6,7 +6,9 @@
 - 显示元数据：`locale/{en,zh}.json`（`meta.detail` 指向 `docs/DETAIL.md`）；图标 `icon.svg`
 - 生命周期：`plugin_manager install_bundle` 安装并选择 bundle；停用/卸载时 disposer 卸载代理策略、终止 mihomo、移除工具与面板路由
 
-> 当前状态：已在 `/data/dsh/profiles/web` 安装启用并端到端实测（内核运行、DSH 自身与 bash 子进程经订阅节点出网、面板 8 页可用、模型调用仍走 DIRECT）。设计/落地证据见 `DESIGN.md` §19–§21，接口契约见 `lib/INTERFACES.md`。
+> 当前状态：已在 `/data/dsh/profiles/web` 安装启用并端到端实测（内核运行、DSH 自身与 bash 子进程经订阅节点出网、面板 8 页可用、模型调用仍走 DIRECT）。设计/落地证据见 `DESIGN.md` §19–§21。
+>
+> 后端已按 [`docs/backend-refactor/00-index.md`](docs/backend-refactor/00-index.md) 的四层结构重构完成：`src/{infra,profile,enhance,kernel,state,control,egress,app,host}`，旧的 `lib/`、`server/` 已删除。接口契约见 [`05-contracts.md`](docs/backend-refactor/05-contracts.md)。`pnpm test` 76 例、`node tools/check-structure.mjs src` 无违规（69 文件 3913 行、注释 0.1%、最大文件 222 行）、`node tools/xref-check.mjs` 58 码对齐。
 
 ## 目录结构
 
@@ -16,28 +18,30 @@
 Clash for dsh/
 ├── package.json          # @local/dsh-clash-proxy；dsh.bundle.patch + dsh.client(web)；exports/files
 ├── cordis.patch.yml      # 向 profile 插入行 id 为 dsh-clash-proxy 的 Host 行
-├── index.js              # Host 插件入口：apply(ctx, config)，注册 service/tool/routes
-├── lib/
-│   ├── config.js         # Config schema、默认值、dataPaths()
-│   ├── credentials.js    # 订阅 URL / 控制器 secret（不落 config）
-│   ├── binary.js         # mihomo 下载、sha256 校验、可执行探测、缓存
-│   ├── profile.js        # 订阅/本地 YAML → 运行期配置合成与写入
-│   ├── controller.js     # mihomo REST 客户端、端口选择、就绪轮询
-│   ├── supervisor.js     # mihomo 子进程生命周期、健康检查、退避重启、日志环形缓冲
-│   ├── proxy-policy.js   # 包装 @deepseek-ai/dsh-http-proxy 安装/还原代理策略
-│   ├── service.js        # Host service 方法（status/start/stop/...）
-│   ├── tool.js           # 注册 clash_proxy 工具
-│   ├── errors.js         # ClashProxyError 与错误码
-│   └── INTERFACES.md     # 模块接口契约（开发用）
-├── server/routes.js      # /dsh-clash-proxy/api/* 同源 HTTP 路由 + 请求门 + 脱敏
+├── index.js              # 唯一导出：src/host/plugin.js 的 name/inject/Config/apply
+├── src/
+│   ├── host/             # 边界层：plugin 组合根、clash_proxy 工具、/dsh-clash-proxy/api 路由
+│   │   ├── plugin.js     # apply：建上下文 → service → 工具 → 面板路由
+│   │   ├── tool.js       # 12 个 action 的 defineTool
+│   │   └── routes/       # register/table/handlers + 请求门(gate/admission) + http/body/codes
+│   ├── app/              # 应用层：service facade、Engine(启停编排)、ops(按域的单次操作)
+│   ├── profile/          # profile 库：索引、订阅抓取、本地文件、运行期合成、自动更新
+│   ├── enhance/          # 增强管线：seq/merge/script/builtin/dns/authoritative + pipeline
+│   ├── kernel/           # mihomo 子进程：args/supervisor/readiness/health/binary
+│   ├── control/          # mihomo REST：client/version/configs/proxies/rules/connections/traffic/ports
+│   ├── state/            # 运行时状态、state.json 持久化、锁表、定时器注册表
+│   ├── egress/           # 代理策略安装/还原、环境变量与 Dispatcher 快照
+│   └── infra/            # 基础设施：config/normalize/values、credentials、errors、paths、yaml、fs、log、ids
 ├── client/client.js      # 预构建浏览器模块：sidebar.panellist 入口 + main 八页 Verge 风格控制台
-├── locale/en.json        # 插件展示元数据（英文）
-├── locale/zh.json        # 插件展示元数据（中文）
+├── locale/{en,zh}.json   # 插件展示元数据（`meta.detail` 指向 docs/DETAIL.md）
 ├── docs/DETAIL.md        # 插件详情页文档（中文为主）
+├── docs/backend-refactor/ # 后端重构设计文档（00 索引 … 08 迁移批次）
+├── docs/preview/         # 浅色/深色两套面板截图
 ├── icon.svg              # 原创图标（36×36 viewBox，透明底）
 ├── README.md             # 本文件（用户向说明）
 ├── DESIGN.md             # 设计文档 + P0 冒烟测试记录（开发参考，不随 npm 打包）
-├── test/                 # node --test 单测（profile 库与增强管线）
+├── test/                 # node --test 单测（infra/profile/enhance/kernel/control/service/host/plugin）
+├── tools/                # check-structure.mjs（AC-101…115）、xref-check.mjs（错误码对齐）
 └── skid/                 # 参考实现：Clash Verge Rev 上游 checkout（含 .git），只读对照用
 ```
 
@@ -100,7 +104,7 @@ curl -s -H 'Host: 127.0.0.1:3080' \
 
 - `Host: 127.0.0.1:3080` 必须与 DSH Web 的访问权威（`dsh web` 启动时打印的网址 / 部署声明的 trusted host）一致；用反代或 LAN 名称访问时，换成该名称对应的权威，否则请求门会拒绝。
 - 统一响应形状：`{ "ok": true, "data": { ... } }` 或 `{ "ok": false, "error": { "code": "...", "message": "..." } }`。
-- 端点：`GET|POST status|start|stop|restart|config|subscription|subscription/refresh|proxies|proxies/select|proxies/delay|rules|rules/mode|logs|test|diagnose`，以及面板专用的 `GET traffic`（速率/累计/内存）、`GET connections`（实时连接表）、`POST connections/close`（`{id?}`，缺省清空）。
+- 端点：`GET|POST status|start|stop|restart|config|subscription|subscription/refresh|proxies|proxies/select|proxies/delay|rules|rules/mode|logs|test|diagnose`，面板专用的 `GET traffic`（速率/累计/内存）、`GET connections`（实时连接表）、`POST connections/close`（`{id?}`，缺省清空），以及 profile 库的 `GET|POST profiles`、`PATCH|DELETE profiles/:uid`、`POST profiles/:uid/select`、`GET|PUT profiles/:uid/file`、`POST profiles/reorder`、`POST profiles/:uid/refresh`。
 - 写接口（`write:true`）在带 `Origin` 头时必须与请求 Host 同源；curl 不带 `Origin` 按非浏览器客户端处理，但仍需先过请求门。
 - 写接口（如 `POST /dsh-clash-proxy/api/start`）在浏览器里由面板同源发起；用 curl 时不带 `Origin` 头，按设计按「非浏览器客户端」处理，但仍必须先过请求门。不要从第三方页面跨源调用（无 CORS，且写操作要求同源）。
 
@@ -135,13 +139,15 @@ wc -c docs/DETAIL.md icon.svg
 
 ## `clash_proxy` 工具用法
 
-工具名 `clash_proxy`，一个 `action` 参数加可选参数（按 `lib/INTERFACES.md` 的 Host 契约；最终以安装后的工具 schema 为准）：
+工具名 `clash_proxy`，一个 `action` 参数加可选参数（契约见 [`05-contracts.md`](docs/backend-refactor/05-contracts.md)；最终以安装后的工具 schema 为准）：
 
 | action | 作用 | 可选参数 |
 | --- | --- | --- |
 | `status` | 状态、端口、版本、订阅摘要、`policyInstalled`、最近错误、日志尾 | — |
 | `start` / `stop` / `restart` | 启停内核（stop 会先卸代理策略） | — |
-| `reload_profile` | 重新下载订阅/重载本地 profile | `force` |
+| `reload_profile` | 重跑增强管线并重启内核（应用当前 profile） | — |
+| `refresh_subscription` | 重新下载订阅并应用 | — |
+| `list_profiles` / `select_profile` | 列出 profile 库 / 切换当前 profile | `uid` |
 | `set_subscription` | 保存订阅 URL（写凭据，write-only，不回显） | `url` |
 | `set_profile` | 切到本地 Clash YAML | `path` |
 | `test` | 经代理访问 `testUrl` / 测节点延迟 | `group`、`node` |
@@ -151,9 +157,9 @@ wc -c docs/DETAIL.md icon.svg
 
 ## 开发与测试提示
 
-- 无构建步骤：`index.js`/`lib/`/`server/` 是 Node ESM 源码，`client/client.js` 是预构建的浏览器模块（`window.__ModuleLoader__.load({ id:'@local/dsh-clash-proxy', factory })` 形态，只需 `react`/`react-dom`/`react/jsx-runtime`）。
+- 无构建步骤：`index.js`/`src/` 是 Node ESM 源码，`client/client.js` 是预构建的浏览器模块（`window.__ModuleLoader__.load({ id:'@local/dsh-clash-proxy', factory })` 形态，只需 `react`/`react-dom`/`react/jsx-runtime`）。
 - 改 Host 代码后：重新安装/重启相关 bundle 以加载新模块（是否需要重启待验证）；改 `client/client.js` 后需要刷新页面（HMR 是否自动生效待验证）。
-- 语法检查：`node --check index.js lib/*.js server/*.js client/client.js`。
+- 语法检查：`node --check index.js src/**/*.js client/client.js`；测试 `pnpm test`（或 `node --test test/*.test.mjs`）；结构与错误码 `pnpm run check`。
 - 不安装插件也能做的离线测试放 `/tmp/clash-impl-test/<名字>/`：配置/凭据/二进制/代理策略的纯函数与 HTTP 桩测试；**不要**改 profile、不要重启 DSH、不要启动正式 mihomo 监听外网。
 - 与 mihomo/DSH 版本敏感的点：`@deepseek-ai/dsh-http-proxy` 是 ESM-only 的运行时安装 API；`@deepseek-ai/dsh-subprocess` 的 `spawn`/collect 选项；`ctx.webServer.register` 与 `connection.requestRejection`/`admit` 的请求门。升级 DSH 后先跑回归（见 `DESIGN.md` §16 测试计划）。
 - P0 冒烟测试记录（mihomo 运行时 9 组、DSH 代理库 8 组）在 `DESIGN.md` 附录 C；已知限制与风险见 `DESIGN.md` §10、§11、§17 及本仓库 `docs/DETAIL.md`。
@@ -169,7 +175,7 @@ docs/preview/dark-{home,proxies,subscription,connections,rules,logs,test,setting
 
 ## 与 `DESIGN.md` 的关系
 
-- `DESIGN.md` 是设计与决策来源（含 P0 冒烟测试记录与证据），`lib/INTERFACES.md` 是实现契约（模块导出与错误码），代码按这两份实现。
+- `DESIGN.md` 是设计与决策来源（含 P0 冒烟测试记录与证据），`docs/backend-refactor/05-contracts.md` 是实现契约（模块导出、路由与错误码），代码按这两份实现。
 - `README.md` 是本 bundle 的用户向说明；`docs/DETAIL.md` 是插件管理器的详情页文档（`locale/*.json` 的 `meta.detail` 指向它）。
 - 如果实现与设计/契约出现偏差，以实际实现和 `DESIGN.md` 的「风险与未决问题」为准，并应同步更新本 README 与 `docs/DETAIL.md`；不要把「设计如此」当成「已验证如此」。
 

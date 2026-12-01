@@ -1,0 +1,221 @@
+import fs from 'node:fs/promises';
+import { ClashProxyError } from '../infra/errors.js';
+import { stringifyYaml } from '../infra/yaml.js';
+import { writeAtomic } from '../infra/fs-atomic.js';
+import { buildArgs } from '../kernel/args.js';
+import { Supervisor } from '../kernel/supervisor.js';
+import { waitReady } from '../kernel/readiness.js';
+import { HealthMonitor } from '../kernel/health.js';
+import { resolveBinary } from '../kernel/binary/resolve.js';
+import { verifyBinary } from '../kernel/binary/verify.js';
+import { ControllerClient } from '../control/client.js';
+import { getVersion } from '../control/version.js';
+import { setMode } from '../control/rules.js';
+import { pickFreePort } from '../control/ports.js';
+import { installPolicy, restorePolicy } from '../egress/policy.js';
+import { expectation } from '../egress/expectation.js';
+import { composeBase } from '../profile/compose.js';
+import { enhance } from '../enhance/pipeline.js';
+import { capture } from '../enhance/authoritative.js';
+import { loadPersistedState, savePersistedState } from '../state/persist.js';
+
+const KERNEL_START_TIMEOUT_MS = 90000;
+
+export class Engine {
+  #deps;
+  #supervisor;
+  #client;
+  #policy;
+  #health;
+  #starting;
+
+  constructor(deps) {
+    this.#deps = deps;
+  }
+
+  get supervisor() {
+    return this.#supervisor;
+  }
+
+  get client() {
+    return this.#client;
+  }
+
+  get policyHandle() {
+    return this.#policy;
+  }
+
+  get expectation() {
+    const state = this.#deps.runtime.snapshot();
+    return expectation({ mode: state.mode, generation: state.generation, ports: state.ports });
+  }
+
+  async init() {
+    const { paths, runtime, store, settings, log } = this.#deps;
+    const persisted = await loadPersistedState(paths);
+    if (persisted) {
+      runtime.set({ mode: persisted.mode || settings.mode, ports: persisted.ports || { mixed: 0, controller: 0 } });
+      runtime.markKernel({ version: persisted.kernel?.version || settings.binaryVersion });
+    }
+    await store.load();
+    const mixed = Number(settings.mixedPort) > 0 ? settings.mixedPort : await pickFreePort(0);
+    const controller = runtime.snapshot().ports.controller || await pickFreePort(0);
+    runtime.setPorts({ mixed: Number(mixed), controller: Number(controller) });
+    this.#client = new ControllerClient({ baseUrl: `http://127.0.0.1:${controller}`, secret: this.#deps.controllerSecret() });
+    log.info('engine', `ports mixed=${mixed} controller=${controller}`);
+  }
+
+  async start() {
+    if (this.#starting) return this.#starting;
+    this.#starting = this.#startOnce().finally(() => {
+      this.#starting = undefined;
+    });
+    return this.#starting;
+  }
+
+  async #startOnce() {
+    const { runtime, settings } = this.#deps;
+    if (settings.mode === 'external') {
+      runtime.setHealth({ kernel: 'external' });
+      return { mode: 'external' };
+    }
+    if (this.#supervisor?.running) return { pid: this.#supervisor.pid };
+    runtime.setHealth({ kernel: 'starting' });
+
+    let policy;
+    try {
+      const config = await this.#buildRuntimeConfig();
+      const binary = await this.#resolveBinary();
+      const supervisor = new Supervisor({
+        binaryPath: binary,
+        args: buildArgs({
+          runtimePath: this.#deps.paths.runtimePath,
+          dataDir: this.#deps.paths.dataDir,
+          controllerPort: runtime.snapshot().ports.controller,
+          logLevel: settings.logLevel,
+        }),
+        runDir: this.#deps.paths.dataDir,
+        log: this.#deps.log,
+        onExit: (event) => this.#onKernelExit(event),
+      });
+      supervisor.spawn();
+      this.#supervisor = supervisor;
+      runtime.markKernel({ pid: supervisor.pid, startedAt: Date.now() });
+      await waitReady({
+        probe: () => getVersion(this.#client).then(() => true, () => false),
+        timeoutMs: KERNEL_START_TIMEOUT_MS,
+      });
+      policy = await this.#installEgress(config);
+      await setMode(this.#client, capture(settings, { ...runtime.snapshot().ports, controllerSecret: this.#deps.controllerSecret() }).mode);
+      this.#startMonitors();
+      await this.#persist();
+      runtime.setHealth({ kernel: 'running', controller: 'ready' });
+      return { pid: supervisor.pid };
+    } catch (err) {
+      await this.#rollback(policy, err);
+      this.#deps.runtime.setHealth({ kernel: 'failed', controller: 'down' });
+      throw err instanceof ClashProxyError ? err : new ClashProxyError('E_KERNEL_START', 'kernel start failed', err);
+    }
+  }
+
+  async #buildRuntimeConfig() {
+    const { settings, store, runtime, log } = this.#deps;
+    const resolved = await this.#deps.updater.resolveCurrent();
+    const base = composeBase({ settings, profileText: resolved.text });
+    const ports = { ...runtime.snapshot().ports, controllerSecret: this.#deps.controllerSecret() };
+    const result = await enhance({ base, settings, store, ports });
+    for (const error of result.errors) log.warn('enhance', `${error.step} ${error.uid || ''} ${error.message}`);
+    await writeAtomic(this.#deps.paths.runtimePath, stringifyYaml(result.config));
+    return result.config;
+  }
+
+  async #resolveBinary() {
+    const { paths, settings, log } = this.#deps;
+    const binary = resolveBinary({
+      version: settings.binaryVersion,
+      cacheDir: paths.cacheDir,
+      overridePath: undefined,
+    });
+    await verifyBinary(binary);
+    log.info('engine', `binary ${binary}`);
+    try {
+      await fs.access(paths.runtimePath);
+    } catch (err) {
+      throw new ClashProxyError('E_RUNTIME_WRITE', 'runtime config missing after enhance', err);
+    }
+    return binary;
+  }
+
+  async #installEgress(config) {
+    const { settings, runtime, log } = this.#deps;
+    const mixed = Number(config['mixed-port'] || runtime.snapshot().ports.mixed || 0);
+    if (mixed <= 0) return undefined;
+    const handle = await installPolicy({ proxyUrl: `http://127.0.0.1:${mixed}`, noProxyExtra: settings.noProxyExtra, log });
+    this.#policy = handle;
+    runtime.set({ controllerSecretPresent: Boolean(this.#deps.controllerSecret()) });
+    log.info('engine', `egress policy installed on mixed-port ${mixed}`);
+    return handle;
+  }
+
+  #startMonitors() {
+    const { settings, runtime, timers, log } = this.#deps;
+    this.#health?.stop();
+    this.#health = new HealthMonitor({
+      probe: () => getVersion(this.#client).then(() => true, () => false),
+      intervalMs: settings.healthIntervalMs,
+      onRestart: () => this.restart(),
+      onGiveUp: () => runtime.setHealth({ kernel: 'failed' }),
+      log,
+    });
+    this.#health.start();
+    timers.every(30 * 1000, () => this.#deps.updater.tickAutoUpdate().catch(() => {}), 'profile-auto-update');
+  }
+
+  #onKernelExit(event) {
+    this.#deps.log.warn('engine', `kernel exited code=${event.code} signal=${event.signal}`);
+    this.#deps.runtime.setHealth({ kernel: 'exited', controller: 'down' });
+  }
+
+  async #rollback(policy, err) {
+    await restorePolicy(policy ?? this.#policy).catch(() => {});
+    this.#policy = undefined;
+    await this.#supervisor?.stop().catch(() => {});
+    this.#supervisor = undefined;
+    this.#deps.runtime.setLastError(err);
+    this.#deps.runtime.markKernel({ pid: undefined });
+  }
+
+  async stop() {
+    const { timers, runtime } = this.#deps;
+    this.#starting = undefined;
+    this.#health?.stop();
+    timers.stopAll();
+    await restorePolicy(this.#policy).catch(() => {});
+    this.#policy = undefined;
+    if (this.#supervisor) {
+      runtime.setHealth({ kernel: 'stopping' });
+      await this.#supervisor.stop();
+      this.#supervisor = undefined;
+    }
+    runtime.setHealth({ kernel: 'stopped', controller: 'unknown' });
+    runtime.markKernel({ pid: undefined });
+    await this.#persist();
+    return { stopped: true };
+  }
+
+  async restart() {
+    await this.stop();
+    return this.start();
+  }
+
+  async #persist() {
+    const { paths, runtime } = this.#deps;
+    await savePersistedState(paths, { ...runtime.snapshot(), version: 2 });
+  }
+
+  async dispose() {
+    await this.stop().catch(() => {});
+    this.#deps.timers.stopAll();
+    await this.#deps.log.flush?.();
+  }
+}
