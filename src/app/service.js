@@ -14,7 +14,7 @@ export class ClashProxyService {
 
   constructor(deps) {
     this.#deps = deps;
-    this.#engine = new Engine(deps);
+    this.#engine = deps.engine ?? new Engine(deps);
   }
 
   get engine() {

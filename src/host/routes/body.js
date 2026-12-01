@@ -8,9 +8,9 @@ export function parseLines(url, fallback = 200) {
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : fallback;
 }
 
-export function requireString(value, field, code = 'E_CONFIG_VALUE') {
+export function requireString(value, field, code = 'E_CONFIG_VALUE', { trim = true } = {}) {
   if (typeof value !== 'string' || value.trim() === '') throw new ClashProxyError(code, `"${field}" is required`);
-  return value.trim();
+  return trim ? value.trim() : value;
 }
 
 export async function readRawBody(request, limit = MAX_BODY_BYTES) {

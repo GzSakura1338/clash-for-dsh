@@ -7,7 +7,8 @@ export async function selectProfile(deps, uid) {
 }
 
 export async function reorderProfiles(deps, uids) {
-  return deps.store.reorder(uids);
+  await deps.store.reorder(uids);
+  return deps.store.snapshot();
 }
 
 export async function readProfileFile(deps, uid) {

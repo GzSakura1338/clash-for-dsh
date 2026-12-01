@@ -127,6 +127,7 @@ export class ProfileStore {
     try {
       return await readText(this.resolveFile(uid));
     } catch (err) {
+      if (err instanceof ClashProxyError) throw err;
       if (err.code === 'ENOENT') throw new ClashProxyError('E_PROFILE_NOT_FOUND', `profile file missing: ${uid}`);
       throw new ClashProxyError('E_PROFILE_INDEX', `profile file unreadable: ${uid}`, err);
     }

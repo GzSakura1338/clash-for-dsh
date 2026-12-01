@@ -46,7 +46,7 @@ Clash for dsh/
 ├── icon.svg              # 原创图标（36×36 viewBox，透明底）
 ├── README.md             # 本文件（用户向说明）
 ├── DESIGN.md             # 设计文档 + P0 冒烟测试记录（开发参考，不随 npm 打包）
-├── test/                 # node --test 单测（infra/profile/enhance/kernel/control/service/host/plugin）
+├── test/                 # node --test 单测（infra/profile/enhance/kernel/control/service/host/plugin/profiles-api）
 ├── tools/                # check-structure.mjs（AC-101…115）、xref-check.mjs（错误码对齐）、
 │                         #   port-client.mjs（legacy → client/src）、assemble-client.mjs、smoke-client.mjs
 └── skid/                 # 参考实现：Clash Verge Rev 上游 checkout（含 .git），只读对照用

@@ -32,5 +32,9 @@ export function stubEngine() {
       calls.push('restart');
       return { pid: 2 };
     },
+    async dispose() {
+      calls.push('dispose');
+      return { disposed: true };
+    },
   };
 }

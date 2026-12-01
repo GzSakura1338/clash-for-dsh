@@ -44,7 +44,7 @@ export const profileRoutes = [
     path: 'profiles/:uid/file',
     write: true,
     timeoutMs: 30000,
-    handler: ({ service, params, body }) => service.writeProfileFile(uidOf(params), requireString(body.text, 'text', 'E_BAD_REQUEST')),
+    handler: ({ service, params, body }) => service.writeProfileFile(uidOf(params), requireString(body.text, 'text', 'E_BAD_REQUEST', { trim: false })),
   },
   {
     method: 'POST',
