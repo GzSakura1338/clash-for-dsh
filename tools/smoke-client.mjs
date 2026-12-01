@@ -184,6 +184,8 @@ const navItems = view.counts.get('clash-proxy-nav-item') || 0;
 if (navItems !== 9) failures.push(`expected 9 nav entries, got ${navItems}`);
 if ((view.counts.get('clash-proxy-card') || 0) < 8) failures.push('home cards missing');
 if (!bundle.includes('connOrderDownload')) failures.push('connections toolbar missing');
+if (!bundle.includes('connCloseSelected')) failures.push('connections multi-select missing');
+if (!bundle.includes('data-clash-check')) failures.push('connection checkboxes missing');
 if (!bundle.includes('clash-proxy-unlock-grid')) failures.push('unlock page missing');
 if (!bundle.includes('clash-proxy-lib-option')) failures.push('profile options missing');
 if (!bundle.includes('backup/restore')) failures.push('backup card missing');

@@ -275,6 +275,85 @@ proxiesHead = proxiesHead.replace(
 );
 fs.writeFileSync(proxiesHeadPath, proxiesHead);
 
+// Connections gain Verge's multi-select: a checkbox on every row, a select all
+// box in the header and a toolbar action that closes the checked entries.
+const connPath = path.join(SRC, 'tabs/connections.js');
+let conn = fs.readFileSync(connPath, 'utf8');
+conn = conn.replace(
+  "var [selectedId, setSelectedId] = useState(null);",
+  "var [selectedId, setSelectedId] = useState(null);\n  var [checked, setChecked] = useState({});\n  var [closingBatch, setClosingBatch] = useState(false);",
+);
+conn = conn.replace(
+  "  function closeOne(id, event) {",
+  `  var checkedIds = Object.keys(checked).filter(function (id) { return checked[id]; });
+  function toggleChecked(id, event) {
+    if (event && event.stopPropagation) event.stopPropagation();
+    if (!id) return;
+    setChecked(function (previous) {
+      var next = Object.assign({}, previous);
+      if (next[id]) delete next[id]; else next[id] = true;
+      return next;
+    });
+  }
+  function toggleAllChecked() {
+    if (checkedIds.length) { setChecked({}); return; }
+    var next = {};
+    visible.forEach(function (entry) { if (entry.id) next[entry.id] = true; });
+    setChecked(next);
+  }
+  function closeChecked() {
+    if (!checkedIds.length || closingBatch) return;
+    setClosingBatch(true);
+    setActionError(null);
+    apiPost('/connections/close', { ids: checkedIds }).then(function (result) {
+      setClosingBatch(false);
+      if (result && result.ok) {
+        setChecked({});
+        props.notice('success', t('connCloseDone'));
+        resource.reload();
+      } else {
+        setActionError(normalizeError(result && result.error));
+      }
+    });
+  }
+  function closeOne(id, event) {`,
+);
+conn = conn.replace(
+  "        createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })",
+  `        createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags }),
+        createElement(Button, {
+          small: true,
+          icon: 'close',
+          variant: checkedIds.length ? 'danger' : undefined,
+          disabled: !checkedIds.length,
+          busy: closingBatch,
+          label: t('connCloseSelected') + (checkedIds.length ? ' (' + checkedIds.length + ')' : ''),
+          onClick: closeChecked
+        })`,
+);
+conn = conn.replace(
+  "              createElement('th', null, t('connHost')),",
+  "              createElement('th', { className: 'clash-proxy-is-check' },\n                createElement('input', {\n                  type: 'checkbox',\n                  checked: checkedIds.length > 0,\n                  onChange: toggleAllChecked,\n                  ariaLabel: t('connSelectAll')\n                })\n              ),\n              createElement('th', null, t('connHost')),",
+);
+conn = conn.replace(
+  "                createElement('td', { className: 'clash-proxy-conn-host' },",
+  "                createElement('td', { className: 'clash-proxy-is-check' },\n                  createElement('input', {\n                    type: 'checkbox',\n                    checked: Boolean(checked[entry.id]),\n                    'data-clash-check': String(entry.id || ''),\n                    onClick: function (event) { toggleChecked(entry.id, event); },\n                    onChange: function () {}\n                  })\n                ),\n                createElement('td', { className: 'clash-proxy-conn-host' },",
+);
+fs.writeFileSync(connPath, conn);
+
+// Connection multi-select needs its own labels and a checkbox column width.
+let connMessages = fs.readFileSync(path.join(SRC, 'messages.js'), 'utf8');
+connMessages = connMessages.replace('    "connClose": "关闭",', '    "connClose": "关闭",\n    "connCloseSelected": "关闭选中",\n    "connSelectAll": "全选",');
+connMessages = connMessages.replace('    "connClose": "Close",', '    "connClose": "Close",\n    "connCloseSelected": "Close selected",\n    "connSelectAll": "Select all",');
+fs.writeFileSync(path.join(SRC, 'messages.js'), connMessages);
+
+let connCss = fs.readFileSync(path.join(SRC, 'css.js'), 'utf8');
+connCss = connCss.replace(
+  "  '.clash-proxy-conn-actions{display:flex;align-items:center;gap:6px;justify-content:flex-end;}',",
+  "  '.clash-proxy-conn-actions{display:flex;align-items:center;gap:6px;justify-content:flex-end;}',\n  '.clash-proxy-is-check{width:28px;text-align:center;}',\n  '.clash-proxy-is-check input{accent-color:var(--primary-main,#5b5c9d);cursor:pointer;}',",
+);
+fs.writeFileSync(path.join(SRC, 'css.js'), connCss);
+
 // Rules page: Clash Verge lists rule providers above the rule table so a stale
 // provider can be refreshed in place.
 const rulesPath = path.join(SRC, 'tabs/rules.js');

@@ -7,7 +7,7 @@ import { getVersion } from '../src/control/version.js';
 import { getProxies, selectProxy, getDelay } from '../src/control/proxies.js';
 import { getRules, setMode } from '../src/control/rules.js';
 import { getRuleProviders, updateRuleProvider } from '../src/control/providers.js';
-import { getConnections, closeConnection } from '../src/control/connections.js';
+import { getConnections, closeConnection, closeConnections } from '../src/control/connections.js';
 import { getTraffic } from '../src/control/traffic.js';
 import { getConfigs, patchConfigs } from '../src/control/configs.js';
 import { isPortFree, pickFreePort } from '../src/control/ports.js';
@@ -217,6 +217,31 @@ test('rule providers map the controller payload and update by name', async () =>
     const updated = await updateRuleProvider(client, 'geo-cn');
     assert.equal(updated.name, 'geo-cn');
     await assert.rejects(() => updateRuleProvider(client, ' '), (err) => err.code === 'E_CONFIG_VALUE');
+  } finally {
+    await fake.close();
+  }
+});
+
+test('closeConnections closes the matching ids only', async () => {
+  let open = ['a', 'b'];
+  const fake = await startFakeController(({ method, url }) => {
+    if (url === '/connections') {
+      return { body: { connections: open.map((id) => ({ id, metadata: { host: id } })) } };
+    }
+    const hit = (url || '').match(/^\/connections\/(\w+)$/);
+    if (method === 'DELETE' && hit) {
+      open = open.filter((id) => id !== hit[1]);
+      return { body: {} };
+    }
+    return { body: {} };
+  });
+  const client = new ControllerClient({ baseUrl: fake.baseUrl });
+  try {
+    const result = await closeConnections(client, ['a', 'nope']);
+    assert.equal(result.closed, 1);
+    assert.deepEqual(open, ['b']);
+    await assert.rejects(() => closeConnections(client, []), /no connection ids/);
+    await assert.rejects(() => closeConnections(client, ['ghost']), /no matching connections/);
   } finally {
     await fake.close();
   }

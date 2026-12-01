@@ -276,6 +276,8 @@ export let PANEL_CSS = [
   '.clash-proxy-conn-rule{max-width:190px;overflow:hidden;text-overflow:ellipsis;font-size:11px;}',
   '.clash-proxy-conn-chains{max-width:210px;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;color:var(--clash-text-3);}',
   '.clash-proxy-conn-actions{display:flex;align-items:center;gap:6px;justify-content:flex-end;}',
+  '.clash-proxy-is-check{width:28px;text-align:center;}',
+  '.clash-proxy-is-check input{accent-color:var(--primary-main,#5b5c9d);cursor:pointer;}',
   '.clash-proxy-table-empty{padding:26px 12px;text-align:center;font-size:12px;color:var(--clash-text-3);}',
 
   // rules -----------------------------------------------------------------

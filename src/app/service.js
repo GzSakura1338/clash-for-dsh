@@ -135,7 +135,10 @@ export class ClashProxyService {
     return control.connectionsOf(await this.#ensureRunning());
   }
 
-  async closeConnections(id) {
+  async closeConnections(id, ids) {
+    if (Array.isArray(ids) && ids.length) {
+      return controlWrite.closeSelectedOf(await this.#ensureRunning(), ids);
+    }
     return controlWrite.closeConnectionOf(await this.#ensureRunning(), id);
   }
 

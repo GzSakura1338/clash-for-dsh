@@ -38,7 +38,10 @@ export const proxyRoutes = [
       if (id !== undefined && id !== null && typeof id !== 'string') {
         throw new ClashProxyError('E_CONFIG_VALUE', '"id" must be a string when present');
       }
-      return service.closeConnections(typeof id === 'string' && id.trim() ? id.trim() : undefined);
+      return service.closeConnections(
+        typeof id === 'string' && id.trim() ? id.trim() : undefined,
+        Array.isArray(body.ids) ? body.ids : undefined,
+      );
     },
   },
 

@@ -15,6 +15,21 @@ export async function getConnections(client) {
   return { total: items.length, items };
 }
 
+export async function closeConnections(client, ids) {
+  const wanted = Array.isArray(ids) ? ids.filter(Boolean) : [];
+  if (!wanted.length) throw new ClashProxyError('E_BAD_REQUEST', 'no connection ids');
+  const { items } = await getConnections(client);
+  const known = new Set(items.map((entry) => entry.id));
+  let closed = 0;
+  for (const id of wanted) {
+    if (!known.has(id)) continue;
+    await client.delete(`/connections/${encodeURIComponent(id)}`);
+    closed += 1;
+  }
+  if (!closed) throw new ClashProxyError('E_CONNECTION_NOT_FOUND', 'no matching connections');
+  return { closed };
+}
+
 export async function closeConnection(client, id) {
   const { items } = await getConnections(client);
   if (!id) {

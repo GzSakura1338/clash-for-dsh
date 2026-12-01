@@ -25,6 +25,8 @@ export function ConnectionsPage(props) {
   var [netFilter, setNetFilter] = useState('all');
   var [orderKey, setOrderKey] = useState('default');
   var [selectedId, setSelectedId] = useState(null);
+  var [checked, setChecked] = useState({});
+  var [closingBatch, setClosingBatch] = useState(false);
   var [clearing, setClearing] = useState(false);
   var [closingId, setClosingId] = useState(null);
   var [actionError, setActionError] = useState(null);
@@ -70,6 +72,37 @@ export function ConnectionsPage(props) {
     });
   }
 
+  var checkedIds = Object.keys(checked).filter(function (id) { return checked[id]; });
+  function toggleChecked(id, event) {
+    if (event && event.stopPropagation) event.stopPropagation();
+    if (!id) return;
+    setChecked(function (previous) {
+      var next = Object.assign({}, previous);
+      if (next[id]) delete next[id]; else next[id] = true;
+      return next;
+    });
+  }
+  function toggleAllChecked() {
+    if (checkedIds.length) { setChecked({}); return; }
+    var next = {};
+    visible.forEach(function (entry) { if (entry.id) next[entry.id] = true; });
+    setChecked(next);
+  }
+  function closeChecked() {
+    if (!checkedIds.length || closingBatch) return;
+    setClosingBatch(true);
+    setActionError(null);
+    apiPost('/connections/close', { ids: checkedIds }).then(function (result) {
+      setClosingBatch(false);
+      if (result && result.ok) {
+        setChecked({});
+        props.notice('success', t('connCloseDone'));
+        resource.reload();
+      } else {
+        setActionError(normalizeError(result && result.error));
+      }
+    });
+  }
   function closeOne(id, event) {
     if (event && event.stopPropagation) event.stopPropagation();
     if (!id || closingId) return;
@@ -122,13 +155,30 @@ export function ConnectionsPage(props) {
           ],
           onChange: setOrderKey
         }),
-        createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })
+        createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags }),
+        createElement(Button, {
+          small: true,
+          icon: 'close',
+          variant: checkedIds.length ? 'danger' : undefined,
+          disabled: !checkedIds.length,
+          busy: closingBatch,
+          label: t('connCloseSelected') + (checkedIds.length ? ' (' + checkedIds.length + ')' : ''),
+          onClick: closeChecked
+        })
       ),
       !visible.length ? createElement(InboxState, { className: 'clash-proxy-inbox-centered', text: resource.loading ? t('loading') : t('emptyInbox') }) :
       createElement('div', { className: 'clash-proxy-table-wrap' },
         createElement('table', { className: 'clash-proxy-table' },
           createElement('thead', null,
             createElement('tr', null,
+              createElement('th', { className: 'clash-proxy-is-check' },
+                createElement('input', {
+                  type: 'checkbox',
+                  checked: checkedIds.length > 0,
+                  onChange: toggleAllChecked,
+                  ariaLabel: t('connSelectAll')
+                })
+              ),
               createElement('th', null, t('connHost')),
               createElement('th', null, t('connRule')),
               createElement('th', { className: 'clash-proxy-is-optional' }, t('connChains')),
@@ -147,6 +197,15 @@ export function ConnectionsPage(props) {
                 className: selected ? 'is-selected' : undefined,
                 onClick: function () { selectRow(entry.id); }
               },
+                createElement('td', { className: 'clash-proxy-is-check' },
+                  createElement('input', {
+                    type: 'checkbox',
+                    checked: Boolean(checked[entry.id]),
+                    'data-clash-check': String(entry.id || ''),
+                    onClick: function (event) { toggleChecked(entry.id, event); },
+                    onChange: function () {}
+                  })
+                ),
                 createElement('td', { className: 'clash-proxy-conn-host' },
                   createElement(LabelText, { value: destinationText(entry) || t('noneDash') })
                 ),
