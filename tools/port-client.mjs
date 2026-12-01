@@ -341,6 +341,83 @@ conn = conn.replace(
 );
 fs.writeFileSync(connPath, conn);
 
+// Verge lets the connection list render as a compact list instead of a table;
+// the layout choice lives next to the order selector.
+let connLayout = fs.readFileSync(path.join(SRC, 'tabs/connections.js'), 'utf8');
+connLayout = connLayout.replace(
+  "var [checked, setChecked] = useState({});",
+  "var [checked, setChecked] = useState({});\n  var [layout, setLayout] = useState('table');",
+);
+connLayout = connLayout.replace(
+  "        createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags }),",
+  `        createElement(Segmented, {
+          value: layout,
+          options: [
+            { value: 'table', label: t('connLayoutTable') },
+            { value: 'list', label: t('connLayoutList') }
+          ],
+          onChange: setLayout
+        }),
+        createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags }),`,
+);
+connLayout = connLayout.replace(
+  "      createElement('div', { className: 'clash-proxy-table-wrap' },",
+  `      layout === 'list' ? createElement('div', { className: 'clash-proxy-conn-list' },
+        visible.map(function (entry) {
+          return createElement('div', {
+            key: 'list-' + (entry.id || entry.host + ':' + entry.start),
+            className: 'clash-proxy-conn-row' + (checked[entry.id] ? ' is-checked' : ''),
+            'data-clash-conn': String(entry.id || ''),
+            onClick: function () { selectRow(entry.id); }
+          },
+            createElement('input', {
+              type: 'checkbox',
+              checked: Boolean(checked[entry.id]),
+              'data-clash-check': String(entry.id || ''),
+              onClick: function (event) { toggleChecked(entry.id, event); },
+              onChange: function () {}
+            }),
+            createElement('div', { className: 'clash-proxy-conn-main' },
+              createElement(LabelText, { value: destinationText(entry) || t('noneDash') }),
+              createElement('span', { className: 'clash-proxy-conn-rule' }, entry.rule ? plainLabel(entry.rule) : t('noneDash'))
+            ),
+            createElement('div', { className: 'clash-proxy-conn-speeds' },
+              createElement('span', null, formatBytes(entry.upload) || t('noneDash')),
+              createElement('span', null, formatBytes(entry.download) || t('noneDash'))
+            ),
+            createElement(Button, {
+              small: true,
+              variant: 'ghost',
+              icon: 'close',
+              busy: closingId === entry.id,
+              label: t('connClose'),
+              onClick: function (event) { closeOne(entry.id, event); }
+            })
+          );
+        })
+      ) :
+      createElement('div', { className: 'clash-proxy-table-wrap' },`,
+);
+fs.writeFileSync(path.join(SRC, 'tabs/connections.js'), connLayout);
+
+let layoutMessages = fs.readFileSync(path.join(SRC, 'messages.js'), 'utf8');
+layoutMessages = layoutMessages.replace(
+  '    "connSelectAll": "全选",',
+  '    "connSelectAll": "全选",\n    "connLayoutTable": "列表",\n    "connLayoutList": "卡片",',
+);
+layoutMessages = layoutMessages.replace(
+  '    "connSelectAll": "Select all",',
+  '    "connSelectAll": "Select all",\n    "connLayoutTable": "Table",\n    "connLayoutList": "List",',
+);
+fs.writeFileSync(path.join(SRC, 'messages.js'), layoutMessages);
+
+let layoutCss = fs.readFileSync(path.join(SRC, 'css.js'), 'utf8');
+layoutCss = layoutCss.replace(
+  "  '.clash-proxy-is-check input{accent-color:var(--primary-main,#5b5c9d);cursor:pointer;}',",
+  "  '.clash-proxy-is-check input{accent-color:var(--primary-main,#5b5c9d);cursor:pointer;}',\n  '.clash-proxy-conn-list{display:flex;flex-direction:column;gap:6px;padding:8px 0;}',\n  '.clash-proxy-conn-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--clash-border);border-radius:8px;background:var(--clash-surface-2);font-size:12px;}',\n  '.clash-proxy-conn-row.is-checked{border-color:var(--primary-main,#5b5c9d);}',\n  '.clash-proxy-conn-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;}',\n  '.clash-proxy-conn-speeds{display:flex;gap:10px;font-family:var(--clash-mono);font-size:11px;color:var(--clash-text-2);}',",
+);
+fs.writeFileSync(path.join(SRC, 'css.js'), layoutCss);
+
 // Connection multi-select needs its own labels and a checkbox column width.
 let connMessages = fs.readFileSync(path.join(SRC, 'messages.js'), 'utf8');
 connMessages = connMessages.replace('    "connClose": "关闭",', '    "connClose": "关闭",\n    "connCloseSelected": "关闭选中",\n    "connSelectAll": "全选",');

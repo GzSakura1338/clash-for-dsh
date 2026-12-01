@@ -186,6 +186,7 @@ if ((view.counts.get('clash-proxy-card') || 0) < 8) failures.push('home cards mi
 if (!bundle.includes('connOrderDownload')) failures.push('connections toolbar missing');
 if (!bundle.includes('connCloseSelected')) failures.push('connections multi-select missing');
 if (!bundle.includes('data-clash-check')) failures.push('connection checkboxes missing');
+if (!bundle.includes('clash-proxy-conn-list')) failures.push('connection list layout missing');
 if (!bundle.includes('clash-proxy-unlock-grid')) failures.push('unlock page missing');
 if (!bundle.includes('clash-proxy-lib-option')) failures.push('profile options missing');
 if (!bundle.includes('backup/restore')) failures.push('backup card missing');

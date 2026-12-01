@@ -26,6 +26,7 @@ export function ConnectionsPage(props) {
   var [orderKey, setOrderKey] = useState('default');
   var [selectedId, setSelectedId] = useState(null);
   var [checked, setChecked] = useState({});
+  var [layout, setLayout] = useState('table');
   var [closingBatch, setClosingBatch] = useState(false);
   var [clearing, setClearing] = useState(false);
   var [closingId, setClosingId] = useState(null);
@@ -136,6 +137,14 @@ export function ConnectionsPage(props) {
       createElement('div', { className: 'clash-proxy-list-filter' },
         createElement('span', { className: 'clash-proxy-connection-count' }, t('connTotals') + ' ' + connections.length),
         createElement(Segmented, {
+          value: layout,
+          options: [
+            { value: 'table', label: t('connLayoutTable') },
+            { value: 'list', label: t('connLayoutList') }
+          ],
+          onChange: setLayout
+        }),
+        createElement(Segmented, {
           small: true,
           value: netFilter,
           options: [
@@ -167,6 +176,40 @@ export function ConnectionsPage(props) {
         })
       ),
       !visible.length ? createElement(InboxState, { className: 'clash-proxy-inbox-centered', text: resource.loading ? t('loading') : t('emptyInbox') }) :
+      layout === 'list' ? createElement('div', { className: 'clash-proxy-conn-list' },
+        visible.map(function (entry) {
+          return createElement('div', {
+            key: 'list-' + (entry.id || entry.host + ':' + entry.start),
+            className: 'clash-proxy-conn-row' + (checked[entry.id] ? ' is-checked' : ''),
+            'data-clash-conn': String(entry.id || ''),
+            onClick: function () { selectRow(entry.id); }
+          },
+            createElement('input', {
+              type: 'checkbox',
+              checked: Boolean(checked[entry.id]),
+              'data-clash-check': String(entry.id || ''),
+              onClick: function (event) { toggleChecked(entry.id, event); },
+              onChange: function () {}
+            }),
+            createElement('div', { className: 'clash-proxy-conn-main' },
+              createElement(LabelText, { value: destinationText(entry) || t('noneDash') }),
+              createElement('span', { className: 'clash-proxy-conn-rule' }, entry.rule ? plainLabel(entry.rule) : t('noneDash'))
+            ),
+            createElement('div', { className: 'clash-proxy-conn-speeds' },
+              createElement('span', null, formatBytes(entry.upload) || t('noneDash')),
+              createElement('span', null, formatBytes(entry.download) || t('noneDash'))
+            ),
+            createElement(Button, {
+              small: true,
+              variant: 'ghost',
+              icon: 'close',
+              busy: closingId === entry.id,
+              label: t('connClose'),
+              onClick: function (event) { closeOne(entry.id, event); }
+            })
+          );
+        })
+      ) :
       createElement('div', { className: 'clash-proxy-table-wrap' },
         createElement('table', { className: 'clash-proxy-table' },
           createElement('thead', null,
