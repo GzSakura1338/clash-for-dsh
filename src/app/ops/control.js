@@ -39,6 +39,7 @@ export async function statusOf(deps, engine) {
     autoStart: deps.settings.autoStart,
     kernelVersion: binaryVersion,
     policyInstalled: Boolean(engine.policyHandle),
+    egressDrift: Boolean(engine.egressDrift),
     profile: current ? current.name : '',
     startedAt,
     uptimeMs: startedAt ? Math.max(0, Date.now() - startedAt) : 0,

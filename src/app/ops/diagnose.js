@@ -44,6 +44,7 @@ export async function diagnose(deps, engine, { limit = 100 } = {}) {
     push('controller', false, `kernel is ${state.health.kernel}`);
   }
 
+  push('egress', !engine.egressDrift, engine.egressDrift ? 'drifted' : 'aligned');
   push('enhance', true, ENHANCE_STEPS.join(' > '));
   const label = state.health.kernel === 'external' ? 'external' : state.health.kernel === 'running' ? 'running' : 'stopped';
   return {

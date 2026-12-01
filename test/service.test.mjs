@@ -192,7 +192,7 @@ test('diagnose reports every check id', async () => {
   const deps = await buildDeps();
   const engine = recordingEngine();
   const report = await diagnose(deps, engine);
-  assert.deepEqual(report.checks.map((check) => check.name), ['binary', 'ports', 'secret', 'profiles', 'controller', 'enhance']);
+  assert.deepEqual(report.checks.map((check) => check.name), ['binary', 'ports', 'secret', 'profiles', 'controller', 'egress', 'enhance']);
   assert.deepEqual(Object.keys(report).sort(), ['checks', 'generatedAt', 'lastError', 'logPath', 'logs', 'mode', 'state'].sort());
   assert.equal(report.logPath, deps.paths.logPath);
   assert.equal(report.checks.find((check) => check.name === 'controller').ok, false);
@@ -221,6 +221,7 @@ test('the engine reinstalls the egress policy when the runtime drifts', async ()
   assert.equal(deps.runtime.snapshot().ports.mixed, 7892, 'the drift check keeps the live ports');
   await engine.stop();
   assert.equal(await engine.verifyEgress(), true, 'a stop drops the baseline so the next start can adopt new ports');
+  assert.equal(engine.egressDrift, false, 'the drift flag resets with the baseline');
   deps.runtime.setPorts({ mixed: 7893, controller: 7891 });
   assert.equal(await engine.verifyEgress(), false, 'the rebuilt baseline still tracks later drift');
 });

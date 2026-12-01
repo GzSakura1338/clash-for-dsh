@@ -27,6 +27,7 @@ export class Engine {
   #client;
   #policy;
   #observed;
+  #drifted = false;
   #health;
   #starting;
 
@@ -46,6 +47,10 @@ export class Engine {
     return this.#policy;
   }
 
+  get egressDrift() {
+    return this.#drifted;
+  }
+
   get expectation() {
     const state = this.#deps.runtime.snapshot();
     return expectation({ mode: state.mode, generation: state.generation, ports: state.ports });
@@ -61,9 +66,11 @@ export class Engine {
     };
     if (!this.#observed) {
       this.#observed = current;
+      this.#drifted = false;
       return true;
     }
-    if (matches(current, this.#observed)) return true;
+    if (matches(current, this.#observed)) { this.#drifted = false; return true; }
+    this.#drifted = true;
     this.#deps.log.warn('egress', staleError(this.#observed, current).message);
     this.#observed = current;
     if (current.mixed > 0 && current.mode !== 'external') {
@@ -221,6 +228,7 @@ export class Engine {
     const { timers, runtime } = this.#deps;
     this.#starting = undefined;
     this.#observed = undefined;
+    this.#drifted = false;
     this.#health?.stop();
     timers.stopAll();
     await restorePolicy(this.#policy).catch(() => {});
