@@ -9,6 +9,7 @@ import { useInterval, useNowStamp, useResource } from '../hooks.js';
 import { normalizeConfig, normalizeConnections, normalizeDelays, normalizeError, normalizeProxies, normalizeRules, normalizeTestResult, normalizeTraffic, stateLabelKey, stateTone, statusIsOn } from '../normalize.js';
 import { Banner, Button, Card, CardError, Chip, DelayPill, KV, Segmented, Select, StatusDot, Switch } from '../primitives.js';
 import { Fragment, createElement, useCallback, useState } from '../react.js';
+import { IpCard } from './net-card.js';
 import { InboxState } from './connections.js';
 import { formatBytes, formatMemory, formatRate, formatTime, formatUptime, plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
@@ -364,9 +365,7 @@ export function HomePage(props) {
         testResult && testResult.url ? createElement('div', { className: 'clash-proxy-test-url' }, plainLabel(testResult.url)) : null,
         createElement(CardError, { t: t, error: testError, onDismiss: function () { setTestError(null); } })
       ),
-      createElement(Card, { title: t('ipInfo'), icon: 'pin' },
-        createElement(InboxState, { text: t('emptyInbox') })
-      ),
+      createElement(IpCard, { t: t, refreshToken: props.refreshToken }),
       createElement(Card, {
         className: 'clash-proxy-home-kernel',
         title: t('cardKernel'),

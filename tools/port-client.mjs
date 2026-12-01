@@ -302,6 +302,21 @@ home = home.replace("createElement('div', { className: 'clash-proxy-profile-prog
   "createElement('div', { className: 'clash-proxy-profile-progress', title: t('subUsageNote') }, createElement('div', { className: 'clash-proxy-profile-progress-fill', style: { width: String(subPercent) + '%' } }))");
 fs.writeFileSync(homePath, home);
 
+messages = fs.readFileSync(messagesPath, 'utf8');
+messages = messages.replace('"ipInfo": "IP 信息",',
+  '"ipInfo": "IP 信息",\n    "ipAddress": "出口 IP",\n    "ipCountry": "国家/地区",\n    "ipColo": "接入点",\n    "ipWarp": "WARP",\n    "disabled": "未启用",');
+messages = messages.replace('"ipInfo": "IP information",',
+  '"ipInfo": "IP information",\n    "ipAddress": "Exit IP",\n    "ipCountry": "Country",\n    "ipColo": "Colo",\n    "ipWarp": "WARP",\n    "disabled": "disabled",');
+fs.writeFileSync(messagesPath, messages);
+
+home = fs.readFileSync(homePath, 'utf8');
+home = home.replace("import { InboxState }", "import { IpCard } from './net-card.js';\nimport { InboxState }");
+home = home.replace(
+  "createElement(Card, { title: t('ipInfo'), icon: 'pin' },\n        createElement(InboxState, { text: t('emptyInbox') })\n      ),",
+  "createElement(IpCard, { t: t, refreshToken: props.refreshToken }),",
+);
+fs.writeFileSync(homePath, home);
+
 const cssPath = path.join(SRC, 'css.js');
 let css = fs.readFileSync(cssPath, 'utf8');
 const fill = "  .clash-proxy-profile-progress-fill { height: 100%; border-radius: inherit; background: var(--clash-primary); }";

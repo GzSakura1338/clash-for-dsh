@@ -2005,6 +2005,11 @@ let MESSAGES = {
     "trafficStats": "流量统计",
     "websiteTests": "网站测试",
     "ipInfo": "IP 信息",
+    "ipAddress": "出口 IP",
+    "ipCountry": "国家/地区",
+    "ipColo": "接入点",
+    "ipWarp": "WARP",
+    "disabled": "未启用",
     "modeRuleNote": "基于预设规则智能判断流量走向，提供灵活的代理策略",
     "modeGlobalNote": "通过当前代理发送所有流量",
     "modeDirectNote": "所有流量直接连接",
@@ -2383,6 +2388,11 @@ let MESSAGES = {
     "trafficStats": "Traffic statistics",
     "websiteTests": "Website tests",
     "ipInfo": "IP information",
+    "ipAddress": "Exit IP",
+    "ipCountry": "Country",
+    "ipColo": "Colo",
+    "ipWarp": "WARP",
+    "disabled": "disabled",
     "modeRuleNote": "Routes traffic according to the configured rules",
     "modeGlobalNote": "Routes all traffic through the chosen proxy",
     "modeDirectNote": "Connects directly for all traffic",
@@ -3675,6 +3685,7 @@ var { useInterval, useNowStamp, useResource } = __req("hooks.js");
 var { normalizeConfig, normalizeConnections, normalizeDelays, normalizeError, normalizeProxies, normalizeRules, normalizeTestResult, normalizeTraffic, stateLabelKey, stateTone, statusIsOn } = __req("normalize.js");
 var { Banner, Button, Card, CardError, Chip, DelayPill, KV, Segmented, Select, StatusDot, Switch } = __req("primitives.js");
 var { Fragment, createElement, useCallback, useState } = __req("react.js");
+var { IpCard } = __req("tabs/net-card.js");
 var { InboxState } = __req("tabs/connections.js");
 var { formatBytes, formatMemory, formatRate, formatTime, formatUptime, plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
@@ -4030,9 +4041,7 @@ function HomePage(props) {
         testResult && testResult.url ? createElement('div', { className: 'clash-proxy-test-url' }, plainLabel(testResult.url)) : null,
         createElement(CardError, { t: t, error: testError, onDismiss: function () { setTestError(null); } })
       ),
-      createElement(Card, { title: t('ipInfo'), icon: 'pin' },
-        createElement(InboxState, { text: t('emptyInbox') })
-      ),
+      createElement(IpCard, { t: t, refreshToken: props.refreshToken }),
       createElement(Card, {
         className: 'clash-proxy-home-kernel',
         title: t('cardKernel'),
@@ -4189,6 +4198,53 @@ function LogsPage(props) {
 // ------------------------------------------------------------- test page
 
 return __exports(["LogsPage"]);
+  };
+  __defs["tabs/net-card.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+// Exit IP card for the home page: the country and colo the active egress
+// answers from, read through the cloudflare trace endpoint.
+
+var { createElement, useEffect, useState } = __req("react.js");
+var { apiGet } = __req("transport.js");
+var { Card, Button, InboxState, KV, Loading } = __req("primitives.js");
+var { normalizeError } = __req("normalize.js");
+
+function IpCard(props) {
+  const t = props.t;
+  const [state, setState] = useState({ data: null, error: null, busy: true });
+
+  async function load() {
+    setState({ data: null, error: null, busy: true });
+    try {
+      const data = await apiGet('/network/ip');
+      setState({ data, error: null, busy: false });
+    } catch (err) {
+      setState({ data: null, error: normalizeError(err), busy: false });
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, [props.refreshToken]);
+
+  const data = state.data;
+  return createElement(Card, {
+    title: t('ipInfo'),
+    icon: 'pin',
+    actions: createElement(Button, { small: true, iconOnly: true, icon: 'refresh', ariaLabel: t('refresh'), busy: state.busy, onClick: load }),
+  },
+    state.busy && !data ? createElement(Loading, { label: t('loading') }) : null,
+    state.error ? createElement(InboxState, { text: state.error }) : null,
+    data ? createElement('div', null,
+      createElement(KV, { k: t('ipAddress'), v: data.ip || t('noneDash'), mono: true }),
+      createElement(KV, { k: t('ipCountry'), v: data.country || t('noneDash') }),
+      createElement(KV, { k: t('ipColo'), v: data.colo || t('noneDash'), mono: true }),
+      createElement(KV, { k: t('ipWarp'), v: data.warp === 'off' ? t('disabled') : (data.warp || t('noneDash')) })
+    ) : null
+  );
+}
+
+return __exports(["IpCard"]);
   };
   __defs["tabs/profile-library.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };

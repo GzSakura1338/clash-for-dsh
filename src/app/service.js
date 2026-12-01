@@ -6,7 +6,7 @@ import * as profileEdit from './ops/profile-edit.js';
 import * as control from './ops/control.js';
 import * as controlWrite from './ops/control-write.js';
 import { logsOf, testProxy, diagnose } from './ops/diagnose.js';
-import { unlockOf } from './ops/media.js';
+import { unlockOf, networkOf } from './ops/media.js';
 
 export class ClashProxyService {
   #deps;
@@ -153,6 +153,10 @@ export class ClashProxyService {
 
   mediaUnlock(body = {}) {
     return unlockOf(this.#deps, body);
+  }
+
+  networkIp() {
+    return networkOf(this.#deps);
   }
 
   async testProxy(body) {

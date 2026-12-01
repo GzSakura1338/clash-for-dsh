@@ -73,6 +73,23 @@ async function trace(options) {
   }
 }
 
+export async function probeNetwork({ fetchImpl = fetch, timeoutMs = TIMEOUT_MS } = {}) {
+  const response = await textOf(TRACE_URL, { fetchImpl, timeoutMs });
+  const fields = {};
+  for (const line of String(response.body || '').split('\n')) {
+    const at = line.indexOf('=');
+    if (at > 0) fields[line.slice(0, at)] = line.slice(at + 1).trim();
+  }
+  if (!fields.ip) throw new Error('trace response has no ip');
+  return {
+    ip: fields.ip,
+    country: fields.loc || '',
+    colo: fields.colo || '',
+    warp: fields.warp || '',
+    tls: fields.tls || '',
+  };
+}
+
 async function textOf(url, { fetchImpl, timeoutMs }) {
   const response = await fetchImpl(url, {
     headers: { 'user-agent': 'Mozilla/5.0 (compatible; clash-for-dsh/1.0)', 'accept-language': 'en-US,en;q=0.9' },

@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkMediaUnlock, SITE_NAMES } from '../src/media/unlock.js';
+import { checkMediaUnlock, probeNetwork, SITE_NAMES } from '../src/media/unlock.js';
 
 const TRACE = 'https://www.cloudflare.com/cdn-cgi/trace';
 
@@ -89,4 +89,13 @@ test('unlock keeps the fan-out bounded', async () => {
   const { impl, seen } = makeFetch({ [TRACE]: { body: 'loc=JP\n' } });
   await checkMediaUnlock({ fetchImpl: impl, concurrency: 3 });
   assert.ok(seen.max <= 3, `max inflight was ${seen.max}`);
+});
+
+test('network probe reads the exit address from the trace', async () => {
+  const { impl } = makeFetch({ [TRACE]: { body: 'ip=203.0.113.9\nloc=HK\ncolo=HKG\nwarp=off\ntls=TLSv1.3\n' } });
+  const info = await probeNetwork({ fetchImpl: impl });
+  assert.equal(info.ip, '203.0.113.9');
+  assert.equal(info.country, 'HK');
+  assert.equal(info.colo, 'HKG');
+  assert.equal(info.warp, 'off');
 });

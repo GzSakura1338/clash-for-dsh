@@ -1,5 +1,11 @@
 export const mediaRoutes = [
   {
+    method: 'GET',
+    path: 'network/ip',
+    timeoutMs: 20000,
+    handler: ({ service }) => service.networkIp(),
+  },
+  {
     method: 'POST',
     path: 'media/unlock',
     timeoutMs: 60000,
