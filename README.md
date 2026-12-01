@@ -8,7 +8,7 @@
 
 > 当前状态：已在 `/data/dsh/profiles/web` 安装启用并端到端实测（内核运行、DSH 自身与 bash 子进程经订阅节点出网、面板 8 页可用、模型调用仍走 DIRECT）。设计/落地证据见 `DESIGN.md` §19–§21。
 >
-> 后端已按 [`docs/backend-refactor/00-index.md`](docs/backend-refactor/00-index.md) 的四层结构重构完成：`src/{infra,profile,enhance,kernel,state,control,egress,app,host}`，旧的 `lib/`、`server/` 已删除。接口契约见 [`05-contracts.md`](docs/backend-refactor/05-contracts.md)。`pnpm test` 76 例、`node tools/check-structure.mjs src` 无违规（69 文件 3944 行、注释 0.1%、最大文件 222 行）、`node tools/xref-check.mjs` 58 码对齐。
+> 后端已按 [`docs/backend-refactor/00-index.md`](docs/backend-refactor/00-index.md) 的四层结构重构完成：`src/{infra,profile,enhance,kernel,state,control,egress,app,host}`，旧的 `lib/`、`server/` 已删除。接口契约见 [`05-contracts.md`](docs/backend-refactor/05-contracts.md)。`pnpm test` 112 例、`node tools/check-structure.mjs src` 无违规（69 文件 3944 行、注释 0.1%、最大文件 222 行）、`node tools/xref-check.mjs` 58 码对齐。
 
 ## 目录结构
 
@@ -31,7 +31,7 @@ Clash for dsh/
 │   ├── control/          # mihomo REST：client/version/configs/proxies/rules/connections/traffic/ports
 │   ├── media/            # 媒体解锁探测（13 个站点，并发 4、单站 15 s）
 │   ├── state/            # 运行时状态、state.json 持久化、锁表、定时器注册表
-│   ├── egress/           # 代理策略安装/还原、环境变量与 Dispatcher 快照
+│   ├── egress/           # 代理策略安装/还原、环境变量与 Dispatcher 快照、期望值比对（漂移即 E_EGRESS_EXPECTATION）
 │   └── infra/            # 基础设施：config/normalize/values、credentials、errors、paths、yaml、fs、log、ids
 ├── client/
 │   ├── src/              # 浏览器源码（ESM + React.createElement，无 JSX）：core/react/messages/glyphs/
@@ -83,6 +83,7 @@ Clash for dsh/
 - **位置**：左侧主导航，与「插件」「插件市场」「自动化」同级的一级入口，标签为「Clash」（order 10）。
 - **外观**：按 Clash Verge Rev 桌面端重做的控制台——左侧 168 px 竖栏（品牌「Clash Verge」、8 个导航项、底部流量悬浮条），右侧卡片式内容区，右上角固定「中 / EN」与「刷新」。窄屏（<720 px）收为 48 px 图标栏。
 - **九个页面**：
+  - **出口策略自检**：健康探活成功后比对运行时模式/代际/端口与安装时的基线，漂移就重装策略并记一条 `egress` 告警；停内核会丢弃基线，重启后重新采基线；
   - **首页**：内核状态（state/运行时长/端口/版本/故障模式/停止/重启）、代理模式切换、出口测试、当前节点（按分组）、系统信息；
   - **代理组**：顶部模式分段（规则/全局/直连），按分组展示节点瓦片（国家 chip + 名称 + 延迟色 + 协议 chip），可切换节点、单组测延迟、折叠、聚焦子分组；
   - **代理**：顶部「当前代理」头卡（选择器/自动/全部分组筛选，展示各组当前节点与延迟），节点网格按延迟/名称循环排序、分组级延迟测试、每个分组「隐藏不可用节点」与 `N / M` 计数；
