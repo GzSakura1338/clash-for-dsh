@@ -833,7 +833,7 @@ P3：多订阅管理（多 profile 并存）、`mode:"external"` 实测与文档
 ### 20.3 验收证据（2026-11-26，真实 DSH web + 无头 Chromium 141）
 
 - bundle 重新发布：`client/client.js` 151,709 B / 3324 行，manifest `rev=9df60fc31359`，服务端 151,788 B（含 sourcemap 尾注），`node --check` 通过；面板在浏览器内为唯一 `style[data-clash-proxy]`、无 iframe。
-- 六页截图存于 `docs/preview/`：`home.png`、`proxies.png`、`subscription.png`、`rules.png`、`logs.png`、`settings.png`。
+- 重构前的六页截图存于 `docs/preview/legacy/`：`home.png`、`proxies.png`、`subscription.png`、`rules.png`、`logs.png`、`settings.png`（历史记录，不代表当前界面）。
 - 设置页字段实测值：`mihomo`、`/data/dsh/data/clash-proxy/profile.yaml`、`0`、`v1.19.34`、`info`、`60000`、`12`、`https://www.gstatic.com/generate_204`，故障模式 `open（放行直连）` —— 全部非空且与 `/config` 返回值一致。
 - 交互实测（无 pageerror、无插件相关 4xx）：出口测试返回结果、代理页切换节点后「当前」随之更新（自动选择 → 香港01 336 ms）、规则页切全局→切回规则有成功提示、订阅「立即更新」返回 `订阅已更新 / controller`、诊断「运行诊断」6 项全部 ✓。
 - 控制台唯一 404 来自 `experimental-inspector` 的 `/api/experimental-inspector/bootstrap`（DSH 自带插件，与本插件无关）。
@@ -895,7 +895,7 @@ P3：多订阅管理（多 profile 并存）、`mode:"external"` 实测与文档
 - bundle：`client/client.js` 215,048 B / 4573 行，`node --check` 通过；manifest `rev=3b91316e8950`，服务端下发 215,127 B（含 sourcemap 尾注），sha256 前缀 `a3f5842eaf`。
 - 页面断言（`v2.mjs`）：左栏 8 项按序返回；代理页 4 分组 / 286 节点；规则页首屏 80 行（共 516）；日志页 30+ 行；测试页 73 节点；连接页 4 条实时连接；流量悬浮条速率随传输变化（如 `2.3 KB/s` / `6.0 KB/s`、`104 B/s` / `275 B/s`）；设置页 6 个文本输入均有值、诊断 6 项全 ✓。控制台 0 pageerror、0 插件相关 4xx（唯一 404 是 DSH 自带 `experimental-inspector` 的 bootstrap）。
 - 交互：代理组页 `规则→全局→规则` 切换成功且有提示；节点切换后「当前」变为 `香港02`；连接页行可选中且有「关闭」入口；测试页可启动/停止（`已测 N / 73`）。
-- 主题：深色/浅色两套截图均正常（`docs/preview/{page}.png` 与 `dark-{page}.png`，共 16 张）；深色下文字 `rgb(253,253,253)`、卡片底 `rgb(33,33,33)`，蓝色主色不随皮肤变化。
+- 主题：重构前深色/浅色两套截图存于 `docs/preview/legacy/`（`{page}.png` 与 `dark-{page}.png`，共 16 张）；当前实现按 `#007AFF`/`#F5F5F5`（浅）与 `#0A84FF`/`#2E303D`（深）取值，尚无实拍图。
 - 窄屏 760 px：DSH 侧栏收起、面板栏保留、节点网格降为 2 列，无横向滚动。
 
 ### 21.6 仍未做

@@ -206,4 +206,4 @@
 - **验证状态**：已在 `/data/dsh/profiles/web` 安装启用并端到端实测——mihomo v1.19.34 下载/sha256/启动/仅 loopback 监听/REST/退出、`@deepseek-ai/dsh-http-proxy` 进程内运行时安装与还原、同源路由与请求门、真实订阅 + 面板 8 页、隔离抽查（模型调用仍 DIRECT）全部通过。替换 `client/client.js` 后「停用→启用」插件即重新发布客户端模块（`rev` 变化），刷新页面即可生效，无需重启 DSH。
 - **未做**：`mode:"external"`（复用外部 Clash 端点）未实测；订阅卡的使用量/到期日不解析（订阅方私有响应头）；Merge/Script 扩展卡为置灰占位；TUN/系统代理明确不支持。
 
-设计与实测记录见仓库根目录 `DESIGN.md`（§6 配置、§8 生命周期、§9 代理策略、§10 代理边界、§11 隔离性、§13 面板、§19–§21 落地与 UI 记录、附录 C P0 冒烟记录）；实现契约见 `docs/backend-refactor/05-contracts.md`；界面截图见 `docs/preview/`。
+设计与实测记录见仓库根目录 `DESIGN.md`（§6 配置、§8 生命周期、§9 代理策略、§10 代理边界、§11 隔离性、§13 面板、§19–§21 落地与 UI 记录、附录 C P0 冒烟记录）；实现契约见 `docs/backend-refactor/05-contracts.md`；界面截图见 `docs/preview/README.md`（`legacy/` 为重构前记录，现状图待补）。

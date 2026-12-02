@@ -43,7 +43,7 @@ Clash for dsh/
 ├── locale/{en,zh}.json   # 插件展示元数据（`meta.detail` 指向 docs/DETAIL.md）
 ├── docs/DETAIL.md        # 插件详情页文档（中文为主）
 ├── docs/backend-refactor/ # 后端重构设计文档（00 索引 … 08 迁移批次）
-├── docs/preview/         # 浅色/深色两套面板截图
+├── docs/preview/         # 截图目录（legacy/ 为重构前记录，现状图待补）
 ├── icon.svg              # 原创图标（36×36 viewBox，透明底）
 ├── README.md             # 本文件（用户向说明）
 ├── DESIGN.md             # 设计文档 + P0 冒烟测试记录（开发参考，不随 npm 打包）
@@ -178,12 +178,9 @@ wc -c docs/DETAIL.md icon.svg
 
 ## 界面截图
 
-`docs/preview/` 下有浅色与深色两套共 16 张实拍截图（真实 DSH web + 无头 Chromium 141）：
-
-```
-docs/preview/{home,proxies,subscription,connections,rules,logs,test,settings}.png
-docs/preview/dark-{home,proxies,subscription,connections,rules,logs,test,settings}.png
-```
+重构前的 16 张实拍截图（真实 DSH web + 无头 Chromium 141）已移到 `docs/preview/legacy/`，
+**不代表当前界面**：现在的面板是 9 个页面（多了「解锁」），配色与卡片布局都变了。
+容器内没有浏览器，重拍步骤写在 `docs/preview/README.md`；当前没有任何可信的实拍截图。
 
 ## 与 `DESIGN.md` 的关系
 
