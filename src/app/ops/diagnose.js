@@ -3,6 +3,7 @@ import { ensureBinary } from '../../kernel/binary/download.js';
 import { ENHANCE_STEPS } from '../../enhance/pipeline.js';
 import { getVersion } from '../../control/version.js';
 import { getDelay } from '../../control/proxies.js';
+import { binaryRecordSummary } from '../../kernel/binary/record.js';
 
 export function logsOf(deps, { level = '', limit = 100 } = {}) {
   const lines = deps.log.tail(limit);
@@ -28,7 +29,8 @@ export async function diagnose(deps, engine, { limit = 100 } = {}) {
   const checks = [];
   const push = (name, ok, detail) => checks.push({ name, ok, detail: String(detail ?? '') });
 
-  push('binary', Boolean(state.kernel.version), state.kernel.version);
+  const binaryRecord = await binaryRecordSummary(deps.paths.dataDir);
+  push('binary', Boolean(state.kernel.version), state.kernel.version + (binaryRecord.versions.length ? ` recorded=${binaryRecord.versions.join(',')}` : ' recorded=none'));
   push('ports', state.ports.mixed > 0 && state.ports.controller > 0, `${state.ports.mixed}/${state.ports.controller}`);
   push('secret', Boolean(deps.controllerSecret()), deps.controllerSecret() ? 'configured' : 'missing');
   push('profiles', Boolean(deps.store.snapshot().current), deps.store.snapshot().current || 'none');
@@ -55,6 +57,7 @@ export async function diagnose(deps, engine, { limit = 100 } = {}) {
     lastError: state.lastError || null,
     logs: deps.log.tail(limit),
     logPath: deps.paths.logPath,
+    binaryRecord,
   };
 }
 
