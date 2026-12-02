@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { filterConnections, mergeGroupDelays, orderConnections, sortConnections, sortNodes, visibleNodeChips } from '../client/src/lib/ordering.js';
+import { buildPayload, formFromConfig, splitNoProxyList, validateForm } from '../client/src/lib/settings-form.js';
 import { clearLines, filterLogEntries, levelMatch } from '../client/src/lib/log-filter.js';
 import { compileMatcher, filterRules } from '../client/src/lib/filter.js';
 import { chainParts, chainText, rateText, rateTotal, ruleText, totalText } from '../client/src/lib/conn-view.js';
@@ -218,4 +219,31 @@ test('filterLogEntries applies cleared, level, scope and query together', () => 
   assert.deepEqual(filterLogEntries(lines, { parse, matches: (m) => m.includes('policy') }).length, 1);
   assert.deepEqual(filterLogEntries(lines, { parse, newestFirst: true }).map((e) => e.scope), ['egress', 'core', 'core']);
   assert.deepEqual(filterLogEntries(['x', 'x'], { cleared: ['x'], parse: (l) => ({ level: 'info', scope: '', message: l }) }).length, 1);
+});
+
+test('buildPayload only sends changed, editable settings', () => {
+  const config = { mode: 'mihomo', mixedPort: 7890, logLevel: 'info', testSites: [{ name: 'A', url: 'https://a.test' }], scriptTimeoutMs: 2000, autoBackupHours: 0 };
+  const form = formFromConfig(config);
+  assert.deepEqual(buildPayload(form, config), {});
+  assert.deepEqual(buildPayload({ ...form, logLevel: 'debug' }, config), { logLevel: 'debug' });
+  assert.deepEqual(buildPayload({ ...form, mixedPort: '' }, config), { mixedPort: 0 });
+  assert.deepEqual(buildPayload({ ...form, scriptTimeoutMs: '' }, config), { scriptTimeoutMs: 2000 });
+  assert.deepEqual(buildPayload({ ...form, testSites: [{ name: 'B', url: 'https://b.test' }] }, config).testSites, [{ name: 'B', url: 'https://b.test' }]);
+  assert.deepEqual(buildPayload({ ...form, logLevel: 'debug' }, config, (key) => key !== 'logLevel'), {});
+  assert.deepEqual(buildPayload(null, config), {});
+});
+
+test('validateForm reports each malformed field once', () => {
+  const t = (key) => key;
+  const base = formFromConfig({ mode: 'mihomo' });
+  assert.deepEqual(validateForm(base, t), []);
+  assert.deepEqual(validateForm({ ...base, mixedPort: '70000' }, t), ['portInvalid']);
+  assert.deepEqual(validateForm({ ...base, mixedPort: '1.5' }, t), ['portInvalid']);
+  assert.deepEqual(validateForm({ ...base, autoUpdateProfileHours: '-2' }, t), ['hoursInvalid']);
+  assert.deepEqual(validateForm({ ...base, healthIntervalMs: 'abc' }, t), ['healthInvalid']);
+  assert.deepEqual(validateForm({ ...base, testUrl: 'ftp://x' }, t), ['testUrlInvalid']);
+  assert.deepEqual(validateForm({ ...base, externalProxyUrl: 'ftp://x' }, t), ['externalUrlInvalid']);
+  assert.deepEqual(validateForm({ ...base, externalProxyUrl: 'socks5://127.0.0.1:7890' }, t), []);
+  assert.deepEqual(validateForm({ ...base, testSites: [{ name: '', url: 'https://x' }] }, t), ['testSiteNameInvalid']);
+  assert.deepEqual(validateForm({ ...base, testSites: [{ name: 'A', url: 'x' }] }, t), ['testSiteUrlInvalid']);
 });

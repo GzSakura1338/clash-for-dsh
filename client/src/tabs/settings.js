@@ -16,37 +16,13 @@ import { apiGet, apiPost } from '../transport.js';
 import { exportJson } from '../lib/download.js';
 import { copyText } from '../lib/clipboard.js';
 import { dirOfFile } from '../lib/paths.js';
+import { buildPayload as buildPayloadFromForm, formFromConfig as settingsFormFromConfig, splitNoProxyList as settingsSplitNoProxyList, validateForm } from '../lib/settings-form.js';
 export function formFromConfig(config) {
-  if (!config) return null;
-  return {
-    mode: config.mode || 'mihomo',
-    externalProxyUrl: config.externalProxyUrl || '',
-    profilePath: config.profilePath || '',
-    subscriptionUserAgent: config.subscriptionUserAgent || '',
-    mixedPort: config.mixedPort === null || config.mixedPort === undefined ? '' : String(config.mixedPort),
-    clashMode: config.clashMode || 'rule',
-    autoStart: !!config.autoStart,
-    failMode: config.failMode || 'open',
-    noProxyExtra: (config.noProxyExtra || []).join('\n'),
-    binaryVersion: config.binaryVersion || '',
-    logLevel: config.logLevel || 'info',
-    healthIntervalMs: config.healthIntervalMs === null || config.healthIntervalMs === undefined ? '' : String(config.healthIntervalMs),
-    autoUpdateProfileHours: config.autoUpdateProfileHours === null || config.autoUpdateProfileHours === undefined ? '' : String(config.autoUpdateProfileHours),
-    testUrl: config.testUrl || '',
-    startPage: config.startPage || 'home',
-    startupScript: config.startupScript || '',
-    accentColor: config.accentColor || '',
-    railCollapsed: !!config.railCollapsed,
-    autoBackupHours: config.autoBackupHours === null || config.autoBackupHours === undefined ? '0' : String(config.autoBackupHours),
-    scriptTimeoutMs: config.scriptTimeoutMs === null || config.scriptTimeoutMs === undefined ? '2000' : String(config.scriptTimeoutMs),
-    testSites: (config.testSites || []).map(function (site) { return { name: site.name, url: site.url }; }),
-    ipv6: !!config.ipv6,
-    unifiedDelay: !!config.unifiedDelay
-  };
+  return settingsFormFromConfig(config);
 }
 
 export function splitNoProxyList(text) {
-  return String(text || '').split(/[\s,]+/).map(function (item) { return item.trim(); }).filter(Boolean);
+  return settingsSplitNoProxyList(text);
 }
 
 export function copyPath(props, config, kind, t) {
@@ -142,63 +118,11 @@ export function SettingsPage(props) {
   }, [dirty]);
 
   function validate() {
-    var problems = [];
-    var portValue = String(form.mixedPort).trim();
-    if (portValue !== '') {
-      var port = Number(portValue);
-      if (!isFinite(port) || Math.floor(port) !== port || port < 0 || port > 65535) problems.push(t('portInvalid'));
-    }
-    var hoursValue = String(form.autoUpdateProfileHours).trim();
-    if (hoursValue !== '') {
-      var hours = Number(hoursValue);
-      if (!isFinite(hours) || Math.floor(hours) !== hours || hours < 0) problems.push(t('hoursInvalid'));
-    }
-    var healthValue = String(form.healthIntervalMs).trim();
-    if (healthValue !== '') {
-      var health = Number(healthValue);
-      if (!isFinite(health) || Math.floor(health) !== health || health < 0) problems.push(t('healthInvalid'));
-    }
-    (form.testSites || []).forEach(function (site) {
-      if (!String(site.name || '').trim()) problems.push(t('testSiteNameInvalid'));
-      else if (!/^https?:\/\//i.test(String(site.url || '').trim())) problems.push(t('testSiteUrlInvalid'));
-    });
-    var testUrlValue = String(form.testUrl).trim();
-    if (testUrlValue && !/^https?:\/\//i.test(testUrlValue)) problems.push(t('testUrlInvalid'));
-    var externalValue = String(form.externalProxyUrl).trim();
-    if (externalValue && !/^(http|https|socks5):\/\//i.test(externalValue)) problems.push(t('externalUrlInvalid'));
-    return problems;
+    return validateForm(form, t);
   }
 
   function buildPayload() {
-    var base = formFromConfig(initial);
-    var payload = {};
-    function add(key, value) {
-      if (base[key] !== form[key] && isEditable(key)) payload[key] = value;
-    }
-    add('mode', form.mode);
-    add('externalProxyUrl', form.externalProxyUrl.trim());
-    add('profilePath', form.profilePath.trim());
-    add('subscriptionUserAgent', form.subscriptionUserAgent.trim());
-    add('mixedPort', form.mixedPort.trim() === '' ? 0 : Number(form.mixedPort.trim()));
-    add('clashMode', form.clashMode);
-    add('autoStart', !!form.autoStart);
-    add('failMode', form.failMode);
-    add('noProxyExtra', splitNoProxyList(form.noProxyExtra));
-    add('binaryVersion', form.binaryVersion.trim());
-    add('logLevel', form.logLevel);
-    add('healthIntervalMs', form.healthIntervalMs.trim() === '' ? 0 : Number(form.healthIntervalMs.trim()));
-    add('autoUpdateProfileHours', form.autoUpdateProfileHours.trim() === '' ? 0 : Number(form.autoUpdateProfileHours.trim()));
-    add('testUrl', form.testUrl.trim());
-    add('startPage', form.startPage);
-    add('startupScript', form.startupScript.trim());
-    add('accentColor', form.accentColor.trim());
-    add('railCollapsed', !!form.railCollapsed);
-    add('autoBackupHours', form.autoBackupHours.trim() === '' ? 0 : Number(form.autoBackupHours.trim()));
-    add('scriptTimeoutMs', form.scriptTimeoutMs.trim() === '' ? 2000 : Number(form.scriptTimeoutMs.trim()));
-    add('ipv6', !!form.ipv6);
-    add('unifiedDelay', !!form.unifiedDelay);
-    if (JSON.stringify(base.testSites) !== JSON.stringify(form.testSites)) payload.testSites = form.testSites;
-    return payload;
+    return buildPayloadFromForm(form, initial, isEditable);
   }
 
   var save = useCallback(function () {

@@ -2152,3 +2152,38 @@ export function Button(props) {
     "import { exportText } from '../lib/download.js';\nimport { filterLogEntries } from '../lib/log-filter.js';");
   fs.writeFileSync(file, text);
 }
+
+// Settings form conversion, validation and diffing live in lib/settings-form.js.
+{
+  const file = path.join(SRC, 'tabs', 'settings.js');
+  let text = fs.readFileSync(file, 'utf8');
+
+  const formMatch = text.match(/export function formFromConfig\(config\) \{\n(?:[^\n]*\n)*?\}\n/);
+  if (formMatch) text = text.replace(formMatch[0], `export function formFromConfig(config) {
+  return settingsFormFromConfig(config);
+}
+`);
+
+  const splitMatch = text.match(/export function splitNoProxyList\(text\) \{\n(?:[^\n]*\n)*?\}\n/);
+  if (splitMatch) text = text.replace(splitMatch[0], `export function splitNoProxyList(text) {
+  return settingsSplitNoProxyList(text);
+}
+`);
+
+  const validateMatch = text.match(/  function validate\(\) \{\n(?:[^\n]*\n)*?  \}\n/);
+  if (validateMatch) text = text.replace(validateMatch[0], `  function validate() {
+    return validateForm(form, t);
+  }
+`);
+
+  const buildMatch = text.match(/  function buildPayload\(\) \{\n(?:[^\n]*\n)*?    return payload;\n  \}\n/);
+  if (buildMatch) text = text.replace(buildMatch[0], `  function buildPayload() {
+    return buildPayloadFromForm(form, initial, isEditable);
+  }
+`);
+
+  text = text.split('\n').filter((line) => !line.includes("from '../lib/settings-form.js'")).join('\n');
+  text = text.replace("import { dirOfFile } from '../lib/paths.js';",
+    "import { dirOfFile } from '../lib/paths.js';\nimport { buildPayload as buildPayloadFromForm, formFromConfig as settingsFormFromConfig, splitNoProxyList as settingsSplitNoProxyList, validateForm } from '../lib/settings-form.js';");
+  fs.writeFileSync(file, text);
+}
