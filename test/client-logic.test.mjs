@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { filterConnections, orderConnections, sortConnections, sortNodes } from '../client/src/lib/ordering.js';
+import { filterConnections, mergeGroupDelays, orderConnections, sortConnections, sortNodes } from '../client/src/lib/ordering.js';
 import { usageText } from '../client/src/lib/usage.js';
 
 const nodes = [
@@ -50,4 +50,10 @@ test('subscription usage flags expired and soon-to-expire plans', () => {
   assert.match(soon, /即将到期/);
   assert.match(later, /到期/);
   assert.match(expired, /3\.0 KB \/ 10\.0 KB/);
+});
+
+test('delay merging keeps untouched groups and overwrites the tested one', () => {
+  const merged = mergeGroupDelays({ A: { 'JP-01': 10 }, B: {} }, 'B', { 'US-01': 88 });
+  assert.deepEqual(merged.A, { 'JP-01': 10 });
+  assert.deepEqual(merged.B, { 'US-01': 88 });
 });

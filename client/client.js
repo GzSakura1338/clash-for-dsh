@@ -1869,7 +1869,13 @@ function clampDelay(value) {
   return Math.min(Math.round(delay), 65535);
 }
 
-return __exports(["SORT_MODES","sortNodes","filterConnections","sortConnections","orderConnections","clampDelay"]);
+function mergeGroupDelays(previous, groupName, delays) {
+  const next = { ...(previous || {}) };
+  next[groupName] = delays;
+  return next;
+}
+
+return __exports(["SORT_MODES","sortNodes","filterConnections","sortConnections","orderConnections","clampDelay","mergeGroupDelays"]);
   };
   __defs["lib/usage.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
@@ -2012,6 +2018,8 @@ let MESSAGES = {
     "testGroup": "测试全部延迟",
     "groupTesting": "测速中…",
     "groupTestDone": "测速完成",
+    "groupTestAll": "全部测速",
+    "groupTestAllDone": "全部组测速完成",
     "groupCollapse": "收起",
     "hideUnavailable": "隐藏不可用节点",
     "notSupportedHere": "当前容器内不可用（无系统代理/ TUN 权限）",
@@ -2420,6 +2428,8 @@ let MESSAGES = {
     "testGroup": "Test all delays",
     "groupTesting": "Testing…",
     "groupTestDone": "Latency test finished",
+    "groupTestAll": "Test all groups",
+    "groupTestAllDone": "All groups tested",
     "groupCollapse": "Collapse",
     "hideUnavailable": "Hide unavailable",
     "notSupportedHere": "unsupported in this container (no system proxy / TUN rights)",
@@ -5324,7 +5334,7 @@ var { Button, Card, CardError, Chip, DelayPill, EmptyState, Input, LabelText, Lo
 var { Fragment, createElement, useCallback, useRef, useState } = __req("react.js");
 var { plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
-var { sortNodes } = __req("lib/ordering.js");
+var { mergeGroupDelays, sortNodes } = __req("lib/ordering.js");
 var { ProxyHead } = __req("tabs/proxy-head.js");
 function groupNodeDelay(overlay, groupName, node) {
   var bucket = overlay[groupName];
@@ -5358,6 +5368,7 @@ function ProxiesPage(props) {
   var t = props.t;
   var [expandedGroups, setExpandedGroups] = useState({});
   var [testing, setTesting] = useState({});
+  var [testingAll, setTestingAll] = useState(false);
   var [overlay, setOverlay] = useState({});
   var [selecting, setSelecting] = useState(null);
   var [focusGroup, setFocusGroup] = useState(null);
@@ -5422,6 +5433,37 @@ function ProxiesPage(props) {
         setActionError(normalizeError(result && result.error));
       }
     });
+  }
+
+  function mergeDelays(groupName, delays) {
+    setOverlay(function (previous) { return mergeGroupDelays(previous, groupName, delays); });
+  }
+
+  function testAllGroups() {
+    if (testingAll) return;
+    var names = (groups || []).map(function (group) { return group.name; });
+    if (!names.length) return;
+    setTestingAll(true);
+    setActionError(null);
+    props.notice('info', t('groupTesting'));
+    var cursor = 0;
+    function worker() {
+      var name = names[cursor++];
+      if (!name) return Promise.resolve();
+      return apiPost('/proxies/delay', { group: name })
+        .then(function (result) {
+          if (result && result.ok) mergeDelays(name, normalizeDelays(result.data));
+          else setActionError(normalizeError(result && result.error));
+        })
+        .then(worker);
+    }
+    var workers = [worker(), worker()];
+    Promise.all(workers)
+      .then(function () {
+        props.notice('success', t('groupTestAllDone'));
+        resource.reload();
+      })
+      .finally(function () { setTestingAll(false); });
   }
 
   function testGroup(groupName) {
@@ -5635,7 +5677,8 @@ function ProxiesPage(props) {
       title: t('cardProxies'),
       subtitle: t('cardProxiesHint'),
       icon: 'nav-proxies',
-      actions: resource.loading ? createElement(Loading, { t: t }) : null,
+      actions: resource.loading ? createElement(Loading, { t: t })
+        : createElement(Button, { small: true, icon: 'speed', label: t('groupTestAll'), busy: testingAll, onClick: testAllGroups }),
       flush: true,
       className: 'clash-proxy-groups-card'
     },

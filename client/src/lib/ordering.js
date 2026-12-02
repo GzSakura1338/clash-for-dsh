@@ -32,3 +32,9 @@ export function clampDelay(value) {
   if (!Number.isFinite(delay) || delay <= 0) return 0;
   return Math.min(Math.round(delay), 65535);
 }
+
+export function mergeGroupDelays(previous, groupName, delays) {
+  const next = { ...(previous || {}) };
+  next[groupName] = delays;
+  return next;
+}
