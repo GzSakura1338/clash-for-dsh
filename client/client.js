@@ -2147,7 +2147,18 @@ function withHeadStates(store, profile, map) {
   return { ...(store || {}), [key]: { ...(map || {}) } };
 }
 
-return __exports(["DEFAULT_HEAD_STATE","headStateOf","patchHeadState","nextSortType","activeFilter","HEAD_STATE_KEY","readHeadStateStore","writeHeadStateStore","headStatesUnder","withHeadStates"]);
+function headStateHint(head, say) {
+  const parts = [];
+  const sortType = head && typeof head.sortType === 'number' ? head.sortType : 0;
+  if (sortType === 1) parts.push(say('按延迟', 'by delay'));
+  if (sortType === 2) parts.push(say('按名称', 'by name'));
+  if (head && head.showType === false) parts.push(say('精简', 'slim'));
+  const filter = head && typeof head.filterText === 'string' ? head.filterText.trim() : '';
+  if (filter) parts.push('filter: ' + filter);
+  return parts.join(' · ');
+}
+
+return __exports(["DEFAULT_HEAD_STATE","headStateOf","patchHeadState","nextSortType","activeFilter","HEAD_STATE_KEY","readHeadStateStore","writeHeadStateStore","headStatesUnder","withHeadStates","headStateHint"]);
   };
   __defs["lib/log-filter.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
@@ -6761,7 +6772,7 @@ function ProxiesPage(props) {
       createElement(Button, { variant: 'ghost', icon: 'chevronUp', label: t('groupCollapseAll'), 'data-clash-collapse-all': '1',
         onClick: function () { setAllGroups(false); } })
     ),
-    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),
+    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map, headOf: headOf, onFocus: focusOn, focusedName: focusGroup }),
     nodeMenu ? createElement('div', {
       className: 'clash-proxy-node-menu',
       style: { left: nodeMenu.x + 'px', top: nodeMenu.y + 'px' },
@@ -6782,7 +6793,6 @@ function ProxiesPage(props) {
       createElement('button', { type: 'button', className: 'clash-proxy-node-menu-item',
         onClick: function () { selectNode(nodeMenu.group, nodeMenu.node, ''); setNodeMenu(null); } }, t('nodeMenuSelect'))
     ) : null,
-    createElement(TunnelsCard, { t: t, refreshToken: props.refreshToken }),
     createElement('div', { className: 'clash-proxy-page-tools clash-proxy-page-actions' },
       createElement(Segmented, {
         small: true,
@@ -6832,13 +6842,17 @@ return __exports(["groupNodeDelay","ProxyGroupIcon","ProxiesPage"]);
 var { createElement, useMemo, useState } = __req("react.js");
 var { Card, Chip, DelayPill, EmptyState, Segmented, Button } = __req("primitives.js");
 var { clampDelay } = __req("lib/ordering.js");
+var { headStateHint } = __req("lib/head-state.js");
 
 const HEAD_STYLE_ID = 'clash-proxy-head-styles';
 const HEAD_CSS = `
 .clash-proxy-head-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
-.clash-proxy-head-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.clash-proxy-head-row { display: flex; align-items: center; gap: 8px; font-size: 12px; width: 100%; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.clash-proxy-head-row:hover { background: var(--bg-hover); }
+.clash-proxy-head-row.is-focused { background: var(--clash-primary-fill); }
 .clash-proxy-head-name { font-weight: 600; }
 .clash-proxy-head-muted { color: var(--text-secondary); }
+.clash-proxy-head-state { margin-left: auto; font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
 `;
 
 function ensureHeadStyles(doc) {
@@ -6851,10 +6865,14 @@ function ensureHeadStyles(doc) {
   target.head.appendChild(style);
 }
 
+const stateHint = headStateHint;
+
 function ProxyHead(props) {
   const zh = props.lang === 'zh';
   const say = (cn, en) => (zh ? cn : en);
   ensureHeadStyles();
+  const headOf = typeof props.headOf === 'function' ? props.headOf : () => ({});
+  const onFocus = typeof props.onFocus === 'function' ? props.onFocus : null;
   const groups = Array.isArray(props.groups) ? props.groups : [];
   const [scope, setScope] = useState('select');
   const chosen = useMemo(() => {
@@ -6886,11 +6904,20 @@ function ProxyHead(props) {
         const current = group.now || '';
         const node = nodes && nodes.get ? nodes.get(current) : (nodes || {})[current];
         const delay = node && typeof node.delay === 'number' ? clampDelay(node.delay) : 0;
-        return createElement('div', { className: 'clash-proxy-head-row', 'data-clash-head': group.name },
+        const head = headOf(group.name) || {};
+        const hint = stateHint(head, say);
+        return createElement('button', {
+          type: 'button',
+          className: 'clash-proxy-head-row' + (props.focusedName === group.name ? ' is-focused' : ''),
+          'data-clash-head': group.name,
+          title: say('定位到该分组', 'Jump to this group'),
+          onClick: onFocus ? () => onFocus(group.name) : undefined,
+        },
           createElement('span', { className: 'clash-proxy-head-muted' }, group.type === 'url-test' ? say('自动', 'Auto') : ''),
           createElement('span', { className: 'clash-proxy-head-name' }, group.name),
           createElement('span', { className: 'clash-proxy-head-muted' }, '→'),
           createElement('span', { className: 'clash-proxy-head-name' }, current || say('未选择', 'none')),
+          hint ? createElement('span', { className: 'clash-proxy-head-state' }, hint) : null,
           createElement(DelayPill, { delay, t: props.t })
         );
       }))

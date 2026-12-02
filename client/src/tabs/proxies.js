@@ -442,7 +442,7 @@ export function ProxiesPage(props) {
       createElement(Button, { variant: 'ghost', icon: 'chevronUp', label: t('groupCollapseAll'), 'data-clash-collapse-all': '1',
         onClick: function () { setAllGroups(false); } })
     ),
-    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),
+    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map, headOf: headOf, onFocus: focusOn, focusedName: focusGroup }),
     nodeMenu ? createElement('div', {
       className: 'clash-proxy-node-menu',
       style: { left: nodeMenu.x + 'px', top: nodeMenu.y + 'px' },
@@ -463,7 +463,6 @@ export function ProxiesPage(props) {
       createElement('button', { type: 'button', className: 'clash-proxy-node-menu-item',
         onClick: function () { selectNode(nodeMenu.group, nodeMenu.node, ''); setNodeMenu(null); } }, t('nodeMenuSelect'))
     ) : null,
-    createElement(TunnelsCard, { t: t, refreshToken: props.refreshToken }),
     createElement('div', { className: 'clash-proxy-page-tools clash-proxy-page-actions' },
       createElement(Segmented, {
         small: true,

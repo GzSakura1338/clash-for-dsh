@@ -104,3 +104,14 @@ export function withHeadStates(store, profile, map) {
   if (!key) return { ...(store || {}) };
   return { ...(store || {}), [key]: { ...(map || {}) } };
 }
+
+export function headStateHint(head, say) {
+  const parts = [];
+  const sortType = head && typeof head.sortType === 'number' ? head.sortType : 0;
+  if (sortType === 1) parts.push(say('按延迟', 'by delay'));
+  if (sortType === 2) parts.push(say('按名称', 'by name'));
+  if (head && head.showType === false) parts.push(say('精简', 'slim'));
+  const filter = head && typeof head.filterText === 'string' ? head.filterText.trim() : '';
+  if (filter) parts.push('filter: ' + filter);
+  return parts.join(' · ');
+}

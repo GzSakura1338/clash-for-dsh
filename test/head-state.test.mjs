@@ -7,6 +7,7 @@ import {
   HEAD_STATE_KEY,
   headStateOf,
   headStatesUnder,
+  headStateHint,
   nextSortType,
   patchHeadState,
   readHeadStateStore,
@@ -93,4 +94,14 @@ test('broken or missing storage degrades to empty state', () => {
   };
   assert.deepEqual(readHeadStateStore(failing), {});
   assert.equal(writeHeadStateStore(failing, HEAD_STATE_KEY, {}), false);
+});
+
+test('headStateHint summarises the per-group head state', () => {
+  const stateHint = headStateHint;
+  const say = (cn) => cn;
+  assert.equal(stateHint({ sortType: 0, showType: true, filterText: '' }, say), '');
+  assert.equal(stateHint({ sortType: 1 }, say), '按延迟');
+  assert.equal(stateHint({ sortType: 2, showType: false }, say), '按名称 · 精简');
+  assert.equal(stateHint({ sortType: 0, filterText: '  jp ' }, say), 'filter: jp');
+  assert.equal(stateHint(null, say), '');
 });

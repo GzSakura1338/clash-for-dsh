@@ -307,7 +307,7 @@ proxiesHead = proxiesHead.replace(
 );
 proxiesHead = proxiesHead.replace(
   "  return createElement(Fragment, null,\n    createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),",
-  "  return createElement(Fragment, null,\n    createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),\n    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),",
+  "  return createElement(Fragment, null,\n    createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),\n    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map, headOf: headOf, onFocus: focusOn, focusedName: focusGroup }),",
 );
 fs.writeFileSync(proxiesHeadPath, proxiesHead);
 
@@ -1699,10 +1699,12 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   const file = path.join(SRC, 'tabs/proxies.js');
   let text = fs.readFileSync(file, 'utf8');
   if (!text.includes('data-clash-expand-all')) {
+    text = text.replace("    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map, headOf: headOf, onFocus: focusOn, focusedName: focusGroup }),",
+      "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),");
     text = text.replace("  function toggleGroup(name) {",
       "  function setAllGroups(open) {\n    var next = {};\n    groups.forEach(function (group) { if (open) next[group.name] = true; });\n    setExpandedGroups(next);\n  }\n  function toggleGroup(name) {", 1);
     text = text.replace("    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),",
-      "    createElement('div', { className: 'clash-proxy-page-actions' },\n      createElement(Button, { variant: 'ghost', icon: 'chevronDown', label: t('groupExpandAll'), 'data-clash-expand-all': '1',\n        onClick: function () { setAllGroups(true); } }),\n      createElement(Button, { variant: 'ghost', icon: 'chevronUp', label: t('groupCollapseAll'), 'data-clash-collapse-all': '1',\n        onClick: function () { setAllGroups(false); } })\n    ),\n    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),", 1);
+      "    createElement('div', { className: 'clash-proxy-page-actions' },\n      createElement(Button, { variant: 'ghost', icon: 'chevronDown', label: t('groupExpandAll'), 'data-clash-expand-all': '1',\n        onClick: function () { setAllGroups(true); } }),\n      createElement(Button, { variant: 'ghost', icon: 'chevronUp', label: t('groupCollapseAll'), 'data-clash-collapse-all': '1',\n        onClick: function () { setAllGroups(false); } })\n    ),\n    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map, headOf: headOf, onFocus: focusOn, focusedName: focusGroup }),", 1);
   }
   fs.writeFileSync(file, text);
 
@@ -1742,6 +1744,8 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   const file = path.join(SRC, 'tabs/proxies.js');
   let text = fs.readFileSync(file, 'utf8');
   if (!text.includes('nodeMenu')) {
+    text = text.replace("    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map, headOf: headOf, onFocus: focusOn, focusedName: focusGroup }),",
+      "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),");
     text = text.replace("  var [selecting, setSelecting] = useState(null);",
       "  var [selecting, setSelecting] = useState(null);\n  var [nodeMenu, setNodeMenu] = useState(null);",1);
     text = text.replace("      onClick: function () { selectNode(group.name, node.name, group.now); }",
@@ -2446,4 +2450,16 @@ export function Button(props) {
       "import { Fragment, createElement, useCallback, useEffect, useRef, useState } from '../react.js';");
   }
   fs.writeFileSync(file, text);
+}
+
+// Proxies page: the head card shares the per-group head state with the group rows.
+{
+  const file = path.join(SRC, 'tabs', 'proxies.js');
+  let text = fs.readFileSync(file, 'utf8');
+  const legacy = "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),";
+  const wired = "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map, headOf: headOf, onFocus: focusOn, focusedName: focusGroup }),";
+  if (text.includes(legacy)) {
+    text = text.replace(legacy, wired);
+    fs.writeFileSync(file, text);
+  }
 }
