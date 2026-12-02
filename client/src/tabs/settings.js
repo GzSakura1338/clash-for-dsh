@@ -252,9 +252,10 @@ export function SettingsPage(props) {
     );
   }
 
-  function readonlySwitch(labelKey) {
-    return createElement(Row, { key: labelKey, settings: true, label: t(labelKey), hint: t('notSupportedHere'),
-      control: createElement(Switch, { checked: false, disabled: true, ariaLabel: t(labelKey), title: t('notSupportedHere') }) });
+  function readonlySwitch(labelKey, reasonKey) {
+    var reason = t(reasonKey || 'notSupportedHere');
+    return createElement(Row, { key: labelKey, settings: true, label: t(labelKey), hint: reason,
+      control: createElement(Switch, { checked: false, disabled: true, ariaLabel: t(labelKey), title: reason }) });
   }
 
   function settingsCard(titleKey, rows) {
@@ -404,11 +405,11 @@ export function SettingsPage(props) {
         settingsCard('systemSettings', [
           createElement(Row, { key: 'runningMode', settings: true, label: t('runningMode'), control: createElement('span', { className: 'clash-proxy-settings-value' }, status ? (status.state === 'running' ? 'Sidecar' : status.state === 'external' ? 'External' : t('disabled')) : t('noneDash')) }),
           createElement(Row, { key: 'platform', settings: true, label: t('fieldSystem'), control: createElement('span', { className: 'clash-proxy-settings-value' }, system ? system.platform + ' ' + system.arch : t('noneDash')) }),
-          readonlySwitch('tunMode'), readonlySwitch('systemProxy'),
-          switchRow('autoStart', 'settingsAutoStart'), readonlySwitch('silentLaunch')
+          readonlySwitch('tunMode', 'reasonTun'), readonlySwitch('systemProxy', 'reasonSystemProxy'),
+          switchRow('autoStart', 'settingsAutoStart'), readonlySwitch('silentLaunch', 'reasonSilentLaunch')
         ]),
         settingsCard('clashSettings', [
-          readonlySwitch('lanAccess'), readonlySwitch('dnsOverride'), switchRow('ipv6', 'ipv6'), switchRow('unifiedDelay', 'unifiedDelay'),
+          readonlySwitch('lanAccess', 'reasonLanAccess'), readonlySwitch('dnsOverride', 'reasonDns'), switchRow('ipv6', 'ipv6'), switchRow('unifiedDelay', 'unifiedDelay'),
           selectRow('logLevel', CONFIG_LOG_LEVEL_OPTIONS, 'settingsLogLevel'),
           textRow('mixedPort', 'fieldMixedPort', null, true),
           createElement(Row, { key: 'external', settings: true, label: t('externalController'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: props.status && props.status.controllerPort ? 'http://127.0.0.1:' + props.status.controllerPort : t('configure'), onClick: function () { copyEndpoint(props, t, props.status && props.status.controllerPort, props.lang); } }) }),

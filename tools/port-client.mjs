@@ -943,3 +943,23 @@ settingsMessages = settingsMessages.replace('    "systemSettings": "系统设置
 settingsMessages = settingsMessages.replace('    "systemSettings": "System settings",',
   '    "systemSettings": "System settings",\n    "runningMode": "Running mode",');
 fs.writeFileSync(messagesPath, settingsMessages);
+
+// Each unavailable switch explains why it cannot be honoured in this container.
+let reasons = fs.readFileSync(path.join(SRC, 'tabs/settings.js'), 'utf8');
+reasons = reasons.replace(
+  "  function readonlySwitch(labelKey) {\n    return createElement(Row, { key: labelKey, settings: true, label: t(labelKey), hint: t('notSupportedHere'),\n      control: createElement(Switch, { checked: false, disabled: true, ariaLabel: t(labelKey), title: t('notSupportedHere') }) });",
+  "  function readonlySwitch(labelKey, reasonKey) {\n    var reason = t(reasonKey || 'notSupportedHere');\n    return createElement(Row, { key: labelKey, settings: true, label: t(labelKey), hint: reason,\n      control: createElement(Switch, { checked: false, disabled: true, ariaLabel: t(labelKey), title: reason }) });",
+);
+reasons = reasons.replace("readonlySwitch('tunMode'), readonlySwitch('systemProxy'),",
+  "readonlySwitch('tunMode', 'reasonTun'), readonlySwitch('systemProxy', 'reasonSystemProxy'),");
+reasons = reasons.replace("readonlySwitch('silentLaunch')", "readonlySwitch('silentLaunch', 'reasonSilentLaunch')");
+reasons = reasons.replace("readonlySwitch('lanAccess'), readonlySwitch('dnsOverride'),",
+  "readonlySwitch('lanAccess', 'reasonLanAccess'), readonlySwitch('dnsOverride', 'reasonDns'),");
+fs.writeFileSync(path.join(SRC, 'tabs/settings.js'), reasons);
+
+let reasonMessages = fs.readFileSync(messagesPath, 'utf8');
+reasonMessages = reasonMessages.replace('    "notSupportedHere": "当前容器内不可用（无系统代理 / TUN 权限）",',
+  '    "notSupportedHere": "当前容器内不可用（无系统代理 / TUN 权限）",\n    "reasonTun": "容器内没有 NET_ADMIN 与 /dev/net/tun，无法启用 TUN",\n    "reasonSystemProxy": "容器没有桌面会话，无法写入系统代理设置",\n    "reasonSilentLaunch": "需要托盘与登录项，容器内没有对应能力",\n    "reasonLanAccess": "控制面固定绑定 127.0.0.1，不开放局域网访问",\n    "reasonDns": "DNS 由增强管线强制接管，不能单独关闭",');
+reasonMessages = reasonMessages.replace('    "notSupportedHere": "unsupported in this container (no system proxy / TUN rights)",',
+  '    "notSupportedHere": "unsupported in this container (no system proxy / TUN rights)",\n    "reasonTun": "no NET_ADMIN or /dev/net/tun inside the container",\n    "reasonSystemProxy": "no desktop session, the system proxy cannot be written",\n    "reasonSilentLaunch": "needs a tray and login item, unavailable here",\n    "reasonLanAccess": "the controller is pinned to 127.0.0.1 and never exposed to the LAN",\n    "reasonDns": "DNS is forced by the enhance pipeline and cannot be disabled",');
+fs.writeFileSync(messagesPath, reasonMessages);
