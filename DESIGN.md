@@ -124,18 +124,40 @@
 | 组件 | 文件（规划） | 职责 |
 |---|---|---|
 | 插件入口 | `index.js` | `export function apply(ctx, config)`；`inject` 里声明 `subprocess`/`credentials`/`tools` 等；用 `ctx.effect` 持有所有资源 |
-> 后端模块已于重构后迁到 `src/`（`lib/` 与 `server/` 已删除）：下面的模块表是重构前的设计与决策记录，现行路径映射见 `docs/backend-refactor/04-target-architecture.md` 的「旧文件处置」。
+> 后端模块已于重构后迁到 `src/`（`lib/` 与 `server/` 已删除）：下面的模块表保留重构前的职责划分（路径已改写为现行位置），逐文件对照见 §5.1。
 
-| 配置 schema | `lib/config.js` | `Config` schema + 默认值；配置经 DSH 配置校验 |
-| 凭据 | `lib/credentials.js` | 订阅 URL、mihomo 控制器 secret 等走 `ctx.credentials.modifyRecord()`（键按插件 scope 命名），不进 config |
-| 二进制管理 | `lib/binary.js` | 解析/下载 mihomo（arm64/x64），sha256 校验，缓存到 `$DSH_HOME/cache/…`，版本 pin |
-| Profile 管理 | `lib/profile.js` | 订阅下载（或本地 YAML）、缓存、原子写、生成最终 mihomo config |
-| Supervisor | `lib/supervisor.js` | mihomo 子进程的 spawn/健康检查/重启/退出处理/日志环形缓冲；用 `ctx.subprocess` |
-| 控制器客户端 | `lib/controller.js` | mihomo REST API（`/version`、`/configs`、`/proxies`、delay 测试） |
-| 代理策略安装 | `lib/proxy-policy.js` | 包装 `@deepseek-ai/dsh-http-proxy` 的 `installProxyFromEnvironment`，负责安装/还原/状态 |
-| 服务与工具 | `lib/service.js` | Host service 方法（status/start/stop/…）+ 注册 `clash_proxy` 工具 + 可选 slash command |
-| 控制面板前端 | `client/client.js` | 左侧导航入口（`sidebar.panellist`）+ `main` slot 页面（概览/订阅/节点/规则/设置），React 组件，同源 `fetch` 调 Host API |
-| 控制面板 API | `server/routes.js` | `ctx.webServer.register` 的 `/dsh-clash-proxy/api/*` 路由；Host 请求门 + same-origin 校验 + JSON 响应 + secret 脱敏 |
+| 配置 schema | `src/infra/config.js` | `Config` schema + 默认值；配置经 DSH 配置校验 |
+| 凭据 | `src/infra/credentials.js` | 订阅 URL、mihomo 控制器 secret 等走 `ctx.credentials.modifyRecord()`（键按插件 scope 命名），不进 config |
+| 二进制管理 | `src/kernel/binary/resolve.js` | 解析/下载 mihomo（arm64/x64），sha256 校验，缓存到 `$DSH_HOME/cache/…`，版本 pin |
+| Profile 管理 | `src/profile/compose.js` | 订阅下载（或本地 YAML）、缓存、原子写、生成最终 mihomo config |
+| Supervisor | `src/kernel/supervisor.js` | mihomo 子进程的 spawn/健康检查/重启/退出处理/日志环形缓冲；用 `ctx.subprocess` |
+| 控制器客户端 | `src/control/client.js` | mihomo REST API（`/version`、`/configs`、`/proxies`、delay 测试） |
+| 代理策略安装 | `src/egress/policy.js` | 包装 `@deepseek-ai/dsh-http-proxy` 的 `installProxyFromEnvironment`，负责安装/还原/状态 |
+| 服务与工具 | `src/app/service.js` | Host service 方法（status/start/stop/…）+ 注册 `clash_proxy` 工具 + 可选 slash command |
+| 控制面板前端 | `client/src/index.js` | 左侧导航入口（`sidebar.panellist`）+ `main` slot 页面（概览/订阅/节点/规则/设置），React 组件，同源 `fetch` 调 Host API |
+| 控制面板 API | `src/host/routes/register.js` | `ctx.webServer.register` 的 `/dsh-clash-proxy/api/*` 路由；Host 请求门 + same-origin 校验 + JSON 响应 + secret 脱敏 |
+
+### 5.1 旧文件 → 现行路径对照
+
+重构前 13 个 `lib/*` 与 `server/routes.js` 的对应关系（`lib/`、`server/` 均已删除）：
+
+| 旧文件 | 现行位置 |
+|---|---|
+| `lib/config.js` | `src/infra/config.js`（默认值/schema/可编辑字段）、`src/infra/normalize.js`（归一与 patch 校验）、`src/infra/values.js`（枚举与重启字段） |
+| `lib/credentials.js` | `src/infra/credentials.js`、`src/infra/controller-secret.js`、`src/infra/credential-service.js`、`src/infra/webdav-credentials.js` |
+| `lib/errors.js` | `src/infra/errors.js`（64 码）、`src/infra/log.js`（脱敏） |
+| `lib/binary.js` | `src/kernel/binary/{resolve,download,verify,record}.js` |
+| `lib/supervisor.js` | `src/kernel/{supervisor,args,readiness,health}.js`、`src/kernel/startup-script.js` |
+| `lib/controller.js` | `src/control/{client,version,configs,proxies,rules,connections,traffic,providers,ports}.js` |
+| `lib/proxy-policy.js` | `src/egress/{policy,expectation,dispatcher}.js` |
+| `lib/profile-store.js` | `src/profile/{store,item,fetch,local}.js`、`src/infra/{ids,fs-atomic,yaml}.js` |
+| `lib/profile.js` | `src/profile/{compose,update}.js` |
+| `lib/enhance.js` | `src/enhance/{pipeline,seq,merge,script,builtin,dns,authoritative,tunnels}.js` |
+| `lib/service.js` | `src/app/service.js`（facade）、`src/app/startup.js`（Engine）、`src/app/context.js`、`src/app/ops/*`（按域操作） |
+| `src/host/tool.js` | `src/host/tool.js` |
+| `server/routes.js` | `src/host/routes/{register,table,codes,http,body,gate,admission}.js` + `handlers/*` |
+| `lib/INTERFACES.md` | `docs/backend-refactor/05-contracts.md`（契约）、`docs/DETAIL.md`（使用手册） |
+
 
 ---
 
