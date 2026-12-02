@@ -6553,11 +6553,11 @@ function ProxiesPage(props) {
     },
       createElement('div', { className: 'clash-proxy-mini-name' },
         createElement(LabelText, { value: groupName }),
-        createElement(Chip, { label: (child && child.type) || t('groupChildren'), tone: 'primary' })
+        headOf(groupName).showType === false ? null : createElement(Chip, { label: (child && child.type) || t('groupChildren'), tone: 'primary' })
       ),
       createElement('div', { className: 'clash-proxy-mini-meta' },
-        createElement('span', null, t('now')),
-        createElement(LabelText, { value: nowText || t('noneDash'), className: 'clash-proxy-mini-now' }),
+        headOf(groupName).showType === false ? null : createElement('span', null, t('now')),
+        headOf(groupName).showType === false ? null : createElement(LabelText, { value: nowText || t('noneDash'), className: 'clash-proxy-mini-now' }),
         childGroup ? createElement('span', { className: 'clash-proxy-mini-now' },
           String(groupPlainNodes(childGroup, map).length) + ' ' + t('nodesUnit')) : null
       )

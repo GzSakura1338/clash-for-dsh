@@ -2201,6 +2201,14 @@ export function Button(props) {
               if (headOf(group.name).textState === 'filter') closeFilter(group.name);
               else patchHead(group.name, { textState: 'filter' });
             } }),`);
+    text = text.replace(`        createElement(Chip, { label: (child && child.type) || t('groupChildren'), tone: 'primary' })`,
+`        headOf(groupName).showType === false ? null : createElement(Chip, { label: (child && child.type) || t('groupChildren'), tone: 'primary' })`);
+    text = text.replace(`      createElement('div', { className: 'clash-proxy-mini-meta' },
+        createElement('span', null, t('now')),`,
+`      createElement('div', { className: 'clash-proxy-mini-meta' },
+        headOf(groupName).showType === false ? null : createElement('span', null, t('now')),`);
+    text = text.replace(`        createElement(LabelText, { value: nowText || t('noneDash'), className: 'clash-proxy-mini-now' }),`,
+`        headOf(groupName).showType === false ? null : createElement(LabelText, { value: nowText || t('noneDash'), className: 'clash-proxy-mini-now' }),`);
     text = text.replace(`      createElement('div', { className: 'clash-proxy-node-chips' },
         nodeChips(node).map(function (chip, index) {
           return createElement(Chip, { key: chip + index, label: chip });
