@@ -1774,6 +1774,36 @@ const apply = activate;
 
 return __exports(["name","inject","apply"]);
   };
+  __defs["lib/download.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+// Browser side download helper: the panel runs in the DSH web shell, so it can
+// hand a JSON payload to the user as a file without a backend round trip.
+
+function stamp(date) {
+  var value = date || new Date();
+  var month = String(value.getMonth() + 1).padStart(2, '0');
+  var day = String(value.getDate()).padStart(2, '0');
+  return value.getFullYear() + '-' + month + '-' + day;
+}
+
+function exportJson(data, prefix) {
+  if (typeof document === 'undefined' || !data) return false;
+  var name = (prefix || 'clash-for-dsh') + '-' + stamp() + '.json';
+  var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = name;
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  return true;
+}
+
+return __exports(["stamp","exportJson"]);
+  };
   __defs["lib/ordering.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 const SORT_MODES = ['default', 'delay', 'name'];
@@ -2102,6 +2132,8 @@ let MESSAGES = {
     "coreAvailable": "有新版本可下载",
     "coreUpdateFailed": "内核更新失败",
     "developerTools": "开发者工具",
+    "exportDiagnose": "导出诊断",
+    "diagnoseExportFailed": "诊断导出失败",
     "liteModeSettings": "轻量模式设置",
     "exit": "退出",
     "exportDiagnostics": "导出诊断信息",
@@ -2502,6 +2534,8 @@ let MESSAGES = {
     "coreAvailable": "Update available",
     "coreUpdateFailed": "core update failed",
     "developerTools": "Developer tools",
+    "exportDiagnose": "Export diagnostics",
+    "diagnoseExportFailed": "diagnostics export failed",
     "liteModeSettings": "Lite mode settings",
     "exit": "Exit",
     "exportDiagnostics": "Export diagnostic information",
@@ -5700,6 +5734,7 @@ var { Fragment, createElement, useCallback, useEffect, useMemo, useState } = __r
 var { CoreRow } = __req("tabs/core-row.js");
 var { formatMemory, formatTime, plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
+var { exportJson } = __req("lib/download.js");
 function formFromConfig(config) {
   if (!config) return null;
   return {
@@ -6136,6 +6171,18 @@ function SettingsPage(props) {
             }
           }) }),
           createElement(Row, { key: 'devtools', settings: true, label: t('developerTools'), control: createElement(Button, { variant: 'ghost', label: t('open'), onClick: noop }) }),
+          createElement(Row, { key: 'diagnoseExport', settings: true, label: t('exportDiagnose'), control: createElement(Button, {
+            variant: 'ghost',
+            icon: 'download',
+            label: t('export'),
+            onClick: function () {
+              apiGet('/diagnose?lines=200').then(function (result) {
+                if (!result || !result.ok) { if (props.notice) props.notice('error', t('diagnoseExportFailed')); return; }
+                exportJson(result.data, 'clash-for-dsh-diagnose');
+                if (props.notice) props.notice('success', t('exportDiagnose'));
+              });
+            }
+          }) }),
           createElement(Row, { key: 'lite', settings: true, label: t('liteModeSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
           createElement(Row, { key: 'exit', settings: true, label: t('exit'), control: createElement(Button, { variant: 'ghost', label: t('exit'), onClick: noop }) }),
           createElement(Row, { key: 'diagnosticsExport', settings: true, label: t('exportDiagnostics'), control: createElement(Button, { variant: 'ghost', label: t('export'), onClick: noop }) }),

@@ -11,6 +11,7 @@ import { Fragment, createElement, useCallback, useEffect, useMemo, useState } fr
 import { CoreRow } from './core-row.js';
 import { formatMemory, formatTime, plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
+import { exportJson } from '../lib/download.js';
 export function formFromConfig(config) {
   if (!config) return null;
   return {
@@ -447,6 +448,18 @@ export function SettingsPage(props) {
             }
           }) }),
           createElement(Row, { key: 'devtools', settings: true, label: t('developerTools'), control: createElement(Button, { variant: 'ghost', label: t('open'), onClick: noop }) }),
+          createElement(Row, { key: 'diagnoseExport', settings: true, label: t('exportDiagnose'), control: createElement(Button, {
+            variant: 'ghost',
+            icon: 'download',
+            label: t('export'),
+            onClick: function () {
+              apiGet('/diagnose?lines=200').then(function (result) {
+                if (!result || !result.ok) { if (props.notice) props.notice('error', t('diagnoseExportFailed')); return; }
+                exportJson(result.data, 'clash-for-dsh-diagnose');
+                if (props.notice) props.notice('success', t('exportDiagnose'));
+              });
+            }
+          }) }),
           createElement(Row, { key: 'lite', settings: true, label: t('liteModeSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
           createElement(Row, { key: 'exit', settings: true, label: t('exit'), control: createElement(Button, { variant: 'ghost', label: t('exit'), onClick: noop }) }),
           createElement(Row, { key: 'diagnosticsExport', settings: true, label: t('exportDiagnostics'), control: createElement(Button, { variant: 'ghost', label: t('export'), onClick: noop }) }),

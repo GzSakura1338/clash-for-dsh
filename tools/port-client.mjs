@@ -798,7 +798,34 @@ settings = settings.replace(
   "    add('testUrl', form.testUrl.trim());",
   "    add('testUrl', form.testUrl.trim());\n    add('ipv6', !!form.ipv6);\n    add('unifiedDelay', !!form.unifiedDelay);",
 );
+settings = settings.replace(
+  "createElement(Row, { key: 'devtools', settings: true, label: t('developerTools'), control: createElement(Button, { variant: 'ghost', label: t('open'), onClick: noop }) }),",
+  `createElement(Row, { key: 'devtools', settings: true, label: t('developerTools'), control: createElement(Button, { variant: 'ghost', label: t('open'), onClick: noop }) }),
+          createElement(Row, { key: 'diagnoseExport', settings: true, label: t('exportDiagnose'), control: createElement(Button, {
+            variant: 'ghost',
+            icon: 'download',
+            label: t('export'),
+            onClick: function () {
+              apiGet('/diagnose?lines=200').then(function (result) {
+                if (!result || !result.ok) { if (props.notice) props.notice('error', t('diagnoseExportFailed')); return; }
+                exportJson(result.data, 'clash-for-dsh-diagnose');
+                if (props.notice) props.notice('success', t('exportDiagnose'));
+              });
+            }
+          }) }),`,
+);
+settings = settings.replace(
+  "import { apiGet, apiPost } from '../transport.js';",
+  "import { apiGet, apiPost } from '../transport.js';\nimport { exportJson } from '../lib/download.js';",
+);
 fs.writeFileSync(settingsPath, settings);
+
+let diagnoseMessages = fs.readFileSync(messagesPath, 'utf8');
+diagnoseMessages = diagnoseMessages.replace('    "developerTools": "开发者工具",',
+  '    "developerTools": "开发者工具",\n    "exportDiagnose": "导出诊断",\n    "diagnoseExportFailed": "诊断导出失败",');
+diagnoseMessages = diagnoseMessages.replace('    "developerTools": "Developer tools",',
+  '    "developerTools": "Developer tools",\n    "exportDiagnose": "Export diagnostics",\n    "diagnoseExportFailed": "diagnostics export failed",');
+fs.writeFileSync(messagesPath, diagnoseMessages);
 
 // The panel accepts an explicit entry page so the smoke run can render every
 // tab without driving the mouse through the sidebar.
