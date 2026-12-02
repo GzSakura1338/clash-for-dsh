@@ -1912,6 +1912,26 @@ function envShells() {
 
 return __exports(["envExports","envShells"]);
   };
+  __defs["lib/open-external.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+const PROJECT_REPO = 'https://github.com/GzSakura1338/clash-for-dsh';
+const CLASH_DOCS = 'https://clash-verge-rev.github.io/index.html';
+const TELEGRAM_CHANNEL = 'https://t.me/clash_verge_re';
+
+function openExternal(url, options) {
+  const target = options && options.target ? options.target : window;
+  if (!target || typeof target.open !== 'function') return false;
+  try {
+    const handle = target.open(url, '_blank', 'noopener,noreferrer');
+    if (handle && typeof handle.focus === 'function') handle.focus();
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+return __exports(["PROJECT_REPO","CLASH_DOCS","TELEGRAM_CHANNEL","openExternal"]);
+  };
   __defs["lib/ordering.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 const SORT_MODES = ['default', 'delay', 'name'];
@@ -2444,6 +2464,12 @@ let MESSAGES = {
     "nodeMenuCopy": "Copy name",
     "nodeMenuSelect": "Use this node",
     "nodeMenuCopied": "node name copied",
+    "openDocs": "打开文档",
+    "openTelegram": "打开 Telegram 频道",
+    "openRepo": "打开项目仓库",
+    "openDocs": "Open the docs",
+    "openTelegram": "Open the Telegram channel",
+    "openRepo": "Open the project repository",
     "sortDefault": "默认排序",
     "sortDelay": "延迟排序",
     "sortName": "名称排序",
@@ -3328,6 +3354,7 @@ var { TrafficWidget } = __req("charts.js");
 var { LANG, NAV_ITEMS, PAGE_META } = __req("core.js");
 var { detectHostZoom, ensureStyles } = __req("css.js");
 var { NavIcon, VergeBrandIcon } = __req("glyphs.js");
+var { CLASH_DOCS, PROJECT_REPO, TELEGRAM_CHANNEL, openExternal } = __req("lib/open-external.js");
 var { cx, useNarrow, useNotice, useStatusPolling, useTraffic } = __req("hooks.js");
 var { makeT, setPanelLang } = __req("messages.js");
 var { apiGet } = __req("transport.js");
@@ -3343,7 +3370,6 @@ var { ProxiesPage } = __req("tabs/proxies.js");
 var { RulesPage } = __req("tabs/rules.js");
 var { SettingsPage } = __req("tabs/settings.js");
 var { TestPage } = __req("tabs/test.js");
-var { apiGet } = __req("transport.js");
 function ClashProxyPage(props) {
   var [page, setPage] = useState(props.initialPage || 'home');
   var [startPageApplied, setStartPageApplied] = useState(false);
@@ -3512,6 +3538,11 @@ function ClashProxyPage(props) {
   else if (page === 'unlock') pageNode = createElement(UnlockPage, pageProps);
   else pageNode = createElement(HomePage, pageProps);
 
+  var pageLinks = [
+    createElement(Button, { key: 'docs', iconOnly: true, icon: 'help', label: t('openDocs'), onClick: function () { openExternal(CLASH_DOCS); } }),
+    createElement(Button, { key: 'telegram', iconOnly: true, icon: 'telegram', label: t('openTelegram'), onClick: function () { openExternal(TELEGRAM_CHANNEL); } }),
+    createElement(Button, { key: 'github', iconOnly: true, icon: 'github', label: t('openRepo'), onClick: function () { openExternal(PROJECT_REPO); } })
+  ];
   var accentStyle = accent ? { '--clash-primary': accent, '--clash-primary-fill': accent, '--clash-primary-hover': accent, '--clash-ring': accent } : null;
   return createElement('div', { className: 'clash-proxy-panel', lang: lang, 'data-clash-theme': theme, ref: panelRef, style: accentStyle },
     createElement('aside', {
@@ -3578,11 +3609,7 @@ function ClashProxyPage(props) {
             label: t('save'),
             onClick: saveConfig
           }) : null,
-          page === 'settings' ? [
-            createElement(Button, { key: 'manual', iconOnly: true, icon: 'help', label: t('titleTest'), onClick: function () { changePage('test'); } }),
-            createElement(Button, { key: 'feedback', iconOnly: true, icon: 'telegram', label: t('titleLogs'), onClick: function () { changePage('logs'); } }),
-            createElement(Button, { key: 'github', iconOnly: true, icon: 'github', label: t('titleSettings'), onClick: function () {} })
-          ] : null,
+          page === 'settings' ? pageLinks : null,
           page === 'home' ? [
             createElement(Button, { key: 'help', iconOnly: true, icon: 'help', label: t('titleTest'), onClick: function () { changePage('test'); } }),
             createElement(Button, { key: 'feedback', iconOnly: true, icon: 'telegram', label: t('titleLogs'), onClick: function () { changePage('logs'); } }),
@@ -6845,7 +6872,7 @@ function SettingsPage(props) {
                 if (props.notice) props.notice(result && result.ok ? 'success' : 'error', result && result.ok ? t('geoUpdated') : t('geoUpdateFailed'));
               });
             } }), }),
-          createElement(Row, { key: 'tunnels', settings: true, label: t('trafficTunnels'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) })
+          createElement(Row, { key: 'tunnels', settings: true, label: t('trafficTunnels'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () { if (props.navigate) props.navigate('proxies'); } }) })
         ])
       ),
       createElement('div', { className: 'clash-proxy-settings-column' },

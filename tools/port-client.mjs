@@ -1896,3 +1896,78 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   }
   fs.writeFileSync(file, text);
 }
+
+// External links in the panel header.
+{
+  const file = path.join(SRC, 'panel.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('openExternal')) {
+    text = text.replace("import { cx", "import { CLASH_DOCS, PROJECT_REPO, TELEGRAM_CHANNEL, openExternal } from './lib/open-external.js';\nimport { cx", 1);
+    text = text.replace(`          page === 'settings' ? [
+            createElement(Button, { key: 'manual', iconOnly: true, icon: 'help', label: t('titleTest'), onClick: function () { changePage('test'); } }),
+            createElement(Button, { key: 'feedback', iconOnly: true, icon: 'telegram', label: t('titleLogs'), onClick: function () { changePage('logs'); } }),
+            createElement(Button, { key: 'github', iconOnly: true, icon: 'github', label: t('titleSettings'), onClick: function () {} })
+          ] : null,`,
+`          page === 'settings' ? pageLinks : null,`);
+    text = text.replace(`          page === 'home' ? [
+            createElement(Button, { key: 'help', iconOnly: true, icon: 'help', label: t('titleTest'), onClick: function () { changePage('test'); } }),
+            createElement(Button, { key: 'feedback', iconOnly: true, icon: 'telegram', label: t('titleLogs'), onClick: function () { changePage('logs'); } }),
+            createElement(Button, { key: 'github', iconOnly: true, icon: 'github', label: t('titleSettings'), onClick: function () { changePage('settings'); } })
+          ] : null,`,
+`          page === 'home' ? pageLinks : null,`);
+    text = text.replace(`    createElement('main', { className: 'clash-proxy-main' },`,
+`    createElement('main', { className: 'clash-proxy-main' },`);
+    // pageLinks is derived from the translator so it follows the active language.
+    if (!text.includes('var pageLinks')) {
+      text = text.replace(`  var accentStyle = accent ?`,
+`  var pageLinks = [
+    createElement(Button, { key: 'docs', iconOnly: true, icon: 'help', label: t('openDocs'), onClick: function () { openExternal(CLASH_DOCS); } }),
+    createElement(Button, { key: 'telegram', iconOnly: true, icon: 'telegram', label: t('openTelegram'), onClick: function () { openExternal(TELEGRAM_CHANNEL); } }),
+    createElement(Button, { key: 'github', iconOnly: true, icon: 'github', label: t('openRepo'), onClick: function () { openExternal(PROJECT_REPO); } })
+  ];
+  var accentStyle = accent ?`);
+    }
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Copy for the external links.
+{
+  const file = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('openDocs')) {
+    text = text.replace('"sortDefault": "', '"openDocs": "打开文档",\n    "openTelegram": "打开 Telegram 频道",\n    "openRepo": "打开项目仓库",\n    "sortDefault": "');
+    text = text.replace('"sortDefault": "', '"openDocs": "Open the docs",\n    "openTelegram": "Open the Telegram channel",\n    "openRepo": "Open the project repository",\n    "sortDefault": "');
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Tunnels row navigates to the page that shows them.
+{
+  const file = path.join(SRC, 'tabs/settings.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (text.includes('trafficTunnels') && !text.includes("navigate('proxies')")) {
+    text = text.replace("label: t('configure'), onClick: function () {} }) })", "label: t('configure'), onClick: function () { if (props.navigate) props.navigate('proxies'); } }) })");
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Collapse byte-identical duplicated import lines left by overlapping injections.
+{
+  for (const name of fs.readdirSync(SRC)) {
+    if (!name.endsWith('.js')) continue;
+    const file = path.join(SRC, name);
+    const text = fs.readFileSync(file, 'utf8');
+    const lines = text.split('\n');
+    const seen = new Set();
+    const kept = [];
+    for (const line of lines) {
+      if (/^import .+ from '.+';$/.test(line)) {
+        if (seen.has(line)) continue;
+        seen.add(line);
+      }
+      kept.push(line);
+    }
+    if (kept.length !== lines.length) fs.writeFileSync(file, kept.join('\n'));
+  }
+}

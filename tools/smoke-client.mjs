@@ -193,6 +193,7 @@ if (!bundle.includes('data-clash-site')) failures.push('test sites missing');
 if (!bundle.includes('data-clash-test-editor')) failures.push('test site editor missing');
 if (!bundle.includes('clash-proxy-home-profile-select')) failures.push('home profile switcher missing');
 if (!bundle.includes('clash-proxy-lib-option')) failures.push('profile options missing');
+if (!bundle.includes('openExternal')) failures.push('external header links missing');
 if (!bundle.includes('data-clash-backup')) failures.push('backup history missing');
 if (!bundle.includes('data-clash-rule-link')) failures.push('rule link missing');
 if (!bundle.includes('data-clash-rule-count')) failures.push('rule count missing');

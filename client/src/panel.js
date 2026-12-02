@@ -5,6 +5,7 @@ import { TrafficWidget } from './charts.js';
 import { LANG, NAV_ITEMS, PAGE_META } from './core.js';
 import { detectHostZoom, ensureStyles } from './css.js';
 import { NavIcon, VergeBrandIcon } from './glyphs.js';
+import { CLASH_DOCS, PROJECT_REPO, TELEGRAM_CHANNEL, openExternal } from './lib/open-external.js';
 import { cx, useNarrow, useNotice, useStatusPolling, useTraffic } from './hooks.js';
 import { makeT, setPanelLang } from './messages.js';
 import { apiGet } from './transport.js';
@@ -20,7 +21,6 @@ import { ProxiesPage } from './tabs/proxies.js';
 import { RulesPage } from './tabs/rules.js';
 import { SettingsPage } from './tabs/settings.js';
 import { TestPage } from './tabs/test.js';
-import { apiGet } from './transport.js';
 export function ClashProxyPage(props) {
   var [page, setPage] = useState(props.initialPage || 'home');
   var [startPageApplied, setStartPageApplied] = useState(false);
@@ -189,6 +189,11 @@ export function ClashProxyPage(props) {
   else if (page === 'unlock') pageNode = createElement(UnlockPage, pageProps);
   else pageNode = createElement(HomePage, pageProps);
 
+  var pageLinks = [
+    createElement(Button, { key: 'docs', iconOnly: true, icon: 'help', label: t('openDocs'), onClick: function () { openExternal(CLASH_DOCS); } }),
+    createElement(Button, { key: 'telegram', iconOnly: true, icon: 'telegram', label: t('openTelegram'), onClick: function () { openExternal(TELEGRAM_CHANNEL); } }),
+    createElement(Button, { key: 'github', iconOnly: true, icon: 'github', label: t('openRepo'), onClick: function () { openExternal(PROJECT_REPO); } })
+  ];
   var accentStyle = accent ? { '--clash-primary': accent, '--clash-primary-fill': accent, '--clash-primary-hover': accent, '--clash-ring': accent } : null;
   return createElement('div', { className: 'clash-proxy-panel', lang: lang, 'data-clash-theme': theme, ref: panelRef, style: accentStyle },
     createElement('aside', {
@@ -255,11 +260,7 @@ export function ClashProxyPage(props) {
             label: t('save'),
             onClick: saveConfig
           }) : null,
-          page === 'settings' ? [
-            createElement(Button, { key: 'manual', iconOnly: true, icon: 'help', label: t('titleTest'), onClick: function () { changePage('test'); } }),
-            createElement(Button, { key: 'feedback', iconOnly: true, icon: 'telegram', label: t('titleLogs'), onClick: function () { changePage('logs'); } }),
-            createElement(Button, { key: 'github', iconOnly: true, icon: 'github', label: t('titleSettings'), onClick: function () {} })
-          ] : null,
+          page === 'settings' ? pageLinks : null,
           page === 'home' ? [
             createElement(Button, { key: 'help', iconOnly: true, icon: 'help', label: t('titleTest'), onClick: function () { changePage('test'); } }),
             createElement(Button, { key: 'feedback', iconOnly: true, icon: 'telegram', label: t('titleLogs'), onClick: function () { changePage('logs'); } }),

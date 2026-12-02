@@ -463,7 +463,7 @@ export function SettingsPage(props) {
                 if (props.notice) props.notice(result && result.ok ? 'success' : 'error', result && result.ok ? t('geoUpdated') : t('geoUpdateFailed'));
               });
             } }), }),
-          createElement(Row, { key: 'tunnels', settings: true, label: t('trafficTunnels'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) })
+          createElement(Row, { key: 'tunnels', settings: true, label: t('trafficTunnels'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () { if (props.navigate) props.navigate('proxies'); } }) })
         ])
       ),
       createElement('div', { className: 'clash-proxy-settings-column' },
