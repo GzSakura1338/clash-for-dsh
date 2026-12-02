@@ -1,9 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { ClashProxyError } from '../../infra/errors.js';
-import { writeAtomic } from '../../infra/fs-atomic.js';
+import { sha256, writeAtomic } from '../../infra/fs-atomic.js';
 import { resolveBinary, binaryName } from './resolve.js';
 import { verifyBinary } from './verify.js';
+import { writeBinaryRecord } from './record.js';
 
 const RELEASE_BASE = 'https://github.com/MetaCubeX/mihomo/releases/download';
 
@@ -20,9 +21,9 @@ export function assetName(version, platform = process.platform, arch = process.a
   return { file: `mihomo-${target}-${version}.gz`, target };
 }
 
-export async function ensureBinary({ version, cacheDir, fetchImpl = fetch, platform, arch } = {}) {
+export async function ensureBinary({ version, cacheDir, dataDir, fetchImpl = fetch, platform, arch } = {}) {
   try {
-    return resolveBinary({ version, cacheDir });
+    return await resolveBinary({ version, cacheDir, dataDir });
   } catch {
     // missing on disk; fall through to download
   }
@@ -43,6 +44,16 @@ export async function ensureBinary({ version, cacheDir, fetchImpl = fetch, platf
   const { gunzipSync } = await import('node:zlib');
   const plain = gunzipSync(gz);
   await writeAtomic(target, plain, { mode: 0o700 });
+  await verifyBinary(target, { checkExecutable: false });
+  if (dataDir) {
+    await writeBinaryRecord(dataDir, {
+      version,
+      arch: `${platform || process.platform}-${arch || process.arch}`,
+      path: target,
+      sha256: await sha256(target),
+      executable: true,
+    });
+  }
   await verifyBinary(target);
   return target;
 }

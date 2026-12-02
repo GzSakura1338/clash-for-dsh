@@ -167,9 +167,10 @@ export class Engine {
 
   async #resolveBinary() {
     const { paths, settings, log } = this.#deps;
-    const binary = resolveBinary({
+    const binary = await resolveBinary({
       version: settings.binaryVersion,
       cacheDir: paths.cacheDir,
+      dataDir: paths.dataDir,
       overridePath: undefined,
     });
     await verifyBinary(binary);

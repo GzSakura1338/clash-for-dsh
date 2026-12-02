@@ -7,6 +7,7 @@ import { Supervisor } from '../src/kernel/supervisor.js';
 import { waitReady } from '../src/kernel/readiness.js';
 import { HealthMonitor } from '../src/kernel/health.js';
 import { resolveBinary, binaryName } from '../src/kernel/binary/resolve.js';
+import { binaryRecordSummary, recordedBinary, writeBinaryRecord } from '../src/kernel/binary/record.js';
 import { verifyBinary } from '../src/kernel/binary/verify.js';
 import { tmpPaths, quietLog } from './helpers.mjs';
 
@@ -155,19 +156,27 @@ test('supervisor rejects a missing binary', async () => {
 test('binary resolve and verify honour cache layout, override and sha256', async () => {
   const paths = await tmpPaths();
   assert.equal(binaryName('win32'), 'mihomo.exe');
-  assert.throws(
-    () => resolveBinary({ version: 'v1.19.34', cacheDir: paths.cacheDir }),
+  await assert.rejects(
+    resolveBinary({ version: 'v1.19.34', cacheDir: paths.cacheDir }),
     (err) => err.code === 'E_BINARY_RESOLVE',
   );
-  assert.throws(() => resolveBinary({ cacheDir: paths.cacheDir }), (err) => err.code === 'E_BINARY_RESOLVE');
+  await assert.rejects(resolveBinary({ cacheDir: paths.cacheDir }), (err) => err.code === 'E_BINARY_RESOLVE');
 
   const binDir = path.join(paths.cacheDir, 'mihomo', 'v1.19.34');
   await fs.mkdir(binDir, { recursive: true });
   const binary = path.join(binDir, binaryName('linux'));
   await fs.writeFile(binary, '#!/bin/sh\nexit 0\n', { mode: 0o700 });
-  assert.equal(resolveBinary({ version: 'v1.19.34', cacheDir: paths.cacheDir }), binary);
-  assert.equal(resolveBinary({ overridePath: binary, cacheDir: paths.cacheDir }), binary);
-  assert.throws(() => resolveBinary({ overridePath: '/nope/mihomo', cacheDir: paths.cacheDir }), (err) => err.code === 'E_BINARY_RESOLVE');
+  assert.equal(await resolveBinary({ version: 'v1.19.34', cacheDir: paths.cacheDir }), binary);
+  assert.equal(await resolveBinary({ overridePath: binary, cacheDir: paths.cacheDir }), binary);
+  await assert.rejects(resolveBinary({ overridePath: '/nope/mihomo', cacheDir: paths.cacheDir }), (err) => err.code === 'E_BINARY_RESOLVE');
+
+  const record = await writeBinaryRecord(paths.dataDir, { version: 'v1.19.34', path: binary, sha256: 'x', executable: true });
+  assert.equal(record, true);
+  assert.deepEqual((await binaryRecordSummary(paths.dataDir)).versions, ['v1.19.34']);
+  assert.equal(await recordedBinary(paths.dataDir, 'v1.19.34'), binary);
+  assert.equal(await recordedBinary(paths.dataDir, 'v1.19.35'), undefined);
+  const elsewhere = await fs.mkdtemp(path.join(paths.cacheDir, 'else-'));
+  assert.equal(await resolveBinary({ version: 'v1.19.34', cacheDir: elsewhere, dataDir: paths.dataDir }), binary);
 
   // /tmp is mounted noexec in this container, so the X_OK branch is exercised separately below.
   assert.equal(await verifyBinary(binary, { checkExecutable: false }), true);
