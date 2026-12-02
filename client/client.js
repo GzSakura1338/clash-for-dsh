@@ -6892,7 +6892,7 @@ var { headStateHint } = __req("lib/head-state.js");
 
 const HEAD_STYLE_ID = 'clash-proxy-head-styles';
 const HEAD_CSS = `
-.clash-proxy-head-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.clash-proxy-head-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; max-height: 268px; overflow-y: auto; }
 .clash-proxy-head-row { display: flex; align-items: center; gap: 8px; font-size: 12px; width: 100%; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .clash-proxy-head-row:hover { background: var(--bg-hover); }
 .clash-proxy-head-row.is-focused { background: var(--clash-primary-fill); }
@@ -6945,7 +6945,7 @@ function ProxyHead(props) {
     }),
   },
     chosen.length
-      ? createElement('div', { className: 'clash-proxy-head-grid' }, chosen.slice(0, 6).map((group) => {
+      ? createElement('div', { className: 'clash-proxy-head-grid', 'data-clash-head-grid': String(chosen.length) }, chosen.map((group) => {
         const nodes = props.map && props.map[group.name];
         const current = group.now || '';
         const node = nodes && nodes.get ? nodes.get(current) : (nodes || {})[current];

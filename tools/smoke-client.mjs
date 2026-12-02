@@ -266,6 +266,7 @@ if (!bundle.includes('data-clash-paste')) failures.push('profile paste field mis
 if (!bundle.includes('data-clash-dav')) failures.push('webdav panel missing');
 if (!bundle.includes('data-clash-node-menu')) failures.push('node menu missing');
 if (bundle.includes('onClick: noop')) failures.push('a control is still wired to noop');
+if (bundle.includes('chosen.slice(0, 6)')) failures.push('the head card still truncates its group list');
 if (!bundle.includes('clash-proxy-lib-drop')) failures.push('profile drop import missing');
 if (!bundle.includes('ruleTypeFilter')) failures.push('rule type filter missing');
 if (!bundle.includes('backup/restore')) failures.push('backup card missing');
