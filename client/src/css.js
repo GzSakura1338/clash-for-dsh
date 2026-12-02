@@ -352,12 +352,12 @@ export let PANEL_CSS = [
   /* Sidebar, page shell and shared controls mirror the Verge layout. */
   .clash-proxy-panel {
     --clash-shell: #f5f5f5;
-    --clash-bg-app: #ececec;
+    --clash-bg-app: #f5f5f5;
     --clash-bg-card: #fff;
     --clash-bg-sunken: #f5f5f5;
-    --clash-primary: #3b82f6;
-    --clash-primary-fill: #3b82f6;
-    --clash-primary-hover: #3478e6;
+    --clash-primary: #007aff;
+    --clash-primary-fill: #007aff;
+    --clash-primary-hover: #3d94ff;
     --clash-text: #000;
     --clash-text-2: #3c3c43;
     --clash-text-3: #8e8e93;

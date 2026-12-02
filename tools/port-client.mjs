@@ -1470,6 +1470,19 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   fs.writeFileSync(messages, mtext);
 }
 
+// Light palette matches the desktop theme: iOS blue on the F5F5F5 surface.
+{
+  const file = path.join(SRC, 'css.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (text.includes('--clash-primary: #3b82f6;')) {
+    text = text.replace('--clash-primary: #3b82f6;', '--clash-primary: #007aff;', 1);
+    text = text.replace('--clash-primary-fill: #3b82f6;', '--clash-primary-fill: #007aff;', 1);
+    text = text.replace('--clash-primary-hover: #3478e6;', '--clash-primary-hover: #3d94ff;', 1);
+    text = text.replace('--clash-bg-app: #ececec;', '--clash-bg-app: #f5f5f5;', 1);
+  }
+  fs.writeFileSync(file, text);
+}
+
 // Traffic graph: keep two minutes of samples at one second each, like the
 // desktop panel.
 {
