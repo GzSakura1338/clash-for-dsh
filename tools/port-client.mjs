@@ -1530,6 +1530,27 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   fs.writeFileSync(messages, mtext);
 }
 
+// Connections: show the current rate with the transferred total underneath.
+{
+  const norm = path.join(SRC, 'normalize.js');
+  let text = fs.readFileSync(norm, 'utf8');
+  if (!text.includes('upSpeed')) {
+    text = text.replace("      upload: toNumberOrNull(entry.upload) || 0,\n      download: toNumberOrNull(entry.download) || 0,",
+      "      upload: toNumberOrNull(entry.upload) || 0,\n      download: toNumberOrNull(entry.download) || 0,\n      upSpeed: toNumberOrNull(entry.upSpeed),\n      downSpeed: toNumberOrNull(entry.downSpeed),", 1);
+  }
+  fs.writeFileSync(norm, text);
+
+  const file = path.join(SRC, 'tabs/connections.js');
+  let conn = fs.readFileSync(file, 'utf8');
+  if (!conn.includes('clash-proxy-conn-rate')) {
+    conn = conn.replace("                createElement('td', { className: 'clash-proxy-is-num' }, formatBytes(entry.upload) || t('noneDash')),\n                createElement('td', { className: 'clash-proxy-is-num' }, formatBytes(entry.download) || t('noneDash')),",
+      "                createElement('td', { className: 'clash-proxy-is-num clash-proxy-conn-rate' }, speedCell(entry, 'upSpeed', t)),\n                createElement('td', { className: 'clash-proxy-is-num clash-proxy-conn-rate' }, speedCell(entry, 'downSpeed', t)),", 1);
+    conn = conn.replace("export function SearchFilter(props) {",
+      "export function speedCell(entry, key, t) {\n  var rate = entry[key];\n  var total = key === 'upSpeed' ? entry.upload : entry.download;\n  return createElement(Fragment, null,\n    createElement('span', { className: 'clash-proxy-conn-rate-now' }, rate === null || rate === undefined ? t('noneDash') : formatBytes(rate) + '/s'),\n    createElement('span', { className: 'clash-proxy-conn-rate-total' }, formatBytes(total) || t('noneDash')));\n}\n\nexport function SearchFilter(props) {", 1);
+  }
+  fs.writeFileSync(file, conn);
+}
+
 // Log lines: our logger writes "<time> <LEVEL> [scope] message"; parse that
 // shape so the panel knows the real level and scope.
 {
@@ -1760,6 +1781,10 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   if (!text.includes('clash-proxy-diag-log {')) {
     text = text.replace("export let PANEL_CSS = [\n",
       "export let PANEL_CSS = [\n  '.clash-proxy-diag-logs { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--divider-color); }',\n  '.clash-proxy-diag-log { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }',\n  '.clash-proxy-diag-log-scope { flex: 0 0 auto; padding: 0 5px; border-radius: 4px; background: var(--background-color); color: var(--clash-text-3); }',\n  '.clash-proxy-diag-log-level { flex: 0 0 44px; color: var(--clash-text-3); font-variant-numeric: tabular-nums; }',\n  '.clash-proxy-diag-log-msg { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',\n", 1);
+  }
+  if (!text.includes('clash-proxy-conn-rate-now')) {
+    text = text.replace("export let PANEL_CSS = [\n",
+      "export let PANEL_CSS = [\n  '.clash-proxy-conn-rate { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }',\n  '.clash-proxy-conn-rate-now { font-variant-numeric: tabular-nums; }',\n  '.clash-proxy-conn-rate-total { font-size: 11px; color: var(--clash-text-3); font-variant-numeric: tabular-nums; }',\n", 1);
   }
   if (!text.includes('clash-proxy-filter-clear')) {
     text = text.replace("export let PANEL_CSS = [\n",

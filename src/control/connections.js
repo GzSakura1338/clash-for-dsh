@@ -1,5 +1,19 @@
 import { ClashProxyError } from '../infra/errors.js';
 
+export function attachRates(items, previous, nowMs) {
+  if (!previous || !previous.at) return { items: items.map((entry) => ({ ...entry, upSpeed: null, downSpeed: null })), at: nowMs };
+  const seconds = Math.max(0.001, (nowMs - previous.at) / 1000);
+  const prior = previous.byId;
+  const enriched = items.map((entry) => {
+    const before = prior.get(entry.id);
+    if (!before) return { ...entry, upSpeed: null, downSpeed: null };
+    const up = Math.max(0, entry.upload - before.upload) / seconds;
+    const down = Math.max(0, entry.download - before.download) / seconds;
+    return { ...entry, upSpeed: up, downSpeed: down };
+  });
+  return { items: enriched, at: nowMs };
+}
+
 export async function getConnections(client) {
   const data = await client.get('/connections');
   const raw = Array.isArray(data?.connections) ? data.connections : [];

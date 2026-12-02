@@ -7,7 +7,7 @@ import { getVersion } from '../src/control/version.js';
 import { getProxies, selectProxy, getDelay } from '../src/control/proxies.js';
 import { getRules, setMode } from '../src/control/rules.js';
 import { getRuleProviders, updateRuleProvider } from '../src/control/providers.js';
-import { getConnections, closeConnection, closeConnections } from '../src/control/connections.js';
+import { attachRates, getConnections, closeConnection, closeConnections } from '../src/control/connections.js';
 import { getTraffic } from '../src/control/traffic.js';
 import { getConfigs, patchConfigs, updateGeo } from '../src/control/configs.js';
 import { isPortFree, pickFreePort } from '../src/control/ports.js';
@@ -260,3 +260,20 @@ test('updateGeo posts to the controller geo endpoint', async () => {
   assert.equal(result.updated, true);
   assert.deepEqual(seen, [['POST', '/configs/geo']]);
 });
+
+test('attachRates derives per connection rates from the previous sample', () => {
+  const first = attachRates([{ id: 'a', upload: 0, download: 0 }], null, 1000);
+  assert.equal(first.items[0].upSpeed, null);
+  const second = attachRates(
+    [{ id: 'a', upload: 200, download: 1000 }, { id: 'b', upload: 1, download: 1 }],
+    { at: 1000, byId: new Map([['a', { upload: 0, download: 0 }]]) },
+    2000
+  );
+  assert.equal(second.items[0].upSpeed, 200);
+  assert.equal(second.items[0].downSpeed, 1000);
+  assert.equal(second.items[1].upSpeed, null);
+  assert.equal(second.at, 2000);
+  const clamped = attachRates([{ id: 'a', upload: 10, download: 10 }], { at: 2000, byId: new Map([['a', { upload: 500, download: 500 }]]) }, 3000);
+  assert.equal(clamped.items[0].upSpeed, 0);
+});
+

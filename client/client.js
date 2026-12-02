@@ -225,6 +225,9 @@ let PANEL_CSS = [
   '.clash-proxy-node-menu{position:fixed;z-index:40;display:flex;flex-direction:column;min-width:140px;padding:4px;border-radius:8px;border:1px solid var(--clash-border);background:var(--clash-bg-card);box-shadow:0 8px 24px rgba(0,0,0,0.28);} .clash-proxy-node-menu-item{appearance:none;border:0;background:transparent;color:var(--clash-text);font-family:inherit;font-size:12px;text-align:left;padding:6px 8px;border-radius:6px;cursor:pointer;} .clash-proxy-node-menu-item:hover{background:var(--clash-bg-hover);}',  '.clash-proxy-rule-count { margin-left: auto; font-size: 12px; color: var(--clash-text-3); font-variant-numeric: tabular-nums; }',
   '.clash-proxy-filter-clear { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--background-color); color: var(--clash-text-3); cursor: pointer; }',
   '.clash-proxy-filter-clear:hover { color: var(--clash-text-1); border-color: var(--primary-main); }',
+  '.clash-proxy-conn-rate { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }',
+  '.clash-proxy-conn-rate-now { font-variant-numeric: tabular-nums; }',
+  '.clash-proxy-conn-rate-total { font-size: 11px; color: var(--clash-text-3); font-variant-numeric: tabular-nums; }',
   '.clash-proxy-diag-logs { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--divider-color); }',
   '.clash-proxy-diag-log { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }',
   '.clash-proxy-diag-log-scope { flex: 0 0 auto; padding: 0 5px; border-radius: 4px; background: var(--background-color); color: var(--clash-text-3); }',
@@ -3283,6 +3286,8 @@ function normalizeConnections(data) {
       chains: chains,
       upload: toNumberOrNull(entry.upload) || 0,
       download: toNumberOrNull(entry.download) || 0,
+      upSpeed: toNumberOrNull(entry.upSpeed),
+      downSpeed: toNumberOrNull(entry.downSpeed),
       start: entry.start === undefined ? null : entry.start,
       startMs: timestampMs(entry.start)
     });
@@ -4171,8 +4176,8 @@ function ConnectionsPage(props) {
                 createElement('td', { className: 'clash-proxy-conn-chains clash-proxy-is-optional' },
                   connectionChainText(entry) || t('noneDash')
                 ),
-                createElement('td', { className: 'clash-proxy-is-num' }, formatBytes(entry.upload) || t('noneDash')),
-                createElement('td', { className: 'clash-proxy-is-num' }, formatBytes(entry.download) || t('noneDash')),
+                createElement('td', { className: 'clash-proxy-is-num clash-proxy-conn-rate' }, speedCell(entry, 'upSpeed', t)),
+                createElement('td', { className: 'clash-proxy-is-num clash-proxy-conn-rate' }, speedCell(entry, 'downSpeed', t)),
                 createElement('td', { className: 'clash-proxy-is-num' }, formatDuration(entry.startMs, nowMs)),
                 createElement('td', null,
                   createElement('div', { className: 'clash-proxy-conn-actions' },
@@ -4196,6 +4201,14 @@ function ConnectionsPage(props) {
 }
 
 // ------------------------------------------------------------- rules page
+
+function speedCell(entry, key, t) {
+  var rate = entry[key];
+  var total = key === 'upSpeed' ? entry.upload : entry.download;
+  return createElement(Fragment, null,
+    createElement('span', { className: 'clash-proxy-conn-rate-now' }, rate === null || rate === undefined ? t('noneDash') : formatBytes(rate) + '/s'),
+    createElement('span', { className: 'clash-proxy-conn-rate-total' }, formatBytes(total) || t('noneDash')));
+}
 
 function SearchFilter(props) {
   var flags = [
@@ -4250,7 +4263,7 @@ function InboxState(props) {
   );
 }
 
-return __exports(["connectionChainText","ConnectionsPage","SearchFilter","filterMatcher","InboxState"]);
+return __exports(["connectionChainText","ConnectionsPage","speedCell","SearchFilter","filterMatcher","InboxState"]);
   };
   __defs["tabs/core-row.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };

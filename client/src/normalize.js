@@ -313,6 +313,8 @@ export function normalizeConnections(data) {
       chains: chains,
       upload: toNumberOrNull(entry.upload) || 0,
       download: toNumberOrNull(entry.download) || 0,
+      upSpeed: toNumberOrNull(entry.upSpeed),
+      downSpeed: toNumberOrNull(entry.downSpeed),
       start: entry.start === undefined ? null : entry.start,
       startMs: timestampMs(entry.start)
     });

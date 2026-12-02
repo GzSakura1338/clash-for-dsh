@@ -2,7 +2,7 @@ import { getVersion } from '../../control/version.js';
 import { getProxies } from '../../control/proxies.js';
 import { getRules } from '../../control/rules.js';
 import { getRuleProviders } from '../../control/providers.js';
-import { getConnections } from '../../control/connections.js';
+import { attachRates, getConnections } from '../../control/connections.js';
 import { getTraffic } from '../../control/traffic.js';
 import { urlHost } from '../../infra/log.js';
 import { subscriptionSummary } from './config.js';
@@ -62,8 +62,16 @@ export function proxiesOf(engine) {
 export function trafficOf(engine) {
   return getTraffic(engine.client);
 }
-export function connectionsOf(engine) {
-  return getConnections(engine.client);
+const RATE_MEMO = new WeakMap();
+
+export async function connectionsOf(engine) {
+  const snapshot = await getConnections(engine.client);
+  const previous = RATE_MEMO.get(engine);
+  const now = Date.now();
+  const byId = new Map(snapshot.items.map((entry) => [entry.id, { upload: entry.upload, download: entry.download }]));
+  const { items } = attachRates(snapshot.items, previous, now);
+  RATE_MEMO.set(engine, { at: now, byId });
+  return { ...snapshot, items };
 }
 export function ruleProvidersOf(engine) {
   return getRuleProviders(engine.client);

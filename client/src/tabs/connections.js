@@ -283,8 +283,8 @@ export function ConnectionsPage(props) {
                 createElement('td', { className: 'clash-proxy-conn-chains clash-proxy-is-optional' },
                   connectionChainText(entry) || t('noneDash')
                 ),
-                createElement('td', { className: 'clash-proxy-is-num' }, formatBytes(entry.upload) || t('noneDash')),
-                createElement('td', { className: 'clash-proxy-is-num' }, formatBytes(entry.download) || t('noneDash')),
+                createElement('td', { className: 'clash-proxy-is-num clash-proxy-conn-rate' }, speedCell(entry, 'upSpeed', t)),
+                createElement('td', { className: 'clash-proxy-is-num clash-proxy-conn-rate' }, speedCell(entry, 'downSpeed', t)),
                 createElement('td', { className: 'clash-proxy-is-num' }, formatDuration(entry.startMs, nowMs)),
                 createElement('td', null,
                   createElement('div', { className: 'clash-proxy-conn-actions' },
@@ -308,6 +308,14 @@ export function ConnectionsPage(props) {
 }
 
 // ------------------------------------------------------------- rules page
+
+export function speedCell(entry, key, t) {
+  var rate = entry[key];
+  var total = key === 'upSpeed' ? entry.upload : entry.download;
+  return createElement(Fragment, null,
+    createElement('span', { className: 'clash-proxy-conn-rate-now' }, rate === null || rate === undefined ? t('noneDash') : formatBytes(rate) + '/s'),
+    createElement('span', { className: 'clash-proxy-conn-rate-total' }, formatBytes(total) || t('noneDash')));
+}
 
 export function SearchFilter(props) {
   var flags = [
