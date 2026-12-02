@@ -2001,3 +2001,27 @@ export function Button(props) {
   }
   fs.writeFileSync(file, text);
 }
+
+// Node filtering runs through a tested helper.
+{
+  const file = path.join(SRC, 'tabs/proxies.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('visibleNodeChips')) {
+    text = text.replace("import { sortNodes } from '../lib/ordering.js';", "import { sortNodes, visibleNodeChips } from '../lib/ordering.js';");
+    text = text.replace(`    if (searchGroup === group.name && nodeQuery) {
+      nodes = nodes.filter(function (node) { return includesText(node.name, nodeQuery); });
+    }
+    if (hideUnavailable[group.name]) {
+      nodes = nodes.filter(function (node) { return (groupNodeDelay(overlay, group.name, node) || 0) > 0; });
+    }`,
+`    if ((searchGroup === group.name && nodeQuery) || hideUnavailable[group.name]) {
+      nodes = visibleNodeChips(nodes, {
+        query: searchGroup === group.name ? nodeQuery : '',
+        matches: includesText,
+        hideUnavailable: !!hideUnavailable[group.name],
+        delayOf: function (node) { return groupNodeDelay(overlay, group.name, node); }
+      });
+    }`);
+  }
+  fs.writeFileSync(file, text);
+}

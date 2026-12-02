@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { filterConnections, mergeGroupDelays, orderConnections, sortConnections, sortNodes } from '../client/src/lib/ordering.js';
+import { filterConnections, mergeGroupDelays, orderConnections, sortConnections, sortNodes, visibleNodeChips } from '../client/src/lib/ordering.js';
 import { sayExpire, usageText } from '../client/src/lib/usage.js';
 import { copyText } from '../client/src/lib/clipboard.js';
 import { dirOfFile } from '../client/src/lib/paths.js';
@@ -143,4 +143,16 @@ test('sanitizeLabel degrades gracefully on empty and ascii input', () => {
   assert.equal(sanitizeLabel('direct').plain, 'direct');
   assert.equal(sanitizeLabel(null).plain, '');
   assert.equal(sanitizeLabel(42).plain, '42');
+});
+
+test('visibleNodeChips filters blank delays and query matches', () => {
+  const nodes = [{ name: 'HK 01', delay: 40 }, { name: 'JP 02', delay: 0 }, { name: 'US 03', delay: null }];
+  const delays = { 'HK 01': 40, 'JP 02': 0, 'US 03': null };
+  const delayOf = (node) => delays[node.name];
+  assert.deepEqual(visibleNodeChips(nodes, { hideUnavailable: true, delayOf }).map((n) => n.name), ['HK 01']);
+  const matches = (name, query) => String(name).toLowerCase().indexOf(String(query).toLowerCase()) >= 0;
+  assert.deepEqual(visibleNodeChips(nodes, { query: 'jp', matches }).map((n) => n.name), ['JP 02']);
+  assert.deepEqual(visibleNodeChips(nodes, { query: 'jp', matches, hideUnavailable: true, delayOf }), []);
+  assert.deepEqual(visibleNodeChips(null, {}), []);
+  assert.deepEqual(visibleNodeChips(nodes, {}).length, 3);
 });

@@ -12,7 +12,7 @@ import { copyText } from '../lib/clipboard.js';
 import { Fragment, createElement, useCallback, useEffect, useRef, useState } from '../react.js';
 import { plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
-import { sortNodes } from '../lib/ordering.js';
+import { sortNodes, visibleNodeChips } from '../lib/ordering.js';
 import { ProxyHead } from './proxy-head.js';
 export function groupNodeDelay(overlay, groupName, node) {
   var bucket = overlay[groupName];
@@ -268,11 +268,13 @@ export function ProxiesPage(props) {
     if (sortGroups[group.name]) nodes = nodes.slice().sort(function (a, b) {
       return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);
     });
-    if (searchGroup === group.name && nodeQuery) {
-      nodes = nodes.filter(function (node) { return includesText(node.name, nodeQuery); });
-    }
-    if (hideUnavailable[group.name]) {
-      nodes = nodes.filter(function (node) { return (groupNodeDelay(overlay, group.name, node) || 0) > 0; });
+    if ((searchGroup === group.name && nodeQuery) || hideUnavailable[group.name]) {
+      nodes = visibleNodeChips(nodes, {
+        query: searchGroup === group.name ? nodeQuery : '',
+        matches: includesText,
+        hideUnavailable: !!hideUnavailable[group.name],
+        delayOf: function (node) { return groupNodeDelay(overlay, group.name, node); }
+      });
     }
     var busy = !!testing[group.name];
     var focused = focusGroup === group.name;

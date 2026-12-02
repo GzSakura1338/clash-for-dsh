@@ -42,3 +42,17 @@ export function mergeGroupDelays(previous, groupName, delays) {
 export function effectiveFilter(choices, value) {
   return choices.includes(value) ? value : '';
 }
+
+export function visibleNodeChips(nodes, options) {
+  const list = Array.isArray(nodes) ? nodes : [];
+  const opts = options || {};
+  const delayOf = typeof opts.delayOf === 'function' ? opts.delayOf : () => 0;
+  let next = list;
+  if (opts.query && typeof opts.matches === 'function') {
+    next = next.filter((node) => opts.matches(node.name, opts.query));
+  }
+  if (opts.hideUnavailable) {
+    next = next.filter((node) => (delayOf(node) || 0) > 0);
+  }
+  return next;
+}

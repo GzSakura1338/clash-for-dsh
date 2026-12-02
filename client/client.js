@@ -1979,7 +1979,21 @@ function effectiveFilter(choices, value) {
   return choices.includes(value) ? value : '';
 }
 
-return __exports(["SORT_MODES","sortNodes","filterConnections","sortConnections","orderConnections","clampDelay","mergeGroupDelays","effectiveFilter"]);
+function visibleNodeChips(nodes, options) {
+  const list = Array.isArray(nodes) ? nodes : [];
+  const opts = options || {};
+  const delayOf = typeof opts.delayOf === 'function' ? opts.delayOf : () => 0;
+  let next = list;
+  if (opts.query && typeof opts.matches === 'function') {
+    next = next.filter((node) => opts.matches(node.name, opts.query));
+  }
+  if (opts.hideUnavailable) {
+    next = next.filter((node) => (delayOf(node) || 0) > 0);
+  }
+  return next;
+}
+
+return __exports(["SORT_MODES","sortNodes","filterConnections","sortConnections","orderConnections","clampDelay","mergeGroupDelays","effectiveFilter","visibleNodeChips"]);
   };
   __defs["lib/paths.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
@@ -5788,7 +5802,7 @@ var { copyText } = __req("lib/clipboard.js");
 var { Fragment, createElement, useCallback, useEffect, useRef, useState } = __req("react.js");
 var { plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
-var { sortNodes } = __req("lib/ordering.js");
+var { sortNodes, visibleNodeChips } = __req("lib/ordering.js");
 var { ProxyHead } = __req("tabs/proxy-head.js");
 function groupNodeDelay(overlay, groupName, node) {
   var bucket = overlay[groupName];
@@ -6044,11 +6058,13 @@ function ProxiesPage(props) {
     if (sortGroups[group.name]) nodes = nodes.slice().sort(function (a, b) {
       return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);
     });
-    if (searchGroup === group.name && nodeQuery) {
-      nodes = nodes.filter(function (node) { return includesText(node.name, nodeQuery); });
-    }
-    if (hideUnavailable[group.name]) {
-      nodes = nodes.filter(function (node) { return (groupNodeDelay(overlay, group.name, node) || 0) > 0; });
+    if ((searchGroup === group.name && nodeQuery) || hideUnavailable[group.name]) {
+      nodes = visibleNodeChips(nodes, {
+        query: searchGroup === group.name ? nodeQuery : '',
+        matches: includesText,
+        hideUnavailable: !!hideUnavailable[group.name],
+        delayOf: function (node) { return groupNodeDelay(overlay, group.name, node); }
+      });
     }
     var busy = !!testing[group.name];
     var focused = focusGroup === group.name;
