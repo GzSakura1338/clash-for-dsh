@@ -48,7 +48,8 @@ export function nodeChips(node) {
     chips.push('UDP', 'XUDP');
   }
   var name = String((node && node.name) || '');
-  if (/(^|[^A-Za-z])UDP/i.test(name) && chips.join(',') !== 'UDP') chips.push('UDP');
+  // groups-patch
+  if (/(^|[^A-Za-z])UDP/i.test(name) && chips.indexOf('UDP') < 0) chips.push('UDP');
   var match = name.match(/\[([^\]]{1,18})\]/g) || [];
   for (var i = 0; i < match.length && chips.length < 4; i += 1) {
     var token = match[i].slice(1, -1).trim();
@@ -81,8 +82,15 @@ export function maxOf(list) {
 export function averageOf(list) {
   if (!list || !list.length) return null;
   var total = 0;
-  for (var i = 0; i < list.length; i += 1) total += list[i];
-  return Math.round(total / list.length);
+  var counted = 0;
+  for (var i = 0; i < list.length; i += 1) {
+    var value = Number(list[i]);
+    if (!isFinite(value)) continue;
+    total += value;
+    counted += 1;
+  }
+  if (!counted) return null;
+  return Math.round(total / counted);
 }
 
 export function chunkList(list, size) {

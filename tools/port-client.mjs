@@ -1585,6 +1585,19 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   fs.writeFileSync(file, text);
 }
 
+// Group helpers: dedupe the UDP hint and keep averageOf from returning NaN.
+{
+  const file = path.join(SRC, 'groups.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('groups-patch')) {
+    text = text.replace("  if (/(^|[^A-Za-z])UDP/i.test(name) && chips.join(',') !== 'UDP') chips.push('UDP');",
+      "  // groups-patch\n  if (/(^|[^A-Za-z])UDP/i.test(name) && chips.indexOf('UDP') < 0) chips.push('UDP');", 1);
+    text = text.replace("  var total = 0;\n  for (var i = 0; i < list.length; i += 1) total += list[i];\n  return Math.round(total / list.length);",
+      "  var total = 0;\n  var counted = 0;\n  for (var i = 0; i < list.length; i += 1) {\n    var value = Number(list[i]);\n    if (!isFinite(value)) continue;\n    total += value;\n    counted += 1;\n  }\n  if (!counted) return null;\n  return Math.round(total / counted);", 1);
+    fs.writeFileSync(file, text);
+  }
+}
+
 // Failed state label: the engine has a distinct `failed` state after restarts run out.
 {
   const file = path.join(SRC, 'normalize.js');
