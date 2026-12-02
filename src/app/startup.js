@@ -3,6 +3,7 @@ import { ClashProxyError } from '../infra/errors.js';
 import { stringifyYaml } from '../infra/yaml.js';
 import { writeAtomic } from '../infra/fs-atomic.js';
 import { buildArgs } from '../kernel/args.js';
+import { runStartupScript } from '../kernel/startup-script.js';
 import { Supervisor } from '../kernel/supervisor.js';
 import { waitReady } from '../kernel/readiness.js';
 import { HealthMonitor } from '../kernel/health.js';
@@ -123,6 +124,7 @@ export class Engine {
     const { runtime, settings } = this.#deps;
     if (settings.mode === 'external') {
       runtime.setHealth({ kernel: 'external' });
+      await runStartupScript({ path: settings.startupScript, log: this.#deps.log });
       return { mode: 'external' };
     }
     if (this.#supervisor?.running) return { pid: this.#supervisor.pid };
@@ -158,6 +160,7 @@ export class Engine {
       this.#startMonitors();
       await this.#persist();
       runtime.setHealth({ kernel: 'running', controller: 'ready' });
+      await runStartupScript({ path: settings.startupScript, log: this.#deps.log });
       return { pid: supervisor.pid };
     } catch (err) {
       await this.#rollback(policy, err);

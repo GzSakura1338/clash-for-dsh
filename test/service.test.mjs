@@ -57,7 +57,7 @@ const YAML = 'proxies:\n  - name: node-a\n    type: ss\n    server: 1.1.1.1\n   
 test('readConfig exposes editable fields and paths without secrets', async () => {
   const deps = await buildDeps();
   const config = await readConfig(deps);
-  assert.equal(config.editableFields.length, 21);
+  assert.equal(config.editableFields.length, 22);
   assert.ok(config.restartFields.includes('mixedPort'));
   assert.equal(config.dataDir, deps.paths.dataDir);
   assert.equal(config.runtimeConfigPath, deps.paths.runtimePath);
@@ -358,4 +358,13 @@ test('startPage is a known panel page', async () => {
   const after = await service.updateConfig({ startPage: 'proxies' });
   assert.equal(after.startPage, 'proxies');
   await assert.rejects(() => service.updateConfig({ startPage: 'nope' }), (error) => error.code === 'E_CONFIG_VALUE');
+});
+
+test('startupScript round-trips and is trimmed', async () => {
+  const engine = recordingEngine();
+  const deps = await buildDeps({ engine });
+  const service = new ClashProxyService(deps);
+  const after = await service.updateConfig({ startupScript: '  /usr/local/bin/warm.sh  ' });
+  assert.equal(after.startupScript, '/usr/local/bin/warm.sh');
+  assert.equal(after.startPage, 'home');
 });

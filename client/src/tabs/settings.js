@@ -464,7 +464,7 @@ export function SettingsPage(props) {
             options: NAV_ITEMS.map(function (item) { return { value: item.id, label: t(item.labelKey) }; }),
             onChange: function (event) { updateField('startPage', event.target.value); }
           }) }),
-          createElement(Row, { key: 'startupScript', settings: true, label: t('startupScript'), control: createElement('button', { type: 'button', className: 'clash-proxy-linklike' }, t('browse')) }),
+          textRow('startupScript', 'fieldStartupScript', 'fieldStartupScriptHint', true),
           createElement(Row, { key: 'themeSettings', settings: true, label: t('themeSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
           createElement(Row, { key: 'layout', settings: true, label: t('interfaceSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
           createElement(Row, { key: 'misc', settings: true, label: t('miscSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),

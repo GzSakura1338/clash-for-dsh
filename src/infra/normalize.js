@@ -74,6 +74,7 @@ export function normalizeConfig(input) {
     language: pickEnum('language', source.language),
     connectionsLayout: pickEnum('connectionsLayout', source.connectionsLayout),
     startPage: pickEnum('startPage', source.startPage),
+    startupScript: pickString('startupScript', source.startupScript, ''),
     healthIntervalMs: pickNumber(source.healthIntervalMs, DEFAULTS.healthIntervalMs, { min: 10000 }),
     autoUpdateProfileHours: pickNumber(source.autoUpdateProfileHours, DEFAULTS.autoUpdateProfileHours, { min: 0 }),
     ipv6: pickBoolean(source.ipv6, DEFAULTS.ipv6),
@@ -126,7 +127,7 @@ export function validatePatch(current, patch) {
 
   const next = normalizeConfig({ ...current, ...patch });
   for (const key of Object.keys(patch)) {
-    if (key === 'profilePath' || key === 'externalProxyUrl' || key === 'testUrl' || key === 'subscriptionUserAgent') {
+    if (key === 'profilePath' || key === 'externalProxyUrl' || key === 'testUrl' || key === 'subscriptionUserAgent' || key === 'startupScript') {
       continue;
     }
     if (key === 'testSites') {

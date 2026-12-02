@@ -1231,3 +1231,27 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   }
   fs.writeFileSync(file, text);
 }
+
+// Settings page: the startup script is a real path setting.
+{
+  const file = path.join(SRC, 'tabs/settings.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('fieldStartupScript')) {
+    text = text.replace(
+      "          createElement(Row, { key: 'startupScript', settings: true, label: t('startupScript'), control: createElement('button', { type: 'button', className: 'clash-proxy-linklike' }, t('browse')) }),",
+      "          textRow('startupScript', 'fieldStartupScript', 'fieldStartupScriptHint', true),",
+    );
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Copy for the startup script row.
+{
+  const file = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('fieldStartupScript')) {
+    text = text.replace('"themeSettings": "', '"fieldStartupScript": "启动脚本",\n    "fieldStartupScriptHint": "内核启动后执行的绝对路径（留空关闭）",\n    "themeSettings": "');
+    text = text.replace('"themeSettings": "', '"fieldStartupScript": "Startup script",\n    "fieldStartupScriptHint": "absolute path run after the kernel starts (empty disables)",\n    "themeSettings": "');
+  }
+  fs.writeFileSync(file, text);
+}
