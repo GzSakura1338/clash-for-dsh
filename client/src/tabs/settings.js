@@ -4,6 +4,7 @@
 import { CONFIG_LOG_LEVEL_OPTIONS } from '../core.js';
 import { Glyph } from '../glyphs.js';
 import { copyText } from '../lib/clipboard.js';
+import { dirOfFile } from '../lib/paths.js';
 import { includesText } from '../groups.js';
 import { cx, noop, useResource } from '../hooks.js';
 import { checkLabelKey, normalizeConfig, normalizeDiagnose, normalizeError, normalizeTraffic } from '../normalize.js';
@@ -40,9 +41,7 @@ export function splitNoProxyList(text) {
 }
 
 export function dirOfLog(config) {
-  var file = config && config.logPath ? String(config.logPath) : '';
-  var slash = file.lastIndexOf('/');
-  return slash > 0 ? file.slice(0, slash) : '';
+  return dirOfFile(config && config.logPath ? config.logPath : '');
 }
 
 export function copyPath(props, config, kind, t, lang) {

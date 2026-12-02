@@ -1911,6 +1911,16 @@ function mergeGroupDelays(previous, groupName, delays) {
 
 return __exports(["SORT_MODES","sortNodes","filterConnections","sortConnections","orderConnections","clampDelay","mergeGroupDelays"]);
   };
+  __defs["lib/paths.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+function dirOfFile(file) {
+  const value = String(file || '');
+  const cut = Math.max(value.lastIndexOf('/'), value.lastIndexOf('\\'));
+  return cut > 0 ? value.slice(0, cut) : '';
+}
+
+return __exports(["dirOfFile"]);
+  };
   __defs["lib/usage.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 var { formatBytes, formatTime } = __req("text.js");
@@ -5990,6 +6000,7 @@ return __exports(["RulesPage"]);
 var { CONFIG_LOG_LEVEL_OPTIONS } = __req("core.js");
 var { Glyph } = __req("glyphs.js");
 var { copyText } = __req("lib/clipboard.js");
+var { dirOfFile } = __req("lib/paths.js");
 var { includesText } = __req("groups.js");
 var { cx, noop, useResource } = __req("hooks.js");
 var { checkLabelKey, normalizeConfig, normalizeDiagnose, normalizeError, normalizeTraffic } = __req("normalize.js");
@@ -6026,9 +6037,7 @@ function splitNoProxyList(text) {
 }
 
 function dirOfLog(config) {
-  var file = config && config.logPath ? String(config.logPath) : '';
-  var slash = file.lastIndexOf('/');
-  return slash > 0 ? file.slice(0, slash) : '';
+  return dirOfFile(config && config.logPath ? config.logPath : '');
 }
 
 function copyPath(props, config, kind, t, lang) {

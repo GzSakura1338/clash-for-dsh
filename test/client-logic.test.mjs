@@ -3,6 +3,7 @@ import test from 'node:test';
 import { filterConnections, mergeGroupDelays, orderConnections, sortConnections, sortNodes } from '../client/src/lib/ordering.js';
 import { usageText } from '../client/src/lib/usage.js';
 import { copyText } from '../client/src/lib/clipboard.js';
+import { dirOfFile } from '../client/src/lib/paths.js';
 
 const nodes = [
   { name: 'HK-01', delay: 90 },
@@ -74,4 +75,11 @@ test('copyText falls back to execCommand when the clipboard API rejects', async 
   assert.deepEqual(calls, ['append', 'copy', 'remove']);
   Reflect.deleteProperty(globalThis, 'navigator');
   Reflect.deleteProperty(globalThis, 'document');
+});
+
+test('dirOfFile understands posix and windows separators', () => {
+  assert.equal(dirOfFile('/data/dsh/data/clash-proxy/a.log'), '/data/dsh/data/clash-proxy');
+  assert.equal(dirOfFile('C:\\Users\\me\\AppData\\Roaming\\a.log'), 'C:\\Users\\me\\AppData\\Roaming');
+  assert.equal(dirOfFile('/a.log'), '');
+  assert.equal(dirOfFile(''), '');
 });
