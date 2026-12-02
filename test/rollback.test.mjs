@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { Engine } from '../src/app/startup.js';
+import { DEFAULTS } from '../src/infra/config.js';
+import { ClashProxyError } from '../src/infra/errors.js';
+import { ProfileStore } from '../src/profile/store.js';
+import { LockTable } from '../src/state/locks.js';
+import { RuntimeState } from '../src/state/runtime.js';
+import { TimerRegistry } from '../src/state/timers.js';
+import { quietLog, tmpPaths } from './helpers.mjs';
+
+const PROFILE_TEXT = [
+  'proxies:',
+  '  - name: n',
+  '    type: ss',
+  '    server: 127.0.0.1',
+  '    port: 1080',
+  '    cipher: aes-128-gcm',
+  '    password: p',
+  ''
+].join('\n');
+
+async function harness(overrides = {}) {
+  const paths = await tmpPaths();
+  const log = quietLog();
+  const calls = { spawn: 0, stop: 0, install: 0, restore: 0, wait: 0, mode: 0 };
+  const deps = {
+    ctx: {},
+    settings: { ...DEFAULTS, mode: 'mihomo', mixedPort: 0 },
+    log,
+    paths,
+    store: new ProfileStore({ paths, log }),
+    runtime: new RuntimeState({ version: 2 }),
+    locks: new LockTable({ log }),
+    timers: new TimerRegistry(),
+    controllerSecret: () => 'secret',
+    updater: {
+      async resolveCurrent() {
+        return { text: PROFILE_TEXT, name: 'local', uid: 'l0001' };
+      },
+      async tickAutoUpdate() {}
+    },
+    startup: {
+      resolveBinary: async () => '/bin/true',
+      verifyBinary: async () => true,
+      waitReady: async () => { calls.wait += 1; return true; },
+      installPolicy: async () => { calls.install += 1; return { installed: true }; },
+      restorePolicy: async () => { calls.restore += 1; },
+      setMode: async () => { calls.mode += 1; },
+      supervisorFactory() {
+        calls.spawn += 1;
+        return {
+          pid: 4242,
+          running: true,
+          spawn() { return { pid: 4242 }; },
+          async stop() { calls.stop += 1; this.running = false; }
+        };
+      },
+      ...overrides
+    }
+  };
+  await deps.store.load();
+  const engine = new Engine(deps);
+  await engine.init();
+  return { engine, deps, calls };
+}
+
+test('the injected seams drive a full start with the kernel marked running', async () => {
+  const { engine, deps, calls } = await harness();
+  const result = await engine.start();
+  assert.equal(result.pid, 4242);
+  assert.equal(calls.spawn, 1);
+  assert.equal(calls.wait, 1);
+  assert.equal(calls.install, 1);
+  assert.equal(calls.mode, 1);
+  assert.equal(deps.runtime.snapshot().health.kernel, 'running');
+  assert.equal(deps.runtime.snapshot().lastError, undefined);
+  await engine.stop();
+  assert.equal(calls.restore, 1);
+  assert.equal(deps.runtime.snapshot().health.kernel, 'stopped');
+});
+
+test('a failing spawn rolls back and keeps the specific error code', async () => {
+  const { engine, deps, calls } = await harness({
+    supervisorFactory() {
+      calls.spawn += 1;
+      return {
+        pid: 0,
+        running: false,
+        spawn() { throw new ClashProxyError('E_KERNEL_SPAWN', 'boom'); },
+        async stop() { calls.stop += 1; }
+      };
+    }
+  });
+  await assert.rejects(engine.start(), (error) => error.code === 'E_KERNEL_SPAWN');
+  assert.equal(calls.spawn, 1);
+  assert.equal(calls.install, 0, 'no policy is installed before the kernel is ready');
+  assert.equal(deps.runtime.snapshot().health.kernel, 'failed');
+  assert.equal(deps.runtime.snapshot().health.controller, 'down');
+  assert.equal(deps.runtime.snapshot().lastError.code, 'E_KERNEL_SPAWN');
+  assert.equal(deps.runtime.snapshot().kernel.pid, undefined);
+});
+
+test('a failure after the policy is installed restores it and stops the kernel', async () => {
+  const { engine, deps, calls } = await harness({
+    setMode: async () => { throw new ClashProxyError('E_CONTROLLER_HTTP', 'mode rejected'); }
+  });
+  await assert.rejects(engine.start(), (error) => error.code === 'E_CONTROLLER_HTTP');
+  assert.equal(calls.install, 1);
+  assert.ok(calls.restore >= 1, 'the installed policy must be restored');
+  assert.equal(calls.stop, 1, 'the kernel must be stopped');
+  assert.equal(engine.policyHandle, undefined);
+  assert.equal(deps.runtime.snapshot().health.kernel, 'failed');
+  assert.equal(deps.runtime.snapshot().lastError.message, 'mode rejected');
+});

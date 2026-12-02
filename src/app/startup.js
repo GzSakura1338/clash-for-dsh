@@ -31,8 +31,20 @@ export class Engine {
   #health;
   #starting;
 
+  #seams;
+
   constructor(deps) {
     this.#deps = deps;
+    this.#seams = {
+      resolveBinary,
+      verifyBinary,
+      waitReady,
+      installPolicy,
+      restorePolicy,
+      setMode,
+      supervisorFactory: (options) => new Supervisor(options),
+      ...(deps.startup || {}),
+    };
   }
 
   get supervisor() {
@@ -74,12 +86,12 @@ export class Engine {
     this.#deps.log.warn('egress', staleError(this.#observed, current).message);
     this.#observed = current;
     if (current.mixed > 0 && current.mode !== 'external') {
-      await restorePolicy(this.#policy).catch(() => {});
+      await this.#seams.restorePolicy(this.#policy).catch(() => {});
       this.#policy = await installPolicy({
         proxyUrl: `http://127.0.0.1:${current.mixed}`,
         noProxyExtra: this.#deps.settings.noProxyExtra,
         log: this.#deps.log,
-      });
+      }).catch(() => undefined);
     }
     return false;
   }
@@ -120,7 +132,7 @@ export class Engine {
     try {
       const config = await this.#buildRuntimeConfig();
       const binary = await this.#resolveBinary();
-      const supervisor = new Supervisor({
+      const supervisor = this.#seams.supervisorFactory({
         binaryPath: binary,
         args: buildArgs({
           runtimePath: this.#deps.paths.runtimePath,
@@ -135,12 +147,12 @@ export class Engine {
       supervisor.spawn();
       this.#supervisor = supervisor;
       runtime.markKernel({ pid: supervisor.pid, startedAt: Date.now() });
-      await waitReady({
+      await this.#seams.waitReady({
         probe: () => getVersion(this.#client).then(() => true, () => false),
         timeoutMs: KERNEL_START_TIMEOUT_MS,
       });
       policy = await this.#installEgress(config);
-      await setMode(this.#client, capture(settings, { ...runtime.snapshot().ports, controllerSecret: this.#deps.controllerSecret() }).mode);
+      await this.#seams.setMode(this.#client, capture(settings, { ...runtime.snapshot().ports, controllerSecret: this.#deps.controllerSecret() }).mode);
       this.#observed = undefined;
       await this.verifyEgress().catch(() => {});
       this.#startMonitors();
@@ -167,13 +179,13 @@ export class Engine {
 
   async #resolveBinary() {
     const { paths, settings, log } = this.#deps;
-    const binary = await resolveBinary({
+    const binary = await this.#seams.resolveBinary({
       version: settings.binaryVersion,
       cacheDir: paths.cacheDir,
       dataDir: paths.dataDir,
       overridePath: undefined,
     });
-    await verifyBinary(binary);
+    await this.#seams.verifyBinary(binary);
     log.info('engine', `binary ${binary}`);
     try {
       await fs.access(paths.runtimePath);
@@ -187,7 +199,7 @@ export class Engine {
     const { settings, runtime, log } = this.#deps;
     const mixed = Number(config['mixed-port'] || runtime.snapshot().ports.mixed || 0);
     if (mixed <= 0) return undefined;
-    const handle = await installPolicy({ proxyUrl: `http://127.0.0.1:${mixed}`, noProxyExtra: settings.noProxyExtra, log });
+    const handle = await this.#seams.installPolicy({ proxyUrl: `http://127.0.0.1:${mixed}`, noProxyExtra: settings.noProxyExtra, log });
     this.#policy = handle;
     runtime.set({ controllerSecretPresent: Boolean(this.#deps.controllerSecret()) });
     log.info('engine', `egress policy installed on mixed-port ${mixed}`);
@@ -217,7 +229,7 @@ export class Engine {
   }
 
   async #rollback(policy, err) {
-    await restorePolicy(policy ?? this.#policy).catch(() => {});
+    await this.#seams.restorePolicy(policy ?? this.#policy).catch(() => {});
     this.#policy = undefined;
     await this.#supervisor?.stop().catch(() => {});
     this.#supervisor = undefined;
@@ -232,7 +244,7 @@ export class Engine {
     this.#drifted = false;
     this.#health?.stop();
     timers.stopAll();
-    await restorePolicy(this.#policy).catch(() => {});
+    await this.#seams.restorePolicy(this.#policy).catch(() => {});
     this.#policy = undefined;
     if (this.#supervisor) {
       runtime.setHealth({ kernel: 'stopping' });
