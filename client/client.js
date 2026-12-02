@@ -2105,7 +2105,48 @@ function activeFilter(head) {
   };
 }
 
-return __exports(["DEFAULT_HEAD_STATE","headStateOf","patchHeadState","nextSortType","activeFilter"]);
+// Persistence, mirroring `HeadStateStorage = Record<string, Record<string, HeadState>>`
+// stored under the `proxy-head-state` key. The storage object is passed in rather
+// than read from a global so the round trip is testable without a browser.
+
+const HEAD_STATE_KEY = 'proxy-head-state';
+
+function readHeadStateStore(storage, key) {
+  const name = key || HEAD_STATE_KEY;
+  if (!storage || typeof storage.getItem !== 'function') return {};
+  try {
+    const raw = storage.getItem(name);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch (error) {
+    return {};
+  }
+}
+
+function writeHeadStateStore(storage, key, store) {
+  const name = key || HEAD_STATE_KEY;
+  if (!storage || typeof storage.setItem !== 'function') return false;
+  try {
+    storage.setItem(name, JSON.stringify(store || {}));
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+function headStatesUnder(store, profile) {
+  const bucket = store && profile ? store[profile] : null;
+  return bucket && typeof bucket === 'object' && !Array.isArray(bucket) ? { ...bucket } : {};
+}
+
+function withHeadStates(store, profile, map) {
+  const key = String(profile || '');
+  if (!key) return { ...(store || {}) };
+  return { ...(store || {}), [key]: { ...(map || {}) } };
+}
+
+return __exports(["DEFAULT_HEAD_STATE","headStateOf","patchHeadState","nextSortType","activeFilter","HEAD_STATE_KEY","readHeadStateStore","writeHeadStateStore","headStatesUnder","withHeadStates"]);
   };
   __defs["lib/log-filter.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
@@ -6260,7 +6301,7 @@ var { Fragment, createElement, useCallback, useEffect, useRef, useState } = __re
 var { plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
 var { sortNodes, visibleNodeChips } = __req("lib/ordering.js");
-var { activeFilter, headStateOf, nextSortType, patchHeadState } = __req("lib/head-state.js");
+var { activeFilter, HEAD_STATE_KEY, headStateOf, headStatesUnder, nextSortType, patchHeadState, readHeadStateStore, withHeadStates, writeHeadStateStore } = __req("lib/head-state.js");
 var { createDebouncer, FILTER_DEBOUNCE_MS } = __req("lib/debounce.js");
 var { compileMatcher } = __req("lib/filter.js");
 var { matchNode } = __req("lib/node-filter.js");
@@ -6338,6 +6379,35 @@ function ProxiesPage(props) {
     }
     return filterDebounce.current;
   };
+  var headStore = useRef(null);
+  var liveRef = useRef({ heads: {}, drafts: {} });
+  var profileKey = (props.status && props.status.profile) || '';
+  var safeStorage = function () { try { return window.localStorage; } catch (error) { return null; } };
+  var persistHeads = function (heads) {
+    if (!profileKey || !headStore.current) return;
+    headStore.current = withHeadStates(headStore.current, profileKey, heads);
+    writeHeadStateStore(safeStorage(), HEAD_STATE_KEY, headStore.current);
+  };
+  useEffect(function () {
+    headStore.current = readHeadStateStore(safeStorage(), HEAD_STATE_KEY);
+    setHeadStates(headStatesUnder(headStore.current, profileKey));
+    setFilterDrafts({});
+  }, [profileKey]);
+  useEffect(function () { persistHeads(headStates); }, [headStates, profileKey]);
+  useEffect(function () { return function () {
+    var live = liveRef.current;
+    var pending = {};
+    Object.keys(live.drafts || {}).forEach(function (name) {
+      pending[name] = Object.assign({}, live.heads[name], { filterText: live.drafts[name] });
+    });
+    if (filterDebounce.current) filterDebounce.current.cancel();
+    if (Object.keys(pending).length) {
+      var merged = Object.assign({}, live.heads);
+      Object.keys(pending).forEach(function (name) { merged[name] = pending[name]; });
+      persistHeads(merged);
+    }
+  }; }, [profileKey]);
+  liveRef.current = { heads: headStates, drafts: filterDrafts };
   var writeFilter = function (name, text) {
     setFilterDrafts(function (prev) { var next = Object.assign({}, prev); next[name] = text; return next; });
     filterDebouncer().run({ name: name, text: text });

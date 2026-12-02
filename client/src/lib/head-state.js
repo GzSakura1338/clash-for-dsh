@@ -62,3 +62,44 @@ export function activeFilter(head) {
     },
   };
 }
+
+// Persistence, mirroring `HeadStateStorage = Record<string, Record<string, HeadState>>`
+// stored under the `proxy-head-state` key. The storage object is passed in rather
+// than read from a global so the round trip is testable without a browser.
+
+export const HEAD_STATE_KEY = 'proxy-head-state';
+
+export function readHeadStateStore(storage, key) {
+  const name = key || HEAD_STATE_KEY;
+  if (!storage || typeof storage.getItem !== 'function') return {};
+  try {
+    const raw = storage.getItem(name);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch (error) {
+    return {};
+  }
+}
+
+export function writeHeadStateStore(storage, key, store) {
+  const name = key || HEAD_STATE_KEY;
+  if (!storage || typeof storage.setItem !== 'function') return false;
+  try {
+    storage.setItem(name, JSON.stringify(store || {}));
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+export function headStatesUnder(store, profile) {
+  const bucket = store && profile ? store[profile] : null;
+  return bucket && typeof bucket === 'object' && !Array.isArray(bucket) ? { ...bucket } : {};
+}
+
+export function withHeadStates(store, profile, map) {
+  const key = String(profile || '');
+  if (!key) return { ...(store || {}) };
+  return { ...(store || {}), [key]: { ...(map || {}) } };
+}

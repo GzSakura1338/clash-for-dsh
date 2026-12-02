@@ -13,7 +13,7 @@ import { Fragment, createElement, useCallback, useEffect, useRef, useState } fro
 import { plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
 import { sortNodes, visibleNodeChips } from '../lib/ordering.js';
-import { activeFilter, headStateOf, nextSortType, patchHeadState } from '../lib/head-state.js';
+import { activeFilter, HEAD_STATE_KEY, headStateOf, headStatesUnder, nextSortType, patchHeadState, readHeadStateStore, withHeadStates, writeHeadStateStore } from '../lib/head-state.js';
 import { createDebouncer, FILTER_DEBOUNCE_MS } from '../lib/debounce.js';
 import { compileMatcher } from '../lib/filter.js';
 import { matchNode } from '../lib/node-filter.js';
@@ -91,6 +91,35 @@ export function ProxiesPage(props) {
     }
     return filterDebounce.current;
   };
+  var headStore = useRef(null);
+  var liveRef = useRef({ heads: {}, drafts: {} });
+  var profileKey = (props.status && props.status.profile) || '';
+  var safeStorage = function () { try { return window.localStorage; } catch (error) { return null; } };
+  var persistHeads = function (heads) {
+    if (!profileKey || !headStore.current) return;
+    headStore.current = withHeadStates(headStore.current, profileKey, heads);
+    writeHeadStateStore(safeStorage(), HEAD_STATE_KEY, headStore.current);
+  };
+  useEffect(function () {
+    headStore.current = readHeadStateStore(safeStorage(), HEAD_STATE_KEY);
+    setHeadStates(headStatesUnder(headStore.current, profileKey));
+    setFilterDrafts({});
+  }, [profileKey]);
+  useEffect(function () { persistHeads(headStates); }, [headStates, profileKey]);
+  useEffect(function () { return function () {
+    var live = liveRef.current;
+    var pending = {};
+    Object.keys(live.drafts || {}).forEach(function (name) {
+      pending[name] = Object.assign({}, live.heads[name], { filterText: live.drafts[name] });
+    });
+    if (filterDebounce.current) filterDebounce.current.cancel();
+    if (Object.keys(pending).length) {
+      var merged = Object.assign({}, live.heads);
+      Object.keys(pending).forEach(function (name) { merged[name] = pending[name]; });
+      persistHeads(merged);
+    }
+  }; }, [profileKey]);
+  liveRef.current = { heads: headStates, drafts: filterDrafts };
   var writeFilter = function (name, text) {
     setFilterDrafts(function (prev) { var next = Object.assign({}, prev); next[name] = text; return next; });
     filterDebouncer().run({ name: name, text: text });

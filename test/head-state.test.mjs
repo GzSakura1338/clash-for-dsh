@@ -4,9 +4,14 @@ import test from 'node:test';
 import {
   activeFilter,
   DEFAULT_HEAD_STATE,
+  HEAD_STATE_KEY,
   headStateOf,
+  headStatesUnder,
   nextSortType,
   patchHeadState,
+  readHeadStateStore,
+  withHeadStates,
+  writeHeadStateStore,
 } from '../client/src/lib/head-state.js';
 
 test('headStateOf falls back to the reference defaults', () => {
@@ -54,4 +59,38 @@ test('activeFilter normalizes text and flags per group', () => {
     whole: false,
     regex: true,
   });
+});
+
+function memoryStorage(initial) {
+  const data = new Map(Object.entries(initial || {}));
+  return {
+    getItem: (key) => (data.has(key) ? data.get(key) : null),
+    setItem: (key, value) => {
+      data.set(key, value);
+    },
+    dump: () => Object.fromEntries(data),
+  };
+}
+
+test('head state round trips through storage per profile', () => {
+  const storage = memoryStorage();
+  const map = patchHeadState({}, 'GLOBAL', { sortType: 2, filterText: 'hk' });
+  assert.equal(writeHeadStateStore(storage, HEAD_STATE_KEY, withHeadStates({}, 'Air', map)), true);
+  const store = readHeadStateStore(storage, HEAD_STATE_KEY);
+  assert.deepEqual(headStatesUnder(store, 'Air').GLOBAL.filterText, 'hk');
+  assert.deepEqual(headStatesUnder(store, 'Other'), {});
+  assert.equal(JSON.parse(storage.dump()[HEAD_STATE_KEY]).Air.GLOBAL.sortType, 2);
+});
+
+test('broken or missing storage degrades to empty state', () => {
+  assert.deepEqual(readHeadStateStore(memoryStorage({ 'proxy-head-state': 'not json' })), {});
+  assert.deepEqual(readHeadStateStore(memoryStorage({ 'proxy-head-state': '[1,2]' })), {});
+  assert.deepEqual(readHeadStateStore(null), {});
+  assert.equal(writeHeadStateStore(null), false);
+  const failing = {
+    getItem: () => { throw new Error('denied'); },
+    setItem: () => { throw new Error('denied'); },
+  };
+  assert.deepEqual(readHeadStateStore(failing), {});
+  assert.equal(writeHeadStateStore(failing, HEAD_STATE_KEY, {}), false);
 });
