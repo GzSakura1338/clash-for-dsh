@@ -154,7 +154,7 @@
 | `lib/profile.js` | `src/profile/{compose,update}.js` |
 | `lib/enhance.js` | `src/enhance/{pipeline,seq,merge,script,builtin,dns,authoritative,tunnels}.js` |
 | `lib/service.js` | `src/app/service.js`（facade）、`src/app/startup.js`（Engine）、`src/app/context.js`、`src/app/ops/*`（按域操作） |
-| `src/host/tool.js` | `src/host/tool.js` |
+| `lib/tool.js` | `src/host/tool.js` |
 | `server/routes.js` | `src/host/routes/{register,table,codes,http,body,gate,admission}.js` + `handlers/*` |
 | `lib/INTERFACES.md` | `docs/backend-refactor/05-contracts.md`（契约）、`docs/DETAIL.md`（使用手册） |
 
