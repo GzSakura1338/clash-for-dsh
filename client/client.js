@@ -6343,6 +6343,11 @@ function SettingsPage(props) {
     });
   }
 
+  function unsupportedRow(labelKey, reasonKey) {
+    return createElement(Row, { key: labelKey, settings: true, label: t(labelKey), hint: t(reasonKey || 'notSupportedHere'),
+      control: createElement(Chip, { label: t('notSupportedHere'), tone: 'warning', title: t(reasonKey || 'notSupportedHere') }) });
+  }
+
   function textRow(field, labelKey, hintKey, mono) {
     return createElement(Row, {
       key: field,
@@ -6510,10 +6515,10 @@ function SettingsPage(props) {
             onChange: function (event) { updateField('startPage', event.target.value); }
           }) }),
           textRow('startupScript', 'fieldStartupScript', 'fieldStartupScriptHint', true),
-          createElement(Row, { key: 'themeSettings', settings: true, label: t('themeSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
-          createElement(Row, { key: 'layout', settings: true, label: t('interfaceSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
-          createElement(Row, { key: 'misc', settings: true, label: t('miscSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
-          createElement(Row, { key: 'hotkeys', settings: true, label: t('hotkeySettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) })
+          unsupportedRow('themeSettings'),
+          unsupportedRow('interfaceSettings'),
+          unsupportedRow('miscSettings'),
+          unsupportedRow('hotkeySettings')
         ]),
         settingsCard('advancedSettings', [
           createElement(Row, { key: 'backup', settings: true, label: t('backupSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('open'), onClick: function () { if (props.navigate) props.navigate('subscription'); } }) }),
@@ -6533,7 +6538,7 @@ function SettingsPage(props) {
               });
             }
           }) }),
-          createElement(Row, { key: 'devtools', settings: true, label: t('developerTools'), control: createElement(Button, { variant: 'ghost', label: t('open'), onClick: noop }) }),
+          unsupportedRow('developerTools'),
           createElement(Row, { key: 'diagnoseExport', settings: true, label: t('exportDiagnose'), control: createElement(Button, {
             variant: 'ghost',
             icon: 'download',
@@ -6546,9 +6551,9 @@ function SettingsPage(props) {
               });
             }
           }) }),
-          createElement(Row, { key: 'lite', settings: true, label: t('liteModeSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
-          createElement(Row, { key: 'exit', settings: true, label: t('exit'), control: createElement(Button, { variant: 'ghost', label: t('exit'), onClick: noop }) }),
-          createElement(Row, { key: 'diagnosticsExport', settings: true, label: t('exportDiagnostics'), control: createElement(Button, { variant: 'ghost', label: t('export'), onClick: noop }) }),
+          unsupportedRow('liteModeSettings'),
+          unsupportedRow('exit'),
+          
           createElement(Row, { key: 'version', settings: true, label: t('vergeVersion'), control: createElement('span', { className: 'clash-proxy-settings-value' }, '1.0') })
         ])
       ),

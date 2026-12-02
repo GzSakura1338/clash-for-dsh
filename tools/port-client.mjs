@@ -1255,3 +1255,29 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   }
   fs.writeFileSync(file, text);
 }
+
+// Settings page: rows that the DSH panel cannot back are honest about it
+// instead of rendering a button wired to a no-op.
+{
+  const file = path.join(SRC, 'tabs/settings.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('unsupportedRow')) {
+    text = text.replace("  function textRow(field, labelKey, hintKey, mono) {",
+      "  function unsupportedRow(labelKey, reasonKey) {\n    return createElement(Row, { key: labelKey, settings: true, label: t(labelKey), hint: t(reasonKey || 'notSupportedHere'),\n      control: createElement(Chip, { label: t('notSupportedHere'), tone: 'warning', title: t(reasonKey || 'notSupportedHere') }) });\n  }\n\n  function textRow(field, labelKey, hintKey, mono) {",1);
+    const dead = [
+      ["createElement(Row, { key: 'themeSettings', settings: true, label: t('themeSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),", "unsupportedRow('themeSettings'),"],
+      ["createElement(Row, { key: 'layout', settings: true, label: t('interfaceSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),", "unsupportedRow('interfaceSettings'),"],
+      ["createElement(Row, { key: 'misc', settings: true, label: t('miscSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),", "unsupportedRow('miscSettings'),"],
+      ["createElement(Row, { key: 'hotkeys', settings: true, label: t('hotkeySettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) })", "unsupportedRow('hotkeySettings')"],
+      ["createElement(Row, { key: 'devtools', settings: true, label: t('developerTools'), control: createElement(Button, { variant: 'ghost', label: t('open'), onClick: noop }) }),", "unsupportedRow('developerTools'),"],
+      ["createElement(Row, { key: 'lite', settings: true, label: t('liteModeSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),", "unsupportedRow('liteModeSettings'),"],
+      ["createElement(Row, { key: 'diagnosticsExport', settings: true, label: t('exportDiagnostics'), control: createElement(Button, { variant: 'ghost', label: t('export'), onClick: noop }) }),", ""]
+    ];
+    text = text.replace("createElement(Row, { key: 'exit', settings: true, label: t('exit'), control: createElement(Button, { variant: 'ghost', label: t('exit'), onClick: noop }) })", "unsupportedRow('exit')");
+    for (const [from, to] of dead) text = text.replace(from, to);
+    if (!text.includes("import { Card, CardError, Button, Chip,")) {
+      text = text.replace("import { Card, CardError, Button,", "import { Card, CardError, Button, Chip,");
+    }
+  }
+  fs.writeFileSync(file, text);
+}
