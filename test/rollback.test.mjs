@@ -53,9 +53,10 @@ async function harness(overrides = {}) {
         calls.onExit = options?.onExit;
         return {
           pid: 4242,
-          running: true,
-          spawn() { return { pid: 4242 }; },
-          async stop() { calls.stop += 1; this.running = false; }
+          child: undefined,
+          get running() { return Boolean(this.child); },
+          spawn() { this.child = { pid: 4242 }; return { pid: 4242 }; },
+          async stop() { calls.stop += 1; this.child = undefined; }
         };
       },
       ...overrides
@@ -189,6 +190,21 @@ test('the engine records spawn failures and runtime exits with different codes',
   calls.onExit({ code: 2, signal: null, pid: 4242 });
   assert.equal(deps.runtime.snapshot().lastError.code, 'E_KERNEL_EXITED');
   assert.equal(deps.runtime.snapshot().health.kernel, 'exited');
+  await engine.stop();
+  await engine.dispose();
+});
+
+test('a start after an unexpected exit spawns a fresh kernel', async () => {
+  const { engine, deps, calls } = await harness();
+  await engine.start();
+  assert.equal(calls.spawn, 1);
+  deps.runtime.snapshot();
+  engine.supervisor.child = undefined;
+  calls.onExit({ code: 137, signal: 'SIGKILL', pid: 4242 });
+  assert.equal(deps.runtime.snapshot().health.kernel, 'exited');
+  await engine.start();
+  assert.equal(calls.spawn, 2);
+  assert.equal(deps.runtime.snapshot().health.kernel, 'running');
   await engine.stop();
   await engine.dispose();
 });
