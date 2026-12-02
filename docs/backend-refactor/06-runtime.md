@@ -112,7 +112,7 @@ profile  →  config  →  kernel  →  egress
 
 | 失败点 | 回滚动作 | 对外状态 |
 |---|---|---|
-| 任一阶段失败（尚未装策略） | `restorePolicy`（空操作）、`supervisor.stop()`、清 pid、`setLastError` | `health.kernel=failed`/`controller=down` + 原错误码（裸错误包装成 `E_KERNEL_START`） |
+| 任一阶段失败（尚未装策略，含探活超时 `E_KERNEL_TIMEOUT`） | `restorePolicy`（空操作）、`supervisor.stop()`（**半启动的内核必须杀掉**）、清 pid、`setLastError` | `health.kernel=failed`/`controller=down` + 原错误码（裸错误包装成 `E_KERNEL_START`） |
 | 任一阶段失败（已装策略） | `restorePolicy(policy)`、`supervisor.stop()`、`policyHandle` 复位、`setLastError` | 同上 |
 | `stop()` 时策略还原失败 | 记 `E_POLICY_RESTORE` 到 `lastError`，**仍继续停内核** | `stopped` + `lastError` |
 | 8 写配置失败 | 删临时文件，保留旧 `config.generated.yaml` | `stopped` + 原错误码 |

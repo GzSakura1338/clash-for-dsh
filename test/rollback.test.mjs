@@ -125,3 +125,15 @@ test('a failing policy restore still stops the kernel and is recorded', async ()
   assert.equal(deps.runtime.snapshot().health.kernel, 'stopped');
   assert.equal(deps.runtime.snapshot().lastError.code, 'E_POLICY_RESTORE');
 });
+
+test('a readiness timeout stops the spawned kernel and keeps E_KERNEL_TIMEOUT', async () => {
+  const { engine, deps, calls } = await harness({
+    waitReady: async () => { calls.wait += 1; throw new ClashProxyError('E_KERNEL_TIMEOUT', 'probe timed out'); }
+  });
+  await assert.rejects(engine.start(), (error) => error.code === 'E_KERNEL_TIMEOUT');
+  assert.equal(calls.spawn, 1);
+  assert.equal(calls.install, 0);
+  assert.equal(calls.stop, 1, 'the half-started kernel must be stopped');
+  assert.equal(deps.runtime.snapshot().health.kernel, 'failed');
+  assert.equal(deps.runtime.snapshot().lastError.code, 'E_KERNEL_TIMEOUT');
+});

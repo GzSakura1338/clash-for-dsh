@@ -178,7 +178,7 @@
 | `test/system.test.mjs` | 2 | `GET system` 字段面 |
 | `test/client-logic.test.mjs` | 4 | 前端排序/过滤纯函数（`client/src/lib/ordering.js`） |
 | `test/engine-integration.test.mjs` | 2 | 端到端（`DSH_ITEST=1`）：干净 home → 真 mihomo → 控制器 → 停止 |
-| `test/rollback.test.mjs` | 4 | AC-503…505（seam 驱动的完整启动、拉起失败回滚、策略已装后失败回滚） |
+| `test/rollback.test.mjs` | 5 | AC-503…505（seam 驱动的完整启动、拉起失败回滚、策略已装后失败回滚） |
 | `test/locks-discipline.test.mjs` | 3 | AC-703（锁内只做一次委托、读接口不取锁）、AC-704（`status` p95 < 50 ms、最坏 < 100 ms） |
 | `test/concurrency.test.mjs` | 4 | AC-701…705（并发 start 合并、20 并发配置写、并发 profile 写、200 次随机操作全部结算） |
 | `test/helpers.mjs` | — | 共享夹具（`tmpPaths`/`quietLog`/`stubEngine`） |
