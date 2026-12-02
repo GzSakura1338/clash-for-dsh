@@ -1615,7 +1615,7 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
     text = text.replace("  var flagged = false;\n  ['udp', 'xudp', 'tfo', 'mptcp', 'smux'].forEach(function (flag) {\n    if (node && node[flag] === true) { flagged = true; chips.push(flag.toUpperCase()); }\n  });",
       "  ['udp', 'xudp', 'tfo', 'mptcp', 'smux'].forEach(function (flag) {\n    if (node && node[flag] === true) chips.push(flag.toUpperCase());\n  });", 1);
     text = text.replace("  if (/(^|[^A-Za-z])UDP/i.test(name) && chips.join(',') !== 'UDP') chips.push('UDP');",
-      "  // groups-patch\n  if (/(^|[^A-Za-z])UDP/i.test(name) && chips.indexOf('UDP') < 0) chips.push('UDP');", 1);
+      "  // groups-patch\n  // Re-added UDP hint from the node name used to be fabricated here; capability chips now come from the controller payload.", 1);
     text = text.replace("  var total = 0;\n  for (var i = 0; i < list.length; i += 1) total += list[i];\n  return Math.round(total / list.length);",
       "  var total = 0;\n  var counted = 0;\n  for (var i = 0; i < list.length; i += 1) {\n    var value = Number(list[i]);\n    if (!isFinite(value)) continue;\n    total += value;\n    counted += 1;\n  }\n  if (!counted) return null;\n  return Math.round(total / counted);", 1);
     fs.writeFileSync(file, text);
@@ -2460,6 +2460,54 @@ export function Button(props) {
   const wired = "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map, headOf: headOf, onFocus: focusOn, focusedName: focusGroup }),";
   if (text.includes(legacy)) {
     text = text.replace(legacy, wired);
+    fs.writeFileSync(file, text);
+  }
+}
+
+// Proxy members inherit type, delay and capability flags from the node registry.
+// The reference resolves member details from the full proxy view (`memberDetails`),
+// so a group whose `all` is a plain name list still knows its members' flags.
+{
+  const file = path.join(SRC, 'normalize.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('function memberOf(')) {
+    const helpers = [
+      "var FLAG_KEYS = ['udp', 'xudp', 'tfo', 'mptcp', 'smux'];",
+      '',
+      'function memberOf(node, registry) {',
+      "  var nodeName = '';",
+      "  if (typeof node === 'string') nodeName = node;",
+      '  else if (isObject(node)) nodeName = nonEmptyString(node.name);',
+      '  if (!nodeName) return null;',
+      '  var known = isObject(registry[nodeName]) ? registry[nodeName] : null;',
+      '  var delay = null;',
+      '  if (isObject(node) && typeof node.delay === \'number\' && isFinite(node.delay)) delay = node.delay;',
+      '  if (delay === null && known && typeof known.delay === \'number\' && isFinite(known.delay)) delay = known.delay;',
+      "  var type = isObject(node) ? nonEmptyString(node.type) : '';",
+      '  if (!type && known) type = nonEmptyString(known.type);',
+      '  var member = { name: nodeName, type: type, delay: delay };',
+      '  FLAG_KEYS.forEach(function (flag) {',
+      '    var value = isObject(node) && typeof node[flag] === \'boolean\' ? node[flag] : (known ? known[flag] === true : false);',
+      '    if (value) member[flag] = true;',
+      '  });',
+      '  return member;',
+      '}',
+      '',
+    ].join('\n');
+    text = text.replace('export function normalizeProxies(data) {', helpers + 'export function normalizeProxies(data) {');
+    text = text.replace('  var source = Array.isArray(data.groups) ? data.groups : [];',
+      '  var registry = isObject(data.nodes) ? data.nodes : {};\n  var source = Array.isArray(data.groups) ? data.groups : [];');
+    const start = text.indexOf('    list.forEach(function (node) {');
+    const stop = start < 0 ? -1 : text.indexOf('    });', start);
+    if (start >= 0 && stop > start) {
+      const replacement = [
+        '    list.forEach(function (node) {',
+        '      var member = memberOf(node, registry);',
+        '      if (member) nodes.push(member);',
+        '    });',
+      ].join('\n');
+      text = text.slice(0, start) + replacement + text.slice(stop + '    });'.length);
+    }
     fs.writeFileSync(file, text);
   }
 }

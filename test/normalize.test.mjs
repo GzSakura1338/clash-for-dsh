@@ -1,3 +1,4 @@
+import { nodeChips } from '../client/src/groups.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -104,4 +105,21 @@ test('state helpers map every documented state', () => {
   assert.equal(statusIsOn({ state: 'running' }), true);
   assert.equal(statusIsOn({ state: 'stopped' }), false);
   assert.equal(statusIsOn(null), false);
+});
+
+test('proxy members pick up type, delay and capability flags from the node registry', () => {
+  const view = normalizeProxies({
+    groups: [{ name: 'GLOBAL', type: 'Selector', now: 'a', all: ['a', 'b', 'ghost'] }],
+    nodes: {
+      a: { type: 'Vmess', delay: 88, udp: true, tfo: true },
+      b: { type: 'Shadowsocks', xudp: true, smux: true },
+    },
+  });
+  const [group] = view.groups;
+  assert.equal(group.nodes.length, 3);
+  assert.deepEqual(group.nodes[0], { name: 'a', type: 'Vmess', delay: 88, udp: true, tfo: true });
+  assert.deepEqual(group.nodes[1], { name: 'b', type: 'Shadowsocks', delay: null, xudp: true, smux: true });
+  assert.deepEqual(group.nodes[2], { name: 'ghost', type: '', delay: null }, 'unknown members stay bare');
+  const chips = nodeChips(group.nodes[0]);
+  assert.deepEqual(chips, ['Vmess', 'UDP', 'TFO']);
 });

@@ -126,6 +126,36 @@ test('proxies, selection, delay and rules map controller payloads', async () => 
   }
 });
 
+test('proxy nodes expose the controller capability flags', async () => {
+  const server = await startFakeController(({ url }) => {
+    if (url === '/proxies') {
+      return {
+        body: {
+          proxies: {
+            GLOBAL: { type: 'Selector', now: 'a', all: ['a', 'b'] },
+            a: { type: 'Vmess', udp: true, tfo: true, history: [{ delay: 88 }] },
+            b: { type: 'Shadowsocks', xudp: true, mptcp: true, smux: true },
+          },
+        },
+      };
+    }
+    return undefined;
+  });
+  const client = new ControllerClient({ baseUrl: `http://127.0.0.1:${server.port}`, secret: 's', timeoutMs: 2000 });
+  const result = await getProxies(client);
+  await server.close();
+  const a = result.nodes.a;
+  assert.equal(a.udp, true);
+  assert.equal(a.tfo, true);
+  assert.equal(a.xudp, false, 'missing flags read as false');
+  assert.equal(a.delay, 88);
+  const b = result.nodes.b;
+  assert.equal(b.xudp, true);
+  assert.equal(b.mptcp, true);
+  assert.equal(b.smux, true);
+  assert.equal(b.udp, false);
+});
+
 test('connections and traffic are summarised from the controller', async () => {
   const fake = await startFakeController(({ method, url }) => {
     if (url === '/connections') {

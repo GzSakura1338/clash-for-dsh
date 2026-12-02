@@ -67,6 +67,7 @@
 - `core/update`：按 `config.binaryVersion` 下载内核并写 `binary.json`（120s）。
 - `geo/update`：控制器 `POST /configs/geo` 触发 geo 库重下。
 - `egress/check`：手动触发一次出口策略与运行时基线的比对，返回 `{aligned, drift, detail, changes}`；不持锁、不重启内核。
+- `GET proxies`：`nodes` 每项带 `udp`/`xudp`/`tfo`/`mptcp`/`smux` 布尔位（来自控制器 `/proxies`），前端 `normalizeProxies` 用这份 registry 为分组成员补齐 `type`/`delay`/能力位 —— 控制器的组 `all` 只是名字列表，不补齐就得靠猜。
 - `proxies/delay`：额外接受可选的 `url`（必须是 http(s)，否则 `E_CONFIG_VALUE`），用于按分组覆盖延迟测试地址；留空沿用全局 `testUrl`。
 - `tunnels`：读运行时 config 的 `tunnels` 并校验 `proxy` 是否存在于 proxies/分组（`DIRECT`/`REJECT` 豁免）。
 - `system`：`node:os` 宿主信息；`network/ip`：Cloudflare trace 出口信息；`media/unlock`：13 站解锁检测。

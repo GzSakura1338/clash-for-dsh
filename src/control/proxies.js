@@ -11,7 +11,16 @@ export async function getProxies(client) {
       groups.push({ name, type: entry.type || '', now: entry.now || '', all: entry.all.map(String) });
       continue;
     }
-    nodes[name] = { type: entry.type || '', delay: Number(entry.history?.at?.(-1)?.delay || 0) || undefined };
+    const node = {
+      type: entry.type || '',
+      delay: Number(entry.history?.at?.(-1)?.delay || 0) || undefined,
+      udp: Boolean(entry.udp),
+      xudp: Boolean(entry.xudp),
+      tfo: Boolean(entry.tfo),
+      mptcp: Boolean(entry.mptcp),
+      smux: Boolean(entry.smux),
+    };
+    nodes[name] = node;
   }
   return { groups, nodes };
 }

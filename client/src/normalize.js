@@ -79,9 +79,30 @@ export function normalizeConfig(data) {
   };
 }
 
+var FLAG_KEYS = ['udp', 'xudp', 'tfo', 'mptcp', 'smux'];
+
+function memberOf(node, registry) {
+  var nodeName = '';
+  if (typeof node === 'string') nodeName = node;
+  else if (isObject(node)) nodeName = nonEmptyString(node.name);
+  if (!nodeName) return null;
+  var known = isObject(registry[nodeName]) ? registry[nodeName] : null;
+  var delay = null;
+  if (isObject(node) && typeof node.delay === 'number' && isFinite(node.delay)) delay = node.delay;
+  if (delay === null && known && typeof known.delay === 'number' && isFinite(known.delay)) delay = known.delay;
+  var type = isObject(node) ? nonEmptyString(node.type) : '';
+  if (!type && known) type = nonEmptyString(known.type);
+  var member = { name: nodeName, type: type, delay: delay };
+  FLAG_KEYS.forEach(function (flag) {
+    var value = isObject(node) && typeof node[flag] === 'boolean' ? node[flag] : (known ? known[flag] === true : false);
+    if (value) member[flag] = true;
+  });
+  return member;
+}
 export function normalizeProxies(data) {
   var groups = [];
   if (!isObject(data)) return { groups: groups };
+  var registry = isObject(data.nodes) ? data.nodes : {};
   var source = Array.isArray(data.groups) ? data.groups : [];
   source.forEach(function (raw) {
     if (!isObject(raw)) return;
@@ -90,17 +111,8 @@ export function normalizeProxies(data) {
     var list = Array.isArray(raw.all) ? raw.all : (Array.isArray(raw.nodes) ? raw.nodes : []);
     var nodes = [];
     list.forEach(function (node) {
-      var nodeName = '';
-      if (typeof node === 'string') nodeName = node;
-      else if (isObject(node)) nodeName = nonEmptyString(node.name);
-      if (!nodeName) return;
-      var delay = null;
-      if (isObject(node)) {
-        if (typeof node.delay === 'number' && isFinite(node.delay)) delay = node.delay;
-        else if (node.delay === null) delay = null;
-      }
-      var type = isObject(node) ? nonEmptyString(node.type) : '';
-      nodes.push({ name: nodeName, type: type, delay: delay });
+      var member = memberOf(node, registry);
+      if (member) nodes.push(member);
     });
     groups.push({
       name: name,

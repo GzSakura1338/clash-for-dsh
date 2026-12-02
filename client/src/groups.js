@@ -45,7 +45,7 @@ export function nodeChips(node) {
   // No capability chips are invented: only real flags from the controller are shown.
   var name = String((node && node.name) || '');
   // groups-patch
-  if (/(^|[^A-Za-z])UDP/i.test(name) && chips.indexOf('UDP') < 0) chips.push('UDP');
+  // Re-added UDP hint from the node name used to be fabricated here; capability chips now come from the controller payload.
   var match = name.match(/\[([^\]]{1,18})\]/g) || [];
   for (var i = 0; i < match.length && chips.length < 4; i += 1) {
     var token = match[i].slice(1, -1).trim();
