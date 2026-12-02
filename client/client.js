@@ -2286,6 +2286,12 @@ let MESSAGES = {
     "fieldAccentColorHint": "十六进制颜色，留空用默认",
     "fieldRailCollapsed": "收起侧边栏",
     "fieldRailCollapsedHint": "始终以窄栏显示",
+    "fieldAutoBackup": "自动备份间隔",
+    "fieldAutoBackupHint": "小时，0 关闭；备份写入 backups/ 保留最近 10 份",
+    "backupNow": "立即备份",
+    "backupNowAction": "备份",
+    "backupDone": "已写入一份备份",
+    "backupFailed": "备份失败",
     "themeSettings": "主题设置",
     "interfaceSettings": "界面设置",
     "miscSettings": "杂项设置",
@@ -2731,6 +2737,12 @@ let MESSAGES = {
     "fieldAccentColorHint": "hex colour, empty keeps the default",
     "fieldRailCollapsed": "Collapse the sidebar",
     "fieldRailCollapsedHint": "always render the narrow rail",
+    "fieldAutoBackup": "Backup interval",
+    "fieldAutoBackupHint": "hours, 0 disables; files go to backups/ and the last ten are kept",
+    "backupNow": "Backup now",
+    "backupNowAction": "Backup",
+    "backupDone": "backup written",
+    "backupFailed": "backup failed",
     "themeSettings": "Theme settings",
     "interfaceSettings": "Interface settings",
     "miscSettings": "Miscellaneous settings",
@@ -6093,6 +6105,7 @@ function formFromConfig(config) {
     startupScript: config.startupScript || '',
     accentColor: config.accentColor || '',
     railCollapsed: !!config.railCollapsed,
+    autoBackupHours: config.autoBackupHours === null || config.autoBackupHours === undefined ? '0' : String(config.autoBackupHours),
     testSites: (config.testSites || []).map(function (site) { return { name: site.name, url: site.url }; }),
     ipv6: !!config.ipv6,
     unifiedDelay: !!config.unifiedDelay
@@ -6247,6 +6260,7 @@ function SettingsPage(props) {
     add('startupScript', form.startupScript.trim());
     add('accentColor', form.accentColor.trim());
     add('railCollapsed', !!form.railCollapsed);
+    add('autoBackupHours', form.autoBackupHours.trim() === '' ? 0 : Number(form.autoBackupHours.trim()));
     add('ipv6', !!form.ipv6);
     add('unifiedDelay', !!form.unifiedDelay);
     if (JSON.stringify(base.testSites) !== JSON.stringify(form.testSites)) payload.testSites = form.testSites;
@@ -6534,6 +6548,7 @@ function SettingsPage(props) {
             onChange: function (event) { updateField('startPage', event.target.value); }
           }) }),
           textRow('startupScript', 'fieldStartupScript', 'fieldStartupScriptHint', true),
+          textRow('autoBackupHours', 'fieldAutoBackup', 'fieldAutoBackupHint', true),
           createElement(Row, { key: 'accentColor', settings: true, label: t('fieldAccentColor'), hint: t('fieldAccentColorHint'),
             control: createElement(Input, {
               value: form.accentColor || '', placeholder: '#0A84FF', ariaLabel: t('fieldAccentColor'), mono: true,
@@ -6542,6 +6557,13 @@ function SettingsPage(props) {
           createElement(Row, { key: 'railCollapsed', settings: true, label: t('fieldRailCollapsed'), hint: t('fieldRailCollapsedHint'),
             control: createElement(Switch, { checked: !!form.railCollapsed, ariaLabel: t('fieldRailCollapsed'),
               onChange: function (event) { updateField('railCollapsed', event.target.checked); } }) }),
+          createElement(Row, { key: 'backupNow', settings: true, label: t('backupNow'),
+            control: createElement(Button, { variant: 'ghost', label: t('backupNowAction'),
+              onClick: function () {
+                apiPost('/backup', {}).then(function (result) {
+                  if (props.notice) props.notice(result && result.ok ? 'success' : 'error', result && result.ok ? t('backupDone') : t('backupFailed'));
+                });
+              } }) }),
           unsupportedRow('miscSettings'),
           unsupportedRow('hotkeySettings')
         ]),

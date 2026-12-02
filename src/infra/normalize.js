@@ -32,10 +32,17 @@ function pickString(key, value) {
   return typeof value === 'string' ? value.trim() : DEFAULTS[key];
 }
 
+const MAX_BACKUP_HOURS = 720;
 const ACCENT_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 function pickAccent(value) {
   return typeof value === 'string' && ACCENT_RE.test(value.trim()) ? value.trim().toLowerCase() : '';
+}
+
+function pickHours(value) {
+  const hours = Number(value);
+  if (!Number.isFinite(hours) || hours < 0) return null;
+  return Math.min(Math.floor(hours), MAX_BACKUP_HOURS);
 }
 
 function pickBoolean(value, fallback) {
@@ -83,6 +90,7 @@ export function normalizeConfig(input) {
     startupScript: pickString('startupScript', source.startupScript, ''),
     accentColor: pickAccent(source.accentColor),
     railCollapsed: pickBoolean(source.railCollapsed, DEFAULTS.railCollapsed),
+    autoBackupHours: pickHours(source.autoBackupHours) ?? DEFAULTS.autoBackupHours,
     healthIntervalMs: pickNumber(source.healthIntervalMs, DEFAULTS.healthIntervalMs, { min: 10000 }),
     autoUpdateProfileHours: pickNumber(source.autoUpdateProfileHours, DEFAULTS.autoUpdateProfileHours, { min: 0 }),
     ipv6: pickBoolean(source.ipv6, DEFAULTS.ipv6),

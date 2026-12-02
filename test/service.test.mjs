@@ -57,7 +57,7 @@ const YAML = 'proxies:\n  - name: node-a\n    type: ss\n    server: 1.1.1.1\n   
 test('readConfig exposes editable fields and paths without secrets', async () => {
   const deps = await buildDeps();
   const config = await readConfig(deps);
-  assert.equal(config.editableFields.length, 24);
+  assert.equal(config.editableFields.length, 25);
   assert.ok(config.restartFields.includes('mixedPort'));
   assert.equal(config.dataDir, deps.paths.dataDir);
   assert.equal(config.runtimeConfigPath, deps.paths.runtimePath);
@@ -385,4 +385,13 @@ test('railCollapsed is a boolean setting', async () => {
   const after = await service.updateConfig({ railCollapsed: true });
   assert.equal(after.railCollapsed, true);
   await assert.rejects(() => service.updateConfig({ railCollapsed: 'yes' }), (error) => error.code === 'E_CONFIG_VALUE');
+});
+
+test('autoBackupHours is bounded and integer', async () => {
+  const engine = recordingEngine();
+  const deps = await buildDeps({ engine });
+  const service = new ClashProxyService(deps);
+  const after = await service.updateConfig({ autoBackupHours: 6 });
+  assert.equal(after.autoBackupHours, 6);
+  await assert.rejects(() => service.updateConfig({ autoBackupHours: -1 }), (error) => error.code === 'E_CONFIG_VALUE');
 });

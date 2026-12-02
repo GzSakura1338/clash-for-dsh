@@ -108,5 +108,5 @@ test('the route table covers every documented surface', async () => {
   for (const expected of ['GET system', 'GET network/ip', 'POST media/unlock', 'GET backup', 'POST backup/restore', 'POST core/update', 'GET rules/providers', 'PUT rules/providers/:name']) {
     assert.ok(keys.has(expected), `missing route ${expected}`);
   }
-  assert.equal(ROUTES.length, 39, 'the documented route count stays in sync');
+  assert.equal(ROUTES.length, 40, 'the documented route count stays in sync');
 });

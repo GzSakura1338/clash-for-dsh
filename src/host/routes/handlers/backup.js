@@ -1,4 +1,5 @@
 export const backupRoutes = [
+  { method: 'POST', path: 'backup', timeoutMs: 30000, handler: ({ service }) => service.createBackup() },
   {
     method: 'GET',
     path: 'backup',

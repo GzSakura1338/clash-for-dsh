@@ -1360,3 +1360,31 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   }
   fs.writeFileSync(file, text);
 }
+
+// Settings page: the automatic backup interval is a real number setting.
+{
+  const file = path.join(SRC, 'tabs/settings.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('autoBackupHours')) {
+    text = text.replace("    railCollapsed: !!config.railCollapsed,",
+      "    railCollapsed: !!config.railCollapsed,\n    autoBackupHours: config.autoBackupHours === null || config.autoBackupHours === undefined ? '0' : String(config.autoBackupHours),",1);
+    text = text.replace("    add('railCollapsed', !!form.railCollapsed);",
+      "    add('railCollapsed', !!form.railCollapsed);\n    add('autoBackupHours', form.autoBackupHours.trim() === '' ? 0 : Number(form.autoBackupHours.trim()));",1);
+    text = text.replace("          createElement(Row, { key: 'accentColor',",
+      "          textRow('autoBackupHours', 'fieldAutoBackup', 'fieldAutoBackupHint', true),\n          createElement(Row, { key: 'accentColor',",1);
+    text = text.replace("          unsupportedRow('miscSettings'),",
+      "          createElement(Row, { key: 'backupNow', settings: true, label: t('backupNow'),\n            control: createElement(Button, { variant: 'ghost', label: t('backupNowAction'),\n              onClick: function () {\n                apiPost('/backup', {}).then(function (result) {\n                  if (props.notice) props.notice(result && result.ok ? 'success' : 'error', result && result.ok ? t('backupDone') : t('backupFailed'));\n                });\n              } }) }),\n          unsupportedRow('miscSettings'),",1);
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Copy for the backup rows.
+{
+  const file = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('fieldAutoBackup')) {
+    text = text.replace('"themeSettings": "主题设置"', '"fieldAutoBackup": "自动备份间隔",\n    "fieldAutoBackupHint": "小时，0 关闭；备份写入 backups/ 保留最近 10 份",\n    "backupNow": "立即备份",\n    "backupNowAction": "备份",\n    "backupDone": "已写入一份备份",\n    "backupFailed": "备份失败",\n    "themeSettings": "主题设置"');
+    text = text.replace('"themeSettings": "Theme settings"', '"fieldAutoBackup": "Backup interval",\n    "fieldAutoBackupHint": "hours, 0 disables; files go to backups/ and the last ten are kept",\n    "backupNow": "Backup now",\n    "backupNowAction": "Backup",\n    "backupDone": "backup written",\n    "backupFailed": "backup failed",\n    "themeSettings": "Theme settings"');
+  }
+  fs.writeFileSync(file, text);
+}

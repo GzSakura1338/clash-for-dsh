@@ -4,6 +4,7 @@ import { stringifyYaml } from '../infra/yaml.js';
 import { writeAtomic } from '../infra/fs-atomic.js';
 import { buildArgs } from '../kernel/args.js';
 import { runStartupScript } from '../kernel/startup-script.js';
+import { tickAutoBackup } from './ops/backup.js';
 import { Supervisor } from '../kernel/supervisor.js';
 import { waitReady } from '../kernel/readiness.js';
 import { HealthMonitor } from '../kernel/health.js';
@@ -224,6 +225,9 @@ export class Engine {
     });
     this.#health.start();
     timers.every(30 * 1000, () => this.#deps.updater.tickAutoUpdate().catch(() => {}), 'profile-auto-update');
+    if ((Number(settings.autoBackupHours) || 0) > 0) {
+      timers.every(30 * 60 * 1000, () => tickAutoBackup(this.#deps).catch(() => {}), 'auto-backup');
+    }
   }
 
   #onKernelExit(event) {

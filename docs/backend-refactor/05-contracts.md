@@ -58,6 +58,7 @@
 | 31 | PUT | `rules/providers/:name` | ✓ | 30s | – | 触发单个提供者更新（名做 `encodeURIComponent`，空名 `E_CONFIG_VALUE`） |
 | 32 | POST | `core/update` | ✓ | 120s | – | 按 `config.binaryVersion` 下载内核并写 `binary.json` |
 | 33 | POST | `geo/update` | ✓ | 60s | – | 调控制器 `POST /configs/geo` 让 mihomo 重新下载 geo 数据库 |
+| 35 | POST | `backup` | ✓ | 30s | – | 立即把设置与 profiles 写入 `backups/`（保留最近 10 份） |
 | 34 | GET | `tunnels` | ✓ | 10s | – | 读运行时 config 的 `tunnels`，校验 `proxy` 是否存在于 proxies/分组 |
 | 33 | GET | `system` | – | 5s | – | 宿主信息（`platform/arch/release/hostname/cpuModel/cpuCount/memoryBytes/uptimeSeconds/nodeVersion`） |
 | 34 | GET | `network/ip` | – | 20s | – | 经 Cloudflare trace 取出口 IP/国家/接入点/WARP |
@@ -71,7 +72,7 @@
 - `GET config` 返回新增 `binaryRecord: {versions, updatedAt}`（读 `dataDir/binary.json`），供设置页区分「已下载待重启」与「需下载」。同时返回 `cacheDir`、`profilesDir`、`logPath`，前端复制目录时直接取值，不再用 `dataDir + '/../cache/clash-proxy'` 之类的字符串拼接。
 - `GET status` 返回新增 `egressDrift`（出口策略与运行时端口不一致时为 `true`）、`policyInstalled`、`kernelVersion`/`coreVersion`/`clashMode`/`failMode`/`uptime`/`subscription{configured,host,extra}`。
 - `GET diagnose` 返回新增 `checks[].name === 'egress'` 与 `binaryRecord`，`checks[].name` 取代旧的 `id`。
-- `EDITABLE_FIELDS` 由 14 扩到 **24**：新增 `ipv6`、`unifiedDelay`、`theme`、`language`、`connectionsLayout`（`table|list`，前端连接页视图持久化）、`testSites`（首页测速站点，`{name,url}[]`，上限 12 条、URL 必须 http(s)、不允许空表）、`startPage`（面板启动页，取九个页面 id 之一）、`startupScript`（内核启动后执行的绝对路径，空串关闭）、`accentColor`（主题色，`#rgb`/`#rrggbb` 或空串）、`railCollapsed`（侧栏固定窄栏显示）；`KEY_RESTART_FIELDS` 相应加 `ipv6`、`unifiedDelay`（外观类与 `testSites` 改后不重启内核）。
+- `EDITABLE_FIELDS` 由 14 扩到 **25**：新增 `ipv6`、`unifiedDelay`、`theme`、`language`、`connectionsLayout`（`table|list`，前端连接页视图持久化）、`testSites`（首页测速站点，`{name,url}[]`，上限 12 条、URL 必须 http(s)、不允许空表）、`startPage`（面板启动页，取九个页面 id 之一）、`startupScript`（内核启动后执行的绝对路径，空串关闭）、`accentColor`（主题色，`#rgb`/`#rrggbb` 或空串）、`railCollapsed`（侧栏固定窄栏显示）、`autoBackupHours`（自动备份间隔小时，0 关闭，上限 720）；`KEY_RESTART_FIELDS` 相应加 `ipv6`、`unifiedDelay`（外观类与 `testSites` 改后不重启内核）。
 
 ## 5.2 service 方法（facade 契约）
 

@@ -2,6 +2,9 @@ import { EDITABLE_FIELDS } from '../../infra/config.js';
 import { ClashProxyError } from '../../infra/errors.js';
 import { publicItem } from '../../profile/item.js';
 import { validatePatch } from '../../infra/normalize.js';
+import { writeJson, readText } from '../../infra/fs-atomic.js';
+import path from 'node:path';
+import fs from 'node:fs/promises';
 
 
 const FORMAT = 'dsh-clash-proxy.backup';
@@ -78,4 +81,47 @@ async function applySettings(deps, patch) {
   validatePatch(deps.settings, update);
   Object.assign(deps.settings, update);
   await deps.engine.restart();
+}
+
+const KEEP_BACKUPS = 10;
+
+export async function writeBackup(deps) {
+  const bundle = await exportBundle(deps);
+  const dir = path.join(deps.paths.dataDir, 'backups');
+  await fs.mkdir(dir, { recursive: true });
+  const name = `backup-${bundle.generatedAt.replace(/[:.]/g, '-')}.json`;
+  const file = path.join(dir, name);
+  await writeJson(file, bundle);
+  await pruneBackups(dir);
+  deps.log.info('backup', `wrote ${name}`);
+  return { file, name, generatedAt: bundle.generatedAt };
+}
+
+async function pruneBackups(dir) {
+  let names;
+  try {
+    names = await fs.readdir(dir);
+  } catch (error) {
+    return;
+  }
+  const backups = names.filter((name) => name.startsWith('backup-') && name.endsWith('.json')).sort().reverse();
+  for (const name of backups.slice(KEEP_BACKUPS)) {
+    await fs.rm(path.join(dir, name), { force: true }).catch(() => {});
+  }
+}
+
+export async function tickAutoBackup(deps) {
+  const hours = Number(deps.settings.autoBackupHours) || 0;
+  if (hours <= 0) return { skipped: true };
+  const stampPath = path.join(deps.paths.dataDir, 'backups', 'last.json');
+  let last = 0;
+  try {
+    const text = await readText(stampPath);
+    last = Number(JSON.parse(text).at) || 0;
+  } catch (error) {}
+  const due = last + hours * 3600 * 1000;
+  if (Date.now() < due) return { skipped: true, last };
+  const written = await writeBackup(deps);
+  await writeJson(stampPath, { at: Date.now(), name: written.name }).catch(() => {});
+  return { skipped: false, ...written };
 }
