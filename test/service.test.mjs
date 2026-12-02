@@ -472,6 +472,9 @@ test('status refreshes the egress baseline when the engine is running', async ()
 
 test('the subscription summary reads the credential record once per window', async () => {
   const deps = await buildDeps();
+  let snapshots = 0;
+  const originalSnapshot = deps.store.snapshot.bind(deps.store);
+  deps.store.snapshot = () => { snapshots += 1; return originalSnapshot(); };
   let reads = 0;
   let record = { kind: 'grant', payload: { type: 'subscription-url', url: 'https://example.test/sub?token=abc' } };
   deps.ctx = { get: (name) => (name === 'credentials' ? {
@@ -484,6 +487,7 @@ test('the subscription summary reads the credential record once per window', asy
   assert.equal(first.configured, true);
   assert.equal(first.host, 'example.test');
   assert.equal(second.host, first.host);
+  assert.equal(snapshots, 2, 'one snapshot per summary, not two');
   await setSubscription(deps, 'https://other.test/x');
   const third = await subscriptionSummary(deps);
   assert.equal(reads, 2, 'a write invalidates the memo, so the next read refetches');

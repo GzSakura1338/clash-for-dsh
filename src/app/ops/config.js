@@ -59,7 +59,8 @@ async function cachedSubscriptionUrl(ctx) {
 
 export async function subscriptionSummary(deps) {
   const url = await cachedSubscriptionUrl(deps.ctx);
-  const active = deps.store.snapshot().items.find((item) => item.uid === deps.store.snapshot().current);
+  const index = deps.store.snapshot();
+  const active = index.items.find((item) => item.uid === index.current);
   return {
     configured: Boolean(url),
     host: url ? urlHost(url) : '',
