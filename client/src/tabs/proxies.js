@@ -308,7 +308,8 @@ export function ProxiesPage(props) {
               setHideUnavailable(Object.assign({}, hideUnavailable, { [group.name]: !hideUnavailable[group.name] }));
               if (!expanded) toggleGroup(group.name);
             } }),
-          createElement(Button, { icon: 'broadcast', iconOnly: true, label: 'UDP', disabled: true }),
+          createElement(Button, { icon: 'broadcast', iconOnly: true, label: 'UDP', disabled: true,
+            title: t('udpUnsupported'), 'data-clash-udp': 'unsupported' }),
           createElement(Button, { icon: 'eye', iconOnly: true, label: expanded ? t('groupCollapse') : t('groupExpand'),
             onClick: function () { toggleGroup(group.name); } }),
           createElement(Button, { icon: 'search', iconOnly: true, label: t('findNode'),

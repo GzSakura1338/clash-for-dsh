@@ -58,8 +58,11 @@ export function ConnectionsPage(props) {
 
   visible = orderConnections(visible, netFilter, orderKey);
 
+  var [confirmCloseAll, setConfirmCloseAll] = useState(false);
   function closeAll() {
     if (clearing) return;
+    if (!confirmCloseAll) { setConfirmCloseAll(true); return; }
+    setConfirmCloseAll(false);
     setClearing(true);
     setActionError(null);
     apiPost('/connections/close', {}).then(function (result) {
@@ -141,8 +144,11 @@ export function ConnectionsPage(props) {
         } }),
         createElement('span', null, t('connDownload') + ' ' + (formatBytes(payload.downloadTotal) || '0 B')),
         createElement('span', null, t('connUpload') + ' ' + (formatBytes(payload.uploadTotal) || '0 B')),
-        createElement(Button, { variant: 'primary', small: true, label: t('connCloseAll'), busy: clearing,
-          disabled: !connections.length, onClick: closeAll })
+        confirmCloseAll
+          ? createElement(Button, { variant: 'danger', small: true, label: t('connCloseAllConfirm'), busy: clearing,
+            'data-clash-close-all-confirm': '1', onClick: closeAll })
+          : createElement(Button, { variant: 'primary', small: true, label: t('connCloseAll'), busy: clearing,
+            'data-clash-close-all': '1', disabled: !connections.length, onClick: closeAll })
       ),
       createElement('div', { className: 'clash-proxy-list-filter' },
         createElement('span', { className: 'clash-proxy-connection-count' }, t('connTotals') + ' ' + connections.length),

@@ -1451,6 +1451,50 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
 }
 
 
+// Proxies page: the disabled per-group UDP button states why it is disabled.
+{
+  const file = path.join(SRC, 'tabs/proxies.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('udpUnsupported')) {
+    text = text.replace("          createElement(Button, { icon: 'broadcast', iconOnly: true, label: 'UDP', disabled: true }),",
+      "          createElement(Button, { icon: 'broadcast', iconOnly: true, label: 'UDP', disabled: true,\n            title: t('udpUnsupported'), 'data-clash-udp': 'unsupported' }),", 1);
+  }
+  fs.writeFileSync(file, text);
+
+  const messages = path.join(SRC, 'messages.js');
+  let mtext = fs.readFileSync(messages, 'utf8');
+  if (!mtext.includes('udpUnsupported')) {
+    mtext = mtext.replace('"groupTestNodes": "测延迟",', '"udpUnsupported": "分组级 UDP 开关不在 mihomo 控制面",\n    "groupTestNodes": "测延迟",');
+    mtext = mtext.replace('"groupTestNodes": "Test delay",', '"udpUnsupported": "per-group UDP is not exposed by the mihomo API",\n    "groupTestNodes": "Test delay",');
+  }
+  fs.writeFileSync(messages, mtext);
+}
+
+// Connections page: closing every connection asks once first.
+{
+  const file = path.join(SRC, 'tabs/connections.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('confirmCloseAll')) {
+    text = text.replace("  function closeAll() {\n    if (clearing) return;",
+      "  var [confirmCloseAll, setConfirmCloseAll] = useState(false);\n  function closeAll() {\n    if (clearing) return;\n    if (!confirmCloseAll) { setConfirmCloseAll(true); return; }", 1);
+    text = text.replace("  function closeAll() {\n    if (clearing) return;\n    if (!confirmCloseAll) { setConfirmCloseAll(true); return; }",
+      "  function closeAll() {\n    if (clearing) return;\n    if (!confirmCloseAll) { setConfirmCloseAll(true); return; }\n    setConfirmCloseAll(false);", 1);
+    text = text.replace("        createElement(Button, { variant: 'primary', small: true, label: t('connCloseAll'), busy: clearing,\n          disabled: !connections.length, onClick: closeAll })",
+      "        confirmCloseAll\n          ? createElement(Button, { variant: 'danger', small: true, label: t('connCloseAllConfirm'), busy: clearing,\n            'data-clash-close-all-confirm': '1', onClick: closeAll })\n          : createElement(Button, { variant: 'primary', small: true, label: t('connCloseAll'), busy: clearing,\n            'data-clash-close-all': '1', disabled: !connections.length, onClick: closeAll })", 1);
+  }
+  fs.writeFileSync(file, text);
+
+  const messages = path.join(SRC, 'messages.js');
+  let mtext = fs.readFileSync(messages, 'utf8');
+  if (!mtext.includes('"connCloseAllConfirm": "确认关闭"')) {
+    mtext = mtext.replace('"connCloseAll": "清空全部",', '"connCloseAllConfirm": "确认清空",\n    "connCloseAll": "清空全部",');
+  }
+  if (!mtext.includes('"connCloseAllConfirm": "Confirm close"')) {
+    mtext = mtext.replace('"connCloseAll": "Close all",', '"connCloseAllConfirm": "Confirm close",\n    "connCloseAll": "Close all",');
+  }
+  fs.writeFileSync(messages, mtext);
+}
+
 // Proxies page: expand or collapse every group at once.
 {
   const file = path.join(SRC, 'tabs/proxies.js');

@@ -2365,6 +2365,7 @@ let MESSAGES = {
     "groupNoteBalance": "负载均衡",
     "groupNoteRelay": "链式代理",
     "subProfileFileName": "profile.yaml",
+    "udpUnsupported": "分组级 UDP 开关不在 mihomo 控制面",
     "groupTestNodes": "测延迟",
     "groupChildren": "子分组",
     "groupFocusHint": "切换到该分组",
@@ -2391,6 +2392,7 @@ let MESSAGES = {
     "connDuration": "时长",
     "connNetwork": "网络",
     "connProcess": "进程",
+    "connCloseAllConfirm": "确认清空",
     "connCloseAll": "清空全部",
     "connClose": "关闭",
     "connCloseSelected": "关闭选中",
@@ -2829,6 +2831,7 @@ let MESSAGES = {
     "groupNoteBalance": "load balance",
     "groupNoteRelay": "relay",
     "subProfileFileName": "profile.yaml",
+    "udpUnsupported": "per-group UDP is not exposed by the mihomo API",
     "groupTestNodes": "Test delay",
     "groupChildren": "Sub-groups",
     "groupFocusHint": "Switch to this group",
@@ -2855,6 +2858,7 @@ let MESSAGES = {
     "connDuration": "Duration",
     "connNetwork": "Network",
     "connProcess": "Process",
+    "connCloseAllConfirm": "Confirm close",
     "connCloseAll": "Close all",
     "connClose": "Close",
     "connCloseSelected": "Close selected",
@@ -3913,8 +3917,11 @@ function ConnectionsPage(props) {
 
   visible = orderConnections(visible, netFilter, orderKey);
 
+  var [confirmCloseAll, setConfirmCloseAll] = useState(false);
   function closeAll() {
     if (clearing) return;
+    if (!confirmCloseAll) { setConfirmCloseAll(true); return; }
+    setConfirmCloseAll(false);
     setClearing(true);
     setActionError(null);
     apiPost('/connections/close', {}).then(function (result) {
@@ -3996,8 +4003,11 @@ function ConnectionsPage(props) {
         } }),
         createElement('span', null, t('connDownload') + ' ' + (formatBytes(payload.downloadTotal) || '0 B')),
         createElement('span', null, t('connUpload') + ' ' + (formatBytes(payload.uploadTotal) || '0 B')),
-        createElement(Button, { variant: 'primary', small: true, label: t('connCloseAll'), busy: clearing,
-          disabled: !connections.length, onClick: closeAll })
+        confirmCloseAll
+          ? createElement(Button, { variant: 'danger', small: true, label: t('connCloseAllConfirm'), busy: clearing,
+            'data-clash-close-all-confirm': '1', onClick: closeAll })
+          : createElement(Button, { variant: 'primary', small: true, label: t('connCloseAll'), busy: clearing,
+            'data-clash-close-all': '1', disabled: !connections.length, onClick: closeAll })
       ),
       createElement('div', { className: 'clash-proxy-list-filter' },
         createElement('span', { className: 'clash-proxy-connection-count' }, t('connTotals') + ' ' + connections.length),
@@ -5877,7 +5887,8 @@ function ProxiesPage(props) {
               setHideUnavailable(Object.assign({}, hideUnavailable, { [group.name]: !hideUnavailable[group.name] }));
               if (!expanded) toggleGroup(group.name);
             } }),
-          createElement(Button, { icon: 'broadcast', iconOnly: true, label: 'UDP', disabled: true }),
+          createElement(Button, { icon: 'broadcast', iconOnly: true, label: 'UDP', disabled: true,
+            title: t('udpUnsupported'), 'data-clash-udp': 'unsupported' }),
           createElement(Button, { icon: 'eye', iconOnly: true, label: expanded ? t('groupCollapse') : t('groupExpand'),
             onClick: function () { toggleGroup(group.name); } }),
           createElement(Button, { icon: 'search', iconOnly: true, label: t('findNode'),
