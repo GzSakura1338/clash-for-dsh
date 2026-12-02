@@ -1,52 +1,41 @@
-const ALPN_PARENTS = new Set(['hysteria', 'hysteria2', 'trojan', 'vless', 'vmess']);
+import { lowercaseKeys } from './merge.js';
 
 export function applyBuiltins(config, names = ['lowercase', 'hy_alpn']) {
-  let next = { ...config };
+  let next = config;
   const notes = [];
   if (names.includes('lowercase')) {
-    const result = lowerTypes(next);
+    const result = lowerTopKeys(next);
     next = result.config;
-    if (result.count > 0) notes.push(`lowercase: ${result.count} entries`);
+    if (result.count > 0) notes.push(`lowercase: ${result.count} keys`);
   }
   if (names.includes('hy_alpn')) {
-    const result = ensureAlpn(next);
+    const result = splitHysteriaAlpn(next);
     next = result.config;
     if (result.count > 0) notes.push(`hy_alpn: ${result.count} entries`);
   }
   return { config: next, notes };
 }
 
-function lowerTypes(config) {
+function lowerTopKeys(config) {
+  if (!config || typeof config !== 'object' || Array.isArray(config)) return { config, count: 0 };
   let count = 0;
-  const proxies = Array.isArray(config.proxies)
-    ? config.proxies.map((proxy) => {
-        if (!proxy || typeof proxy.type !== 'string') return proxy;
-        const type = proxy.type.toLowerCase();
-        if (type === proxy.type) return proxy;
-        count += 1;
-        return { ...proxy, type };
-      })
-    : config.proxies;
-  const groups = Array.isArray(config['proxy-groups'])
-    ? config['proxy-groups'].map((group) => {
-        if (!group || typeof group.type !== 'string') return group;
-        const type = group.type.toLowerCase();
-        if (type === group.type) return group;
-        count += 1;
-        return { ...group, type };
-      })
-    : config['proxy-groups'];
-  return { config: { ...config, proxies, 'proxy-groups': groups }, count };
+  for (const key of Object.keys(config)) {
+    if (key !== key.toLowerCase()) count += 1;
+  }
+  if (!count) return { config, count };
+  return { config: lowercaseKeys(config), count };
 }
 
-function ensureAlpn(config) {
+function splitHysteriaAlpn(config) {
   let count = 0;
   if (!Array.isArray(config.proxies)) return { config, count };
   const proxies = config.proxies.map((proxy) => {
     if (!proxy || typeof proxy.type !== 'string') return proxy;
-    if (!ALPN_PARENTS.has(proxy.type.toLowerCase()) || proxy.alpn) return proxy;
+    if (proxy.type.toLowerCase() !== 'hysteria') return proxy;
+    if (typeof proxy.alpn !== 'string' || proxy.alpn.trim() === '') return proxy;
     count += 1;
-    return { ...proxy, alpn: ['h2', 'http/1.1'] };
+    return { ...proxy, alpn: proxy.alpn.split(',').map((part) => part.trim()).filter(Boolean) };
   });
+  if (!count) return { config, count };
   return { config: { ...config, proxies }, count };
 }

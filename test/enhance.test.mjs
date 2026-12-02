@@ -55,14 +55,24 @@ test('script sandbox applies main() and fails soft', () => {
   assert.equal(typeof runScript('function main(c){ return c; }', { a: 1 }).config.a, 'number');
 });
 
-test('builtins lowercase types and add ALPN', () => {
-  const config = { proxies: [{ name: 'p', type: 'Hysteria2' }], 'proxy-groups': [{ name: 'g', type: 'Select' }] };
+test('builtins lowercase top-level keys and split a hysteria alpn string', () => {
+  const config = {
+    'Mixed-Port': 7891,
+    proxies: [
+      { name: 'p', type: 'hysteria', alpn: 'h2, http/1.1' },
+      { name: 'q', type: 'Hysteria2', alpn: 'h3' },
+    ],
+    'proxy-groups': [{ name: 'g', type: 'Select' }],
+  };
   const result = applyBuiltins(config, ['lowercase', 'hy_alpn']);
-  assert.equal(result.config.proxies[0].type, 'hysteria2');
-  assert.equal(result.config['proxy-groups'][0].type, 'select');
+  assert.equal(result.config['Mixed-Port'], undefined);
+  assert.equal(result.config['mixed-port'], 7891);
   assert.deepEqual(result.config.proxies[0].alpn, ['h2', 'http/1.1']);
+  assert.equal(result.config.proxies[1].alpn, 'h3');
+  assert.equal(result.config.proxies[1].type, 'Hysteria2');
   assert.equal(result.notes.length, 2);
-  assert.equal(config.proxies[0].type, 'Hysteria2');
+  assert.equal(config['Mixed-Port'], 7891);
+  assert.deepEqual(config.proxies[0].alpn, 'h2, http/1.1');
 });
 
 test('dns normalisation forces enable/listen and disables tun', () => {
@@ -134,7 +144,7 @@ test('pipeline runs every step in order and survives broken overlays', async () 
   assert.equal(result.config.secret, 's3cret');
   assert.equal(result.config['allow-lan'], false);
   assert.equal(result.config.extra, 1);
-  assert.equal(result.config.proxies[0].type, 'hysteria2');
+  assert.equal(result.config.proxies[0].type, 'Hysteria2');
   assert.equal(result.config.rules[0], 'FIRST, DIRECT');
   assert.equal(result.config.rules.length, 2);
   assert.equal(result.config['proxy-groups'].length, 1);
