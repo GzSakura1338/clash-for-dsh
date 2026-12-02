@@ -263,6 +263,10 @@ export function ConnectionsPage(props) {
                   createElement(LabelText, { value: destinationText(entry) || t('noneDash') })
                 ),
                 createElement('td', { className: 'clash-proxy-conn-rule' },
+                  entry.rule && props.focusRules
+                    ? createElement('button', { type: 'button', className: 'clash-proxy-rule-link', 'data-clash-rule-link': encodeURIComponent(entry.rule),
+                      onClick: function () { props.focusRules(entry.rule); } }, plainLabel(entry.rule))
+                    : null,
                   entry.rule
                     ? createElement(Fragment, null,
                       createElement(LabelText, { value: entry.rule }),

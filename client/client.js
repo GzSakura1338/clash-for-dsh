@@ -3413,6 +3413,11 @@ function ClashProxyPage(props) {
 
   var stateText = status ? t(stateLabelKey(status.state)) : t('stateUnknown');
   var meta = PAGE_META[page] || PAGE_META.home;
+  var [ruleQuery, setRuleQuery] = useState('');
+  function focusRules(value) {
+    setRuleQuery(value || '');
+    setPage('rules');
+  }
   var pageProps = {
     t: t,
     status: status,
@@ -3423,6 +3428,8 @@ function ClashProxyPage(props) {
     onDirtyChange: setDirty,
     registerSave: registerSave,
     notice: showNotice,
+    ruleQuery: ruleQuery,
+    focusRules: focusRules,
     narrow: narrow,
     traffic: traffic,
     trafficSamples: trafficSamples,
@@ -4102,6 +4109,10 @@ function ConnectionsPage(props) {
                   createElement(LabelText, { value: destinationText(entry) || t('noneDash') })
                 ),
                 createElement('td', { className: 'clash-proxy-conn-rule' },
+                  entry.rule && props.focusRules
+                    ? createElement('button', { type: 'button', className: 'clash-proxy-rule-link', 'data-clash-rule-link': encodeURIComponent(entry.rule),
+                      onClick: function () { props.focusRules(entry.rule); } }, plainLabel(entry.rule))
+                    : null,
                   entry.rule
                     ? createElement(Fragment, null,
                       createElement(LabelText, { value: entry.rule }),
@@ -6100,14 +6111,17 @@ var { cx, useResource } = __req("hooks.js");
 var { normalizeRules } = __req("normalize.js");
 var { Card, Select } = __req("primitives.js");
 var { effectiveFilter } = __req("lib/ordering.js");
-var { createElement, useCallback, useState } = __req("react.js");
+var { createElement, useCallback, useEffect, useState } = __req("react.js");
 var { InboxState, SearchFilter, filterMatcher } = __req("tabs/connections.js");
 var { plainLabel } = __req("text.js");
 var { apiGet } = __req("transport.js");
 var { RuleProvidersCard } = __req("tabs/rule-providers.js");
 function RulesPage(props) {
   var t = props.t;
-  var [query, setQuery] = useState('');
+  var [query, setQuery] = useState(props.ruleQuery || '');
+  useEffect(function () {
+    if (props.ruleQuery) setQuery(props.ruleQuery);
+  }, [props.ruleQuery]);
   var [typeFilter, setTypeFilter] = useState('');
   var [flags, setFlags] = useState({});
   var resource = useResource(useCallback(function () {

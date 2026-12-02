@@ -1471,6 +1471,53 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   fs.writeFileSync(file, text);
 }
 
+
+// Connections page: the rule cell links to the rules tab with that rule as the
+// query, and the rules page accepts the seeded query from the panel.
+{
+  const conn = path.join(SRC, 'tabs/connections.js');
+  let text = fs.readFileSync(conn, 'utf8');
+  if (!text.includes('data-clash-rule-link')) {
+    text = text.replace("                createElement('td', { className: 'clash-proxy-conn-rule' },",
+      "                createElement('td', { className: 'clash-proxy-conn-rule' },\n                  entry.rule && props.focusRules\n                    ? createElement('button', { type: 'button', className: 'clash-proxy-rule-link', 'data-clash-rule-link': encodeURIComponent(entry.rule),\n                      onClick: function () { props.focusRules(entry.rule); } }, plainLabel(entry.rule))\n                    : null,", 1);
+  }
+  fs.writeFileSync(conn, text);
+
+  const rules = path.join(SRC, 'tabs/rules.js');
+  let rtext = fs.readFileSync(rules, 'utf8');
+  if (!rtext.includes('props.ruleQuery')) {
+    rtext = rtext.replace("  var [query, setQuery] = useState('');",
+      "  var [query, setQuery] = useState(props.ruleQuery || '');\n  useEffect(function () {\n    if (props.ruleQuery) setQuery(props.ruleQuery);\n  }, [props.ruleQuery]);", 1);
+    rtext = rtext.replace("import { createElement, useCallback, useState } from '../react.js';",
+      "import { createElement, useCallback, useEffect, useState } from '../react.js';", 1);
+  }
+  fs.writeFileSync(rules, rtext);
+}
+
+// Panel: focusRules switches to the rules tab carrying the rule query.
+{
+  const file = path.join(SRC, 'panel.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('focusRules')) {
+    text = text.replace("  var pageProps = {",
+      "  var [ruleQuery, setRuleQuery] = useState('');\n  function focusRules(value) {\n    setRuleQuery(value || '');\n    setPage('rules');\n  }\n  var pageProps = {", 1);
+    text = text.replace("    notice: showNotice,",
+      "    notice: showNotice,\n    ruleQuery: ruleQuery,\n    focusRules: focusRules,", 1);
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Styles for the inline rule link.
+{
+  const file = path.join(SRC, 'css.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('clash-proxy-rule-link')) {
+    text = text.replace('"export let PANEL_CSS = [\n',
+      "\"export let PANEL_CSS = [\n  '.clash-proxy-rule-link { padding: 0; border: 0; background: none; color: var(--clash-primary); font: inherit; cursor: pointer; text-align: left; }',\n  '.clash-proxy-rule-link:hover { text-decoration: underline; }',\n", 1);
+  }
+  fs.writeFileSync(file, text);
+}
+
 // Copy for the node menu.
 {
   const file = path.join(SRC, 'messages.js');

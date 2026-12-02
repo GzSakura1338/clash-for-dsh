@@ -5,14 +5,17 @@ import { cx, useResource } from '../hooks.js';
 import { normalizeRules } from '../normalize.js';
 import { Card, Select } from '../primitives.js';
 import { effectiveFilter } from '../lib/ordering.js';
-import { createElement, useCallback, useState } from '../react.js';
+import { createElement, useCallback, useEffect, useState } from '../react.js';
 import { InboxState, SearchFilter, filterMatcher } from './connections.js';
 import { plainLabel } from '../text.js';
 import { apiGet } from '../transport.js';
 import { RuleProvidersCard } from './rule-providers.js';
 export function RulesPage(props) {
   var t = props.t;
-  var [query, setQuery] = useState('');
+  var [query, setQuery] = useState(props.ruleQuery || '');
+  useEffect(function () {
+    if (props.ruleQuery) setQuery(props.ruleQuery);
+  }, [props.ruleQuery]);
   var [typeFilter, setTypeFilter] = useState('');
   var [flags, setFlags] = useState({});
   var resource = useResource(useCallback(function () {

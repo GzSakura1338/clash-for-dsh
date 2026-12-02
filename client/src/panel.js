@@ -152,6 +152,11 @@ export function ClashProxyPage(props) {
 
   var stateText = status ? t(stateLabelKey(status.state)) : t('stateUnknown');
   var meta = PAGE_META[page] || PAGE_META.home;
+  var [ruleQuery, setRuleQuery] = useState('');
+  function focusRules(value) {
+    setRuleQuery(value || '');
+    setPage('rules');
+  }
   var pageProps = {
     t: t,
     status: status,
@@ -162,6 +167,8 @@ export function ClashProxyPage(props) {
     onDirtyChange: setDirty,
     registerSave: registerSave,
     notice: showNotice,
+    ruleQuery: ruleQuery,
+    focusRules: focusRules,
     narrow: narrow,
     traffic: traffic,
     trafficSamples: trafficSamples,
