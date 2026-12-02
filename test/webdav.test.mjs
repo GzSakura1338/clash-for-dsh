@@ -91,3 +91,26 @@ test('webdav credentials go through the credentials service', async () => {
   await setWebdavAuth(deps.ctx, { username: 'u', password: '' });
   assert.equal((await getWebdavAuth(deps.ctx)).password, '');
 });
+
+test('webdav listing returns the remote backup names', async () => {
+  const credentials = memoryCredentials();
+  const deps = await buildDeps(credentials);
+  const { webdavList } = await import('../src/app/ops/webdav.js');
+  const xml = `<?xml version="1.0"?>
+<d:multistatus xmlns:d="DAV:">
+  <d:response><d:href>/u/clash/</d:href><d:propstat><d:prop><d:displayname>clash</d:displayname></d:prop></d:propstat></d:response>
+  <d:response><d:href>/u/clash/clash-for-dsh-backup-2026-01-02.json</d:href><d:propstat><d:prop><d:displayname>clash-for-dsh-backup-2026-01-02.json</d:displayname></d:prop></d:propstat></d:response>
+  <d:response><d:href>/u/clash/clash-for-dsh-backup-2026-01-01.json</d:href><d:propstat><d:prop><d:displayname>clash-for-dsh-backup-2026-01-01.json</d:displayname></d:prop></d:propstat></d:response>
+</d:multistatus>`;
+  const seen = [];
+  const result = await webdavList(deps, {
+    fetchImpl: async (url, options) => {
+      seen.push({ url, method: options.method, depth: options.headers.depth });
+      return new Response(xml, { status: 207 });
+    },
+  });
+  assert.equal(seen[0].method, 'PROPFIND');
+  assert.equal(seen[0].depth, '1');
+  assert.equal(result.count, 2);
+  assert.deepEqual(result.names, ['clash-for-dsh-backup-2026-01-02.json', 'clash-for-dsh-backup-2026-01-01.json']);
+});

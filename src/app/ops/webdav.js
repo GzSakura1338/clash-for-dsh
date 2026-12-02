@@ -44,6 +44,48 @@ export async function webdavUpload(deps, { fetchImpl = fetch, name } = {}) {
   return { name: target, bytes: JSON.stringify(bundle).length };
 }
 
+function decodeName(href) {
+  const raw = String(href || '').split('?')[0].replace(/\/+$/, '');
+  const piece = raw.split('/').pop() || '';
+  try {
+    return decodeURIComponent(piece);
+  } catch {
+    return piece;
+  }
+}
+
+function parseListing(xml) {
+  const names = [];
+  const pattern = /<[^>]*displayname[^>]*>([^<]+)</gi;
+  let match = pattern.exec(xml);
+  while (match) {
+    const name = match[1].trim();
+    if (name.endsWith('.json')) names.push(name);
+    match = pattern.exec(xml);
+  }
+  if (!names.length) {
+    const hrefs = /<[^>]*href[^>]*>([^<]+)</gi;
+    let next = hrefs.exec(xml);
+    while (next) {
+      const name = decodeName(next[1]);
+      if (name.endsWith('.json')) names.push(name);
+      next = hrefs.exec(xml);
+    }
+  }
+  return names.filter((name, index) => names.indexOf(name) === index).sort().reverse();
+}
+
+export async function webdavList(deps, { fetchImpl = fetch } = {}) {
+  const auth = await getWebdavAuth(deps.ctx);
+  const response = await send(fetchImpl, endpoint(deps.settings), {
+    method: 'PROPFIND',
+    headers: { ...authHeader(auth), depth: '1', 'content-type': 'application/xml' },
+  });
+  const xml = await response.text();
+  const names = parseListing(xml);
+  return { dir: deps.settings.webdavDir || '', names, count: names.length };
+}
+
 export async function webdavDownload(deps, { fetchImpl = fetch, name } = {}) {
   if (!name) throw new ClashProxyError('E_BAD_REQUEST', 'a webdav backup name is required');
   const auth = await getWebdavAuth(deps.ctx);

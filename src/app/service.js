@@ -10,7 +10,7 @@ import { geoUpdate } from './ops/maintenance.js';
 import { tunnelsOf } from './ops/tunnels.js';
 import { writeBackup } from './ops/backup.js';
 import { listBackups, restoreBackupFile } from './ops/backup-files.js';
-import { webdavDownload, webdavUpload } from './ops/webdav.js';
+import { webdavDownload, webdavUpload, webdavList } from './ops/webdav.js';
 import { setWebdavAuth, getWebdavAuth } from '../infra/webdav-credentials.js';
 import * as diagnoseOps from './ops/diagnose.js';
 import { unlockOf, networkOf } from './ops/media.js';
@@ -219,6 +219,10 @@ export class ClashProxyService {
 
   async setWebdavCredentials(body = {}) {
     return setWebdavAuth(this.#deps.ctx, body);
+  }
+
+  listWebdavBackups() {
+    return webdavList(this.#deps);
   }
 
   async uploadWebdavBackup(body = {}) {

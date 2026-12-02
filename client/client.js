@@ -4944,7 +4944,7 @@ return __exports(["IpCard"]);
 
 var { createElement, useEffect, useMemo, useRef, useState } = __req("react.js");
 var { apiGet, apiPost, apiRequest } = __req("transport.js");
-var { Button, Card, Chip, EmptyState, Input, Loading, Segmented, StatusDot, Switch, Textarea } = __req("primitives.js");
+var { Button, Card, Chip, EmptyState, Input, Loading, Segmented, Select, StatusDot, Switch, Textarea } = __req("primitives.js");
 var { normalizeError } = __req("normalize.js");
 var { formatAge, formatBytes, formatTime } = __req("text.js");
 var { usageText } = __req("lib/usage.js");
@@ -5014,6 +5014,7 @@ function ProfileLibraryPage(props) {
   const [dav, setDav] = useState({ url: '', dir: '' });
   const [davAuth, setDavAuth] = useState({ username: '', password: '' });
   const [davName, setDavName] = useState('');
+  const [davNames, setDavNames] = useState([]);
   const backupInput = useRef(null);
 
   function exportBackup() {
@@ -5425,6 +5426,10 @@ function ProfileLibraryPage(props) {
     apiGet('/webdav/auth').then((result) => { if (result) setDavAuth({ username: result.username || '', password: '' }); }).catch(() => {});
   }, []);
 
+  const loadDav = () => {
+    apiGet('/webdav/backups').then((result) => setDavNames(result && result.names ? result.names : [])).catch(() => setDavNames([]));
+  };
+
   const saveDav = () => {
     setBusy('dav');
     apiPost('/config', { webdavUrl: dav.url, webdavDir: dav.dir })
@@ -5437,6 +5442,7 @@ function ProfileLibraryPage(props) {
         if (!result.ok) { setError(result.error); return; }
         setError(null);
         notice(say('WebDAV 设置已保存', 'webdav settings saved'));
+        loadDav();
       })
       .finally(() => setBusy(''));
   };
@@ -5499,8 +5505,13 @@ function ProfileLibraryPage(props) {
         onChange: (event) => setDavAuth({ ...davAuth, password: event.target.value }) }),
       createElement(Button, { label: say('保存设置', 'Save settings'), busy: busy === 'dav', onClick: saveDav }),
       createElement(Button, { label: say('上传备份', 'Upload backup'), icon: 'cloudUpload', busy: busy === 'dav-up', onClick: uploadDav }),
-      createElement(Input, { value: davName, placeholder: say('远端备份名', 'remote backup name'),
-        onChange: (event) => setDavName(event.target.value) }),
+      createElement(Select, {
+        value: davName,
+        onChange: (event) => setDavName(event.target.value),
+        ariaLabel: say('远端备份', 'remote backup'),
+        options: [{ value: '', label: say('选择远端备份', 'pick a remote backup') }].concat(davNames.map((name) => ({ value: name, label: name })))
+      }),
+      createElement(Button, { iconOnly: true, icon: 'refresh', label: say('刷新列表', 'refresh list'), onClick: loadDav }),
       createElement(Button, { label: say('从 WebDAV 恢复', 'Restore from WebDAV'), variant: 'danger', busy: busy === 'dav-down', onClick: restoreDav })
     ),
     backups && backups.length
