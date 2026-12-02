@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { filterConnections, orderConnections, sortConnections, sortNodes } from '../client/src/lib/ordering.js';
+import { usageText } from '../client/src/lib/usage.js';
 
 const nodes = [
   { name: 'HK-01', delay: 90 },
@@ -37,4 +38,16 @@ test('connection ordering follows verage start and rate orderings', () => {
   assert.deepEqual(sortConnections(connections, 'upload').map((c) => c.id), ['b', 'c', 'a']);
   assert.deepEqual(sortConnections(connections, 'download').map((c) => c.id), ['a', 'c', 'b']);
   assert.deepEqual(orderConnections(connections, 'tcp', 'download').map((c) => c.id), ['a', 'c']);
+});
+
+test('subscription usage flags expired and soon-to-expire plans', () => {
+  const now = Date.now();
+  const day = 24 * 3600 * 1000;
+  const expired = usageText(null, { upload: 1024, download: 2048, total: 10240, expire: (now - day) / 1000 }, true);
+  const soon = usageText(null, { total: 10240, expire: (now + 3 * day) / 1000 }, true);
+  const later = usageText(null, { total: 10240, expire: (now + 60 * day) / 1000 }, true);
+  assert.match(expired, /expired/);
+  assert.match(soon, /即将到期/);
+  assert.match(later, /到期/);
+  assert.match(expired, /3\.0 KB \/ 10\.0 KB/);
 });

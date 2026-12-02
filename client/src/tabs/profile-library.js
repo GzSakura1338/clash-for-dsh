@@ -8,6 +8,7 @@ import { apiGet, apiPost, apiRequest } from './../transport.js';
 import { Button, Card, Chip, EmptyState, Input, Loading, Segmented, StatusDot, Switch, Textarea } from './../primitives.js';
 import { normalizeError } from './../normalize.js';
 import { formatAge, formatBytes, formatTime } from './../text.js';
+import { usageText } from './../lib/usage.js';
 
 export const LIBRARY_STYLE_ID = 'clash-proxy-library-styles';
 export const TYPE_LABELS = {
@@ -21,6 +22,7 @@ export const TYPE_LABELS = {
 };
 const send = (path, method, body) => apiRequest(path, { method, body: body === undefined ? {} : body });
 const CREATE_TYPES = ['remote', 'local', 'merge', 'script', 'rules', 'proxies', 'groups'];
+const MAX_IMPORT_BYTES = 32 * 1024;
 
 export const LIBRARY_CSS = `
 .clash-proxy-lib { display: flex; flex-direction: column; gap: 10px; }
@@ -47,24 +49,6 @@ export function ensureLibraryStyles() {
   style.id = LIBRARY_STYLE_ID;
   style.textContent = LIBRARY_CSS;
   document.head.appendChild(style);
-}
-
-function usageText(t, extra, zh) {
-  if (!extra) return '';
-  const used = Number(extra.upload || 0) + Number(extra.download || 0);
-  const total = Number(extra.total || 0);
-  const parts = [];
-  if (total > 0) parts.push(formatBytes(used) + ' / ' + formatBytes(total));
-  else if (used > 0) parts.push(formatBytes(used));
-  if (extra.expire) parts.push(sayExpire(t, extra.expire, zh));
-  return parts.join(' · ');
-}
-
-function sayExpire(t, expire, zh) {
-  const at = Number(expire) * (expire > 1e12 ? 1 : 1000);
-  if (!isFinite(at) || at <= 0) return '';
-  const label = zh ? '到期' : 'expires';
-  return label + ' ' + formatTime(at);
 }
 
 export function ProfileLibraryPage(props) {
@@ -280,6 +264,9 @@ export function ProfileLibraryPage(props) {
   }
 
   function importFile(file) {
+    if (file.size > MAX_IMPORT_BYTES) {
+      return notice(say('文件超过 32 KiB，请改用订阅或分割配置', 'file is over 32 KiB, use a subscription instead'));
+    }
     setBusy('import');
     file.text()
       .then((text) => apiPost('/profiles', { type: 'local', name: file.name, content: text }))

@@ -1871,6 +1871,33 @@ function clampDelay(value) {
 
 return __exports(["SORT_MODES","sortNodes","filterConnections","sortConnections","orderConnections","clampDelay"]);
   };
+  __defs["lib/usage.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+var { formatBytes, formatTime } = __req("text.js");
+
+function sayExpire(t, expire, zh) {
+  const at = Number(expire) * (expire > 1e12 ? 1 : 1000);
+  if (!isFinite(at) || at <= 0) return '';
+  const now = Date.now();
+  if (at <= now) return zh ? 'expired ' + formatTime(at) : 'expired ' + formatTime(at);
+  const soon = at - now < 7 * 24 * 3600 * 1000;
+  const label = zh ? (soon ? '即将到期' : '到期') : (soon ? 'expires soon' : 'expires');
+  return label + ' ' + formatTime(at);
+}
+
+function usageText(t, extra, zh) {
+  if (!extra) return '';
+  const used = Number(extra.upload || 0) + Number(extra.download || 0);
+  const total = Number(extra.total || 0);
+  const parts = [];
+  if (total > 0) parts.push(formatBytes(used) + ' / ' + formatBytes(total));
+  else if (used > 0) parts.push(formatBytes(used));
+  if (extra.expire) parts.push(sayExpire(t, extra.expire, zh));
+  return parts.join(' · ');
+}
+
+return __exports(["sayExpire","usageText"]);
+  };
   __defs["messages.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 // messages.js — ported verbatim from the legacy bundle; keep the rendering
@@ -4622,6 +4649,7 @@ var { apiGet, apiPost, apiRequest } = __req("transport.js");
 var { Button, Card, Chip, EmptyState, Input, Loading, Segmented, StatusDot, Switch, Textarea } = __req("primitives.js");
 var { normalizeError } = __req("normalize.js");
 var { formatAge, formatBytes, formatTime } = __req("text.js");
+var { usageText } = __req("lib/usage.js");
 
 const LIBRARY_STYLE_ID = 'clash-proxy-library-styles';
 const TYPE_LABELS = {
@@ -4635,6 +4663,7 @@ const TYPE_LABELS = {
 };
 const send = (path, method, body) => apiRequest(path, { method, body: body === undefined ? {} : body });
 const CREATE_TYPES = ['remote', 'local', 'merge', 'script', 'rules', 'proxies', 'groups'];
+const MAX_IMPORT_BYTES = 32 * 1024;
 
 const LIBRARY_CSS = `
 .clash-proxy-lib { display: flex; flex-direction: column; gap: 10px; }
@@ -4661,24 +4690,6 @@ function ensureLibraryStyles() {
   style.id = LIBRARY_STYLE_ID;
   style.textContent = LIBRARY_CSS;
   document.head.appendChild(style);
-}
-
-function usageText(t, extra, zh) {
-  if (!extra) return '';
-  const used = Number(extra.upload || 0) + Number(extra.download || 0);
-  const total = Number(extra.total || 0);
-  const parts = [];
-  if (total > 0) parts.push(formatBytes(used) + ' / ' + formatBytes(total));
-  else if (used > 0) parts.push(formatBytes(used));
-  if (extra.expire) parts.push(sayExpire(t, extra.expire, zh));
-  return parts.join(' · ');
-}
-
-function sayExpire(t, expire, zh) {
-  const at = Number(expire) * (expire > 1e12 ? 1 : 1000);
-  if (!isFinite(at) || at <= 0) return '';
-  const label = zh ? '到期' : 'expires';
-  return label + ' ' + formatTime(at);
 }
 
 function ProfileLibraryPage(props) {
@@ -4894,6 +4905,9 @@ function ProfileLibraryPage(props) {
   }
 
   function importFile(file) {
+    if (file.size > MAX_IMPORT_BYTES) {
+      return notice(say('文件超过 32 KiB，请改用订阅或分割配置', 'file is over 32 KiB, use a subscription instead'));
+    }
     setBusy('import');
     file.text()
       .then((text) => apiPost('/profiles', { type: 'local', name: file.name, content: text }))
