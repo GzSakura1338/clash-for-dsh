@@ -1865,6 +1865,60 @@ function rateTotal(entry, key) {
 
 return __exports(["CONN_CHAIN_EMPTY","chainParts","chainText","ruleText","rateText","totalText","rateTotal"]);
   };
+  __defs["lib/debounce.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+// Debouncer used by the proxy filter box, aligned with the reference
+// implementation (skid/src/components/proxy/proxy-group-tools.tsx), which wraps
+// the head-state write in `useDebounceFn({ wait: 600 })` and flushes it when the
+// filter mode closes or the component unmounts.
+//
+// The scheduler is injectable so tests can drive it without real timers, and the
+// last value is retained so `flush()` cannot lose a pending keystroke.
+
+const FILTER_DEBOUNCE_MS = 600;
+
+function createDebouncer(options) {
+  const opts = options || {};
+  const wait = typeof opts.wait === 'number' && opts.wait >= 0 ? opts.wait : FILTER_DEBOUNCE_MS;
+  const schedule = typeof opts.schedule === 'function' ? opts.schedule : setTimeout;
+  const cancel = typeof opts.cancel === 'function' ? opts.cancel : clearTimeout;
+  const onRun = typeof opts.onRun === 'function' ? opts.onRun : () => {};
+
+  let timer = null;
+  let held = null;
+
+  function fire() {
+    timer = null;
+    const value = held;
+    held = null;
+    if (value !== null) onRun(value);
+  }
+
+  return {
+    run(value) {
+      held = value;
+      if (timer !== null) cancel(timer);
+      timer = schedule(fire, wait);
+    },
+    flush() {
+      if (timer === null) return false;
+      cancel(timer);
+      fire();
+      return true;
+    },
+    cancel() {
+      if (timer !== null) cancel(timer);
+      timer = null;
+      held = null;
+    },
+    pending() {
+      return timer !== null;
+    },
+  };
+}
+
+return __exports(["FILTER_DEBOUNCE_MS","createDebouncer"]);
+  };
   __defs["lib/download.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 // Browser side download helper: the panel runs in the DSH web shell, so it can
@@ -6207,6 +6261,7 @@ var { plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
 var { sortNodes, visibleNodeChips } = __req("lib/ordering.js");
 var { activeFilter, headStateOf, nextSortType, patchHeadState } = __req("lib/head-state.js");
+var { createDebouncer, FILTER_DEBOUNCE_MS } = __req("lib/debounce.js");
 var { compileMatcher } = __req("lib/filter.js");
 var { matchNode } = __req("lib/node-filter.js");
 var { ProxyHead } = __req("tabs/proxy-head.js");
@@ -6270,6 +6325,33 @@ function ProxiesPage(props) {
   var [headStates, setHeadStates] = useState({});
   var headOf = function (name) { return headStateOf(headStates, name); };
   var patchHead = function (name, patch) { setHeadStates(function (prev) { return patchHeadState(prev, name, patch); }); };
+  var [filterDrafts, setFilterDrafts] = useState({});
+  var filterDebounce = useRef(null);
+  var filterDebouncer = function () {
+    if (!filterDebounce.current) {
+      filterDebounce.current = createDebouncer({
+        wait: FILTER_DEBOUNCE_MS,
+        onRun: function (entry) {
+          if (entry) setHeadStates(function (prev) { return patchHeadState(prev, entry.name, { filterText: entry.text }); });
+        }
+      });
+    }
+    return filterDebounce.current;
+  };
+  var writeFilter = function (name, text) {
+    setFilterDrafts(function (prev) { var next = Object.assign({}, prev); next[name] = text; return next; });
+    filterDebouncer().run({ name: name, text: text });
+  };
+  var closeFilter = function (name) {
+    var draft = filterDrafts[name];
+    if (typeof draft === 'string') {
+      setHeadStates(function (prev) { return patchHeadState(prev, name, { filterText: draft, textState: null }); });
+      setFilterDrafts(function (prev) { var next = Object.assign({}, prev); delete next[name]; return next; });
+      if (filterDebounce.current) filterDebounce.current.cancel();
+    } else {
+      patchHead(name, { textState: null });
+    }
+  };
   var [hideUnavailable, setHideUnavailable] = useState({});
 
 
@@ -6523,7 +6605,8 @@ function ProxiesPage(props) {
           createElement(Button, { icon: 'search', iconOnly: true, label: t('findNode'),
             onClick: function () {
               if (!expanded) toggleGroup(group.name);
-              patchHead(group.name, { textState: headOf(group.name).textState === 'filter' ? null : 'filter' });
+              if (headOf(group.name).textState === 'filter') closeFilter(group.name);
+              else patchHead(group.name, { textState: 'filter' });
             } }),
           createElement('span', { className: 'clash-proxy-group-badge' }, nodes.length === nodeCount ? String(nodeCount) : nodes.length + ' / ' + nodeCount),
           createElement(Button, { icon: expanded ? 'chevronUp' : 'chevronDown', iconOnly: true,
@@ -6531,8 +6614,9 @@ function ProxiesPage(props) {
         )
       ),
       expanded && head.textState === 'filter' ? createElement(Input, {
-        value: head.filterText, placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'),
-        onChange: function (event) { patchHead(group.name, { filterText: event.target.value }); }
+        value: typeof filterDrafts[group.name] === 'string' ? filterDrafts[group.name] : head.filterText,
+        placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'), 'data-clash-filter': group.name,
+        onChange: function (event) { writeFilter(group.name, event.target.value); }
       }) : null,
       expanded && children.length ? createElement('div', { className: 'clash-proxy-subgrid' },
         children.map(function (child) { return renderMini(child.name, child); })

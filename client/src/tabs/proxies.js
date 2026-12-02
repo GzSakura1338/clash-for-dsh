@@ -14,6 +14,7 @@ import { plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
 import { sortNodes, visibleNodeChips } from '../lib/ordering.js';
 import { activeFilter, headStateOf, nextSortType, patchHeadState } from '../lib/head-state.js';
+import { createDebouncer, FILTER_DEBOUNCE_MS } from '../lib/debounce.js';
 import { compileMatcher } from '../lib/filter.js';
 import { matchNode } from '../lib/node-filter.js';
 import { ProxyHead } from './proxy-head.js';
@@ -77,6 +78,33 @@ export function ProxiesPage(props) {
   var [headStates, setHeadStates] = useState({});
   var headOf = function (name) { return headStateOf(headStates, name); };
   var patchHead = function (name, patch) { setHeadStates(function (prev) { return patchHeadState(prev, name, patch); }); };
+  var [filterDrafts, setFilterDrafts] = useState({});
+  var filterDebounce = useRef(null);
+  var filterDebouncer = function () {
+    if (!filterDebounce.current) {
+      filterDebounce.current = createDebouncer({
+        wait: FILTER_DEBOUNCE_MS,
+        onRun: function (entry) {
+          if (entry) setHeadStates(function (prev) { return patchHeadState(prev, entry.name, { filterText: entry.text }); });
+        }
+      });
+    }
+    return filterDebounce.current;
+  };
+  var writeFilter = function (name, text) {
+    setFilterDrafts(function (prev) { var next = Object.assign({}, prev); next[name] = text; return next; });
+    filterDebouncer().run({ name: name, text: text });
+  };
+  var closeFilter = function (name) {
+    var draft = filterDrafts[name];
+    if (typeof draft === 'string') {
+      setHeadStates(function (prev) { return patchHeadState(prev, name, { filterText: draft, textState: null }); });
+      setFilterDrafts(function (prev) { var next = Object.assign({}, prev); delete next[name]; return next; });
+      if (filterDebounce.current) filterDebounce.current.cancel();
+    } else {
+      patchHead(name, { textState: null });
+    }
+  };
   var [hideUnavailable, setHideUnavailable] = useState({});
 
 
@@ -330,7 +358,8 @@ export function ProxiesPage(props) {
           createElement(Button, { icon: 'search', iconOnly: true, label: t('findNode'),
             onClick: function () {
               if (!expanded) toggleGroup(group.name);
-              patchHead(group.name, { textState: headOf(group.name).textState === 'filter' ? null : 'filter' });
+              if (headOf(group.name).textState === 'filter') closeFilter(group.name);
+              else patchHead(group.name, { textState: 'filter' });
             } }),
           createElement('span', { className: 'clash-proxy-group-badge' }, nodes.length === nodeCount ? String(nodeCount) : nodes.length + ' / ' + nodeCount),
           createElement(Button, { icon: expanded ? 'chevronUp' : 'chevronDown', iconOnly: true,
@@ -338,8 +367,9 @@ export function ProxiesPage(props) {
         )
       ),
       expanded && head.textState === 'filter' ? createElement(Input, {
-        value: head.filterText, placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'),
-        onChange: function (event) { patchHead(group.name, { filterText: event.target.value }); }
+        value: typeof filterDrafts[group.name] === 'string' ? filterDrafts[group.name] : head.filterText,
+        placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'), 'data-clash-filter': group.name,
+        onChange: function (event) { writeFilter(group.name, event.target.value); }
       }) : null,
       expanded && children.length ? createElement('div', { className: 'clash-proxy-subgrid' },
         children.map(function (child) { return renderMini(child.name, child); })

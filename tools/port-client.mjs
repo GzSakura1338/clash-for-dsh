@@ -2077,12 +2077,39 @@ export function Button(props) {
   let text = fs.readFileSync(file, 'utf8');
   if (!text.includes('headStates')) {
     text = text.replace("import { sortNodes, visibleNodeChips } from '../lib/ordering.js';",
-      "import { sortNodes, visibleNodeChips } from '../lib/ordering.js';\nimport { activeFilter, headStateOf, nextSortType, patchHeadState } from '../lib/head-state.js';\nimport { compileMatcher } from '../lib/filter.js';");
+      "import { sortNodes, visibleNodeChips } from '../lib/ordering.js';\nimport { activeFilter, headStateOf, nextSortType, patchHeadState } from '../lib/head-state.js';\nimport { createDebouncer, FILTER_DEBOUNCE_MS } from '../lib/debounce.js';\nimport { compileMatcher } from '../lib/filter.js';");
     text = text.replace("  var [globalSort, setGlobalSort] = useState(0);",
 `  var [globalSort, setGlobalSort] = useState(0);
   var [headStates, setHeadStates] = useState({});
   var headOf = function (name) { return headStateOf(headStates, name); };
-  var patchHead = function (name, patch) { setHeadStates(function (prev) { return patchHeadState(prev, name, patch); }); };`);
+  var patchHead = function (name, patch) { setHeadStates(function (prev) { return patchHeadState(prev, name, patch); }); };
+  var [filterDrafts, setFilterDrafts] = useState({});
+  var filterDebounce = useRef(null);
+  var filterDebouncer = function () {
+    if (!filterDebounce.current) {
+      filterDebounce.current = createDebouncer({
+        wait: FILTER_DEBOUNCE_MS,
+        onRun: function (entry) {
+          if (entry) setHeadStates(function (prev) { return patchHeadState(prev, entry.name, { filterText: entry.text }); });
+        }
+      });
+    }
+    return filterDebounce.current;
+  };
+  var writeFilter = function (name, text) {
+    setFilterDrafts(function (prev) { var next = Object.assign({}, prev); next[name] = text; return next; });
+    filterDebouncer().run({ name: name, text: text });
+  };
+  var closeFilter = function (name) {
+    var draft = filterDrafts[name];
+    if (typeof draft === 'string') {
+      setHeadStates(function (prev) { return patchHeadState(prev, name, { filterText: draft, textState: null }); });
+      setFilterDrafts(function (prev) { var next = Object.assign({}, prev); delete next[name]; return next; });
+      if (filterDebounce.current) filterDebounce.current.cancel();
+    } else {
+      patchHead(name, { textState: null });
+    }
+  };`);
     text = text.replace(`    if (globalSort === 1) nodes = sortNodes(nodes, 'delay', function (node) { return groupNodeDelay(overlay, group.name, node); });
     if (globalSort === 2) nodes = sortNodes(nodes, 'name');
     var nodeCount = group.nodes.length;
@@ -2131,8 +2158,9 @@ export function Button(props) {
         onChange: function (event) { setNodeQuery(event.target.value); }
       }) : null,`,
 `      expanded && head.textState === 'filter' ? createElement(Input, {
-        value: head.filterText, placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'),
-        onChange: function (event) { patchHead(group.name, { filterText: event.target.value }); }
+        value: typeof filterDrafts[group.name] === 'string' ? filterDrafts[group.name] : head.filterText,
+        placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'), 'data-clash-filter': group.name,
+        onChange: function (event) { writeFilter(group.name, event.target.value); }
       }) : null,`);
     text = text.replace(`            onClick: function () {
               if (!expanded) toggleGroup(group.name);
@@ -2141,7 +2169,8 @@ export function Button(props) {
             } }),`,
 `            onClick: function () {
               if (!expanded) toggleGroup(group.name);
-              patchHead(group.name, { textState: headOf(group.name).textState === 'filter' ? null : 'filter' });
+              if (headOf(group.name).textState === 'filter') closeFilter(group.name);
+              else patchHead(group.name, { textState: 'filter' });
             } }),`);
     text = text.replace(`      createElement('div', { className: 'clash-proxy-node-chips' },
         nodeChips(node).map(function (chip, index) {

@@ -18,6 +18,8 @@ const MARKERS = [
   ['headStates', 'client/src/tabs/proxies.js', '分组级排序/筛选状态'],
   ['activeFilter', 'client/src/tabs/proxies.js', '分组筛选缓存'],
   ['data-clash-show-type', 'client/src/tabs/proxies.js', '分组级协议标签开关'],
+  ['writeFilter', 'client/src/tabs/proxies.js', '筛选输入防抖'],
+  ['closeFilter', 'client/src/tabs/proxies.js', '关闭筛选时冲刷待写入文本'],
   ['nodeQueryHint', 'client/src/tabs/proxies.js', '查询语法提示'],
   ['kvTitle', 'client/src/primitives.js', 'hover title on a key value row'],
   ['data-clash-egress-check', 'client/src/tabs/home.js', 'manual egress re-check button'],
