@@ -2094,6 +2094,8 @@ let MESSAGES = {
     "testGroup": "测试全部延迟",
     "groupTesting": "测速中…",
     "groupTestDone": "测速完成",
+    "groupExpandAll": "展开全部",
+    "groupCollapseAll": "折叠全部",
     "groupCollapse": "收起",
     "hideUnavailable": "隐藏不可用节点",
     "notSupportedHere": "当前容器内不可用（无系统代理/ TUN 权限）",
@@ -2555,6 +2557,8 @@ let MESSAGES = {
     "testGroup": "Test all delays",
     "groupTesting": "Testing…",
     "groupTestDone": "Latency test finished",
+    "groupExpandAll": "Expand all",
+    "groupCollapseAll": "Collapse all",
     "groupCollapse": "Collapse",
     "hideUnavailable": "Hide unavailable",
     "notSupportedHere": "unsupported in this container (no system proxy / TUN rights)",
@@ -5663,6 +5667,11 @@ function ProxiesPage(props) {
     });
   }
 
+  function setAllGroups(open) {
+    var next = {};
+    groups.forEach(function (group) { if (open) next[group.name] = true; });
+    setExpandedGroups(next);
+  }
   function toggleGroup(name) {
     setExpandedGroups(function (previous) {
       var next = {};
@@ -5893,6 +5902,12 @@ function ProxiesPage(props) {
 
   return createElement(Fragment, null,
     createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),
+    createElement('div', { className: 'clash-proxy-page-actions' },
+      createElement(Button, { variant: 'ghost', icon: 'chevronDown', label: t('groupExpandAll'), 'data-clash-expand-all': '1',
+        onClick: function () { setAllGroups(true); } }),
+      createElement(Button, { variant: 'ghost', icon: 'chevronUp', label: t('groupCollapseAll'), 'data-clash-collapse-all': '1',
+        onClick: function () { setAllGroups(false); } })
+    ),
     createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),
     nodeMenu ? createElement('div', {
       className: 'clash-proxy-node-menu',

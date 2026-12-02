@@ -1450,6 +1450,30 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   fs.writeFileSync(file, text);
 }
 
+
+// Proxies page: expand or collapse every group at once.
+{
+  const file = path.join(SRC, 'tabs/proxies.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('data-clash-expand-all')) {
+    text = text.replace("  function toggleGroup(name) {",
+      "  function setAllGroups(open) {\n    var next = {};\n    groups.forEach(function (group) { if (open) next[group.name] = true; });\n    setExpandedGroups(next);\n  }\n  function toggleGroup(name) {", 1);
+    text = text.replace("    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),",
+      "    createElement('div', { className: 'clash-proxy-page-actions' },\n      createElement(Button, { variant: 'ghost', icon: 'chevronDown', label: t('groupExpandAll'), 'data-clash-expand-all': '1',\n        onClick: function () { setAllGroups(true); } }),\n      createElement(Button, { variant: 'ghost', icon: 'chevronUp', label: t('groupCollapseAll'), 'data-clash-collapse-all': '1',\n        onClick: function () { setAllGroups(false); } })\n    ),\n    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),", 1);
+  }
+  fs.writeFileSync(file, text);
+
+  const messages = path.join(SRC, 'messages.js');
+  let mtext = fs.readFileSync(messages, 'utf8');
+  if (!mtext.includes('"groupExpandAll": "展开全部"')) {
+    mtext = mtext.replace('"groupCollapse": "收起",', '"groupExpandAll": "展开全部",\n    "groupCollapseAll": "折叠全部",\n    "groupCollapse": "收起",');
+  }
+  if (!mtext.includes('"groupExpandAll": "Expand all"')) {
+    mtext = mtext.replace('"groupCollapse": "Collapse",', '"groupExpandAll": "Expand all",\n    "groupCollapseAll": "Collapse all",\n    "groupCollapse": "Collapse",');
+  }
+  fs.writeFileSync(messages, mtext);
+}
+
 // Proxies page: right-clicking a node opens a small menu (test, copy, select).
 {
   const file = path.join(SRC, 'tabs/proxies.js');

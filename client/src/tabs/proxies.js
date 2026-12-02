@@ -104,6 +104,11 @@ export function ProxiesPage(props) {
     });
   }
 
+  function setAllGroups(open) {
+    var next = {};
+    groups.forEach(function (group) { if (open) next[group.name] = true; });
+    setExpandedGroups(next);
+  }
   function toggleGroup(name) {
     setExpandedGroups(function (previous) {
       var next = {};
@@ -334,6 +339,12 @@ export function ProxiesPage(props) {
 
   return createElement(Fragment, null,
     createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),
+    createElement('div', { className: 'clash-proxy-page-actions' },
+      createElement(Button, { variant: 'ghost', icon: 'chevronDown', label: t('groupExpandAll'), 'data-clash-expand-all': '1',
+        onClick: function () { setAllGroups(true); } }),
+      createElement(Button, { variant: 'ghost', icon: 'chevronUp', label: t('groupCollapseAll'), 'data-clash-collapse-all': '1',
+        onClick: function () { setAllGroups(false); } })
+    ),
     createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),
     nodeMenu ? createElement('div', {
       className: 'clash-proxy-node-menu',
