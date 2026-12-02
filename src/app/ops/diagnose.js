@@ -4,7 +4,7 @@ import { ENHANCE_STEPS } from '../../enhance/pipeline.js';
 import { getVersion } from '../../control/version.js';
 import { getDelay, getProxies } from '../../control/proxies.js';
 import { binaryRecordSummary } from '../../kernel/binary/record.js';
-import { backupStatus } from './backup.js';
+import { backupStatus } from './backup-files.js';
 
 export function logsOf(deps, { level = '', limit = 100 } = {}) {
   const lines = deps.log.tail(limit);
