@@ -12,23 +12,17 @@ import { RuleProvidersCard } from './rule-providers.js';
 export function RulesPage(props) {
   var t = props.t;
   var [query, setQuery] = useState('');
+  var [typeFilter, setTypeFilter] = useState('');
   var [flags, setFlags] = useState({});
-  var [typeFilter, setTypeFilter] = useState('all');
   var resource = useResource(useCallback(function () {
     return apiGet('/rules');
   }, [props.refreshToken]), [props.refreshToken]);
   var rules = normalizeRules(resource.data, props.status).rules || [];
   var matches = filterMatcher(query, flags);
   var types = [];
-  rules.forEach(function (rule) {
-    if (rule.type && types.indexOf(rule.type) < 0) types.push(rule.type);
-  });
+  rules.forEach(function (rule) { if (rule.type && types.indexOf(rule.type) < 0) types.push(rule.type); });
   types.sort();
-  var typeOptions = [{ value: 'all', label: t('ruleTypeAll') }].concat(types.map(function (type) { return { value: type, label: type }; }));
-  var filtered = rules.filter(function (rule) {
-    if (typeFilter !== 'all' && rule.type !== typeFilter) return false;
-    return matches(rule.type) || matches(rule.payload) || matches(rule.proxy);
-  });
+  var filtered = rules.filter(function (rule) { return (!typeFilter || rule.type === typeFilter) && (matches(rule.type) || matches(rule.payload) || matches(rule.proxy)); });
   var colors = ['var(--clash-primary)', 'var(--clash-secondary)', '#0288d1', '#ff9500', '#06943d'];
 
   return [
@@ -36,12 +30,9 @@ export function RulesPage(props) {
     createElement(Card, { key: 'rules', flush: true, className: 'clash-proxy-rules-card' },
     createElement('div', { className: 'clash-proxy-list-filter' },
       createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags }),
-      createElement(Select, {
-        value: typeFilter,
-        options: typeOptions,
-        ariaLabel: t('ruleTypeFilter'),
-        onChange: function (event) { setTypeFilter(event.target.value); }
-      })
+      createElement(Select, { value: typeFilter, ariaLabel: t('ruleTypeFilter'),
+        options: [{ value: '', label: t('ruleTypeAll') }].concat(types.map(function (type) { return { value: type, label: plainLabel(type) }; })),
+        onChange: function (event) { setTypeFilter(event.target.value); } })
     ),
     filtered.map(function (rule, index) {
       var proxy = rule.proxy || '';

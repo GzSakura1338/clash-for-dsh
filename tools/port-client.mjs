@@ -642,6 +642,38 @@ rules = rules.replace(
 
 fs.writeFileSync(rulesPath, rules);
 
+// Rules page: filter the table by rule type, like Clash Verge's type selector.
+rules = rules.replace(
+  "import { Card } from '../primitives.js';",
+  "import { Card, Select } from '../primitives.js';",
+);
+rules = rules.replace(
+  "  var [query, setQuery] = useState('');",
+  "  var [query, setQuery] = useState('');\n  var [typeFilter, setTypeFilter] = useState('');",
+);
+rules = rules.replace(
+  "  var filtered = rules.filter(function (rule) { return matches(rule.type) || matches(rule.payload) || matches(rule.proxy); });",
+  "  var types = [];\n  rules.forEach(function (rule) { if (rule.type && types.indexOf(rule.type) < 0) types.push(rule.type); });\n  types.sort();\n  var filtered = rules.filter(function (rule) { return (!typeFilter || rule.type === typeFilter) && (matches(rule.type) || matches(rule.payload) || matches(rule.proxy)); });",
+);
+rules = rules.replace(
+  "      createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })",
+  "      createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags }),\n      createElement(Select, { value: typeFilter, ariaLabel: t('ruleTypeFilter'),\n        options: [{ value: '', label: t('ruleTypeAll') }].concat(types.map(function (type) { return { value: type, label: plainLabel(type) }; })),\n        onChange: function (event) { setTypeFilter(event.target.value); } })",
+);
+fs.writeFileSync(rulesPath, rules);
+
+// Rule type filter copy.
+{
+  const file = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('ruleTypeFilter')) {
+    text = text.replace('"clearLogs": "清除",',
+      '"clearLogs": "清除",\n    "ruleTypeFilter": "规则类型",\n    "ruleTypeAll": "全部类型",');
+    text = text.replace('"clearLogs": "Clear",',
+      '"clearLogs": "Clear",\n    "ruleTypeFilter": "Rule type",\n    "ruleTypeAll": "All types",');
+  }
+  fs.writeFileSync(file, text);
+}
+
 // Settings page: the core row shows the installed binary and can fetch the
 // configured version instead of printing a dash.
 const settingsRowsPath = path.join(SRC, 'tabs/settings.js');
@@ -660,6 +692,30 @@ settingsRows = settingsRows.replace(
 );
 fs.writeFileSync(settingsRowsPath, settingsRows);
 
+// Settings page: the test site list is editable, so the home test card is not
+// stuck with the four built-in hosts.
+settingsRows = settingsRows.replace(
+  "    testUrl: config.testUrl || '',",
+  "    testUrl: config.testUrl || '',\n    testSites: (config.testSites || []).map(function (site) { return { name: site.name, url: site.url }; }),",
+);
+settingsRows = settingsRows.replace(
+  "    add('testUrl', form.testUrl.trim());",
+  "    add('testUrl', form.testUrl.trim());\n    if (JSON.stringify(base.testSites) !== JSON.stringify(form.testSites)) payload.testSites = form.testSites;",
+);
+settingsRows = settingsRows.replace(
+  "    var testUrlValue = String(form.testUrl).trim();",
+  "    (form.testSites || []).forEach(function (site) {\n      if (!String(site.name || '').trim()) problems.push(t('testSiteNameInvalid'));\n      else if (!/^https?:\\/\\//i.test(String(site.url || '').trim())) problems.push(t('testSiteUrlInvalid'));\n    });\n    var testUrlValue = String(form.testUrl).trim();",
+);
+settingsRows = settingsRows.replace(
+  "          textRow('mixedPort', 'fieldMixedPort', null, true),",
+  "          textRow('mixedPort', 'fieldMixedPort', null, true),\n          textRow('testUrl', 'fieldTestUrl', 'fieldTestUrlHint', true),\n          createElement(Row, { key: 'testSites', settings: true, label: t('fieldTestSites'), hint: t('fieldTestSitesHint'), control: createElement(TestSitesEditor, { t: t, sites: form.testSites || [], disabled: !!busy, onChange: function (next) { updateField('testSites', next); } }) }),",
+);
+settingsRows = settingsRows.replace(
+  "import { CoreRow } from './core-row.js';",
+  "import { CoreRow } from './core-row.js';\nimport { TestSitesEditor } from './test-sites-editor.js';",
+);
+fs.writeFileSync(settingsRowsPath, settingsRows);
+
 // Nav entry, page meta, dictionary keys and the shield glyph.
 const corePath = path.join(SRC, 'core.js');
 let core = fs.readFileSync(corePath, 'utf8');
@@ -675,6 +731,10 @@ fs.writeFileSync(corePath, core);
 
 const messagesPath = path.join(SRC, 'messages.js');
 let messages = fs.readFileSync(messagesPath, 'utf8');
+messages = messages.replace('"websiteTests": "网站测试",',
+  '"websiteTests": "网站测试",\n    "fieldTestUrl": "测试地址",\n    "fieldTestUrlHint": "延迟测试使用的 URL，留空则用默认 generate_204",\n    "fieldTestSites": "测速站点",\n    "fieldTestSitesHint": "首页网站测试卡里列出的站点",\n    "testSiteName": "站点名称",\n    "testSiteUrl": "站点地址",\n    "addSite": "添加站点",\n    "remove": "删除",\n    "testSiteNameInvalid": "站点名称不能为空",\n    "testSiteUrlInvalid": "站点地址必须是 http(s) URL",');
+messages = messages.replace('"websiteTests": "Website tests",',
+  '"websiteTests": "Website tests",\n    "fieldTestUrl": "Test URL",\n    "fieldTestUrlHint": "URL used for the latency probe; empty falls back to generate_204",\n    "fieldTestSites": "Test sites",\n    "fieldTestSitesHint": "Hosts listed on the home test card",\n    "testSiteName": "Site name",\n    "testSiteUrl": "Site address",\n    "addSite": "Add site",\n    "remove": "Remove",\n    "testSiteNameInvalid": "a site needs a name",\n    "testSiteUrlInvalid": "a site address must be an http(s) url",');
 messages = messages.replace('"pageTitleSettings": "设置",',
   '"pageTitleSettings": "设置",\n    "pageTitleUnlock": "媒体解锁",\n    "titleUnlock": "解锁",\n    "subtitleUnlock": "流媒体与 AI 服务在当前节点下的可见地区",');
 messages = messages.replace('"pageTitleSettings": "Settings",',
@@ -987,3 +1047,29 @@ coreReadyMessages = coreReadyMessages.replace('    "coreAvailable": "有新版�
 coreReadyMessages = coreReadyMessages.replace('    "coreAvailable": "A newer core is available",',
   '    "coreAvailable": "A newer core is available",\n    "coreReady": "downloaded, takes effect after a restart",');
 fs.writeFileSync(messagesPath, coreReadyMessages);
+
+// Settings page (final pass): keep the test site list in the form, the payload
+// and the validation even if an earlier stage rewrote the file.
+{
+  const file = path.join(SRC, 'tabs/settings.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('testSites: (config.testSites')) {
+    text = text.replace(
+      "    testUrl: config.testUrl || '',",
+      "    testUrl: config.testUrl || '',\n    testSites: (config.testSites || []).map(function (site) { return { name: site.name, url: site.url }; }),",
+    );
+  }
+  if (!text.includes('payload.testSites')) {
+    text = text.replace(
+      "    add('testUrl', form.testUrl.trim());",
+      "    add('testUrl', form.testUrl.trim());\n    if (JSON.stringify(base.testSites) !== JSON.stringify(form.testSites)) payload.testSites = form.testSites;",
+    );
+  }
+  if (!text.includes('testSiteNameInvalid')) {
+    text = text.replace(
+      "    var testUrlValue = String(form.testUrl).trim();",
+      "    (form.testSites || []).forEach(function (site) {\n      if (!String(site.name || '').trim()) problems.push(t('testSiteNameInvalid'));\n      else if (!/^https?:\\/\\//i.test(String(site.url || '').trim())) problems.push(t('testSiteUrlInvalid'));\n    });\n    var testUrlValue = String(form.testUrl).trim();",
+    );
+  }
+  fs.writeFileSync(file, text);
+}

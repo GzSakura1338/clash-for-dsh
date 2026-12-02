@@ -10,7 +10,7 @@ import { Button, Card, CardError, Chip, DelayPill, EmptyState, Input, LabelText,
 import { Fragment, createElement, useCallback, useRef, useState } from '../react.js';
 import { plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
-import { mergeGroupDelays, sortNodes } from '../lib/ordering.js';
+import { sortNodes } from '../lib/ordering.js';
 import { ProxyHead } from './proxy-head.js';
 export function groupNodeDelay(overlay, groupName, node) {
   var bucket = overlay[groupName];
@@ -44,7 +44,6 @@ export function ProxiesPage(props) {
   var t = props.t;
   var [expandedGroups, setExpandedGroups] = useState({});
   var [testing, setTesting] = useState({});
-  var [testingAll, setTestingAll] = useState(false);
   var [overlay, setOverlay] = useState({});
   var [selecting, setSelecting] = useState(null);
   var [focusGroup, setFocusGroup] = useState(null);
@@ -109,37 +108,6 @@ export function ProxiesPage(props) {
         setActionError(normalizeError(result && result.error));
       }
     });
-  }
-
-  function mergeDelays(groupName, delays) {
-    setOverlay(function (previous) { return mergeGroupDelays(previous, groupName, delays); });
-  }
-
-  function testAllGroups() {
-    if (testingAll) return;
-    var names = (groups || []).map(function (group) { return group.name; });
-    if (!names.length) return;
-    setTestingAll(true);
-    setActionError(null);
-    props.notice('info', t('groupTesting'));
-    var cursor = 0;
-    function worker() {
-      var name = names[cursor++];
-      if (!name) return Promise.resolve();
-      return apiPost('/proxies/delay', { group: name })
-        .then(function (result) {
-          if (result && result.ok) mergeDelays(name, normalizeDelays(result.data));
-          else setActionError(normalizeError(result && result.error));
-        })
-        .then(worker);
-    }
-    var workers = [worker(), worker()];
-    Promise.all(workers)
-      .then(function () {
-        props.notice('success', t('groupTestAllDone'));
-        resource.reload();
-      })
-      .finally(function () { setTestingAll(false); });
   }
 
   function testGroup(groupName) {
@@ -353,8 +321,7 @@ export function ProxiesPage(props) {
       title: t('cardProxies'),
       subtitle: t('cardProxiesHint'),
       icon: 'nav-proxies',
-      actions: resource.loading ? createElement(Loading, { t: t })
-        : createElement(Button, { small: true, icon: 'speed', label: t('groupTestAll'), busy: testingAll, onClick: testAllGroups }),
+      actions: resource.loading ? createElement(Loading, { t: t }) : null,
       flush: true,
       className: 'clash-proxy-groups-card'
     },

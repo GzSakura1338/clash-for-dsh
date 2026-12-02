@@ -3,14 +3,13 @@
 
 import { CONFIG_LOG_LEVEL_OPTIONS } from '../core.js';
 import { Glyph } from '../glyphs.js';
-import { copyText } from '../lib/clipboard.js';
-import { dirOfFile } from '../lib/paths.js';
 import { includesText } from '../groups.js';
 import { cx, noop, useResource } from '../hooks.js';
 import { checkLabelKey, normalizeConfig, normalizeDiagnose, normalizeError, normalizeTraffic } from '../normalize.js';
 import { Banner, Button, Card, CardError, Chip, EmptyState, Input, Loading, Row, Segmented, Select, Switch } from '../primitives.js';
 import { Fragment, createElement, useCallback, useEffect, useMemo, useState } from '../react.js';
 import { CoreRow } from './core-row.js';
+import { TestSitesEditor } from './test-sites-editor.js';
 import { formatMemory, formatTime, plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
 import { exportJson } from '../lib/download.js';
@@ -31,6 +30,7 @@ export function formFromConfig(config) {
     healthIntervalMs: config.healthIntervalMs === null || config.healthIntervalMs === undefined ? '' : String(config.healthIntervalMs),
     autoUpdateProfileHours: config.autoUpdateProfileHours === null || config.autoUpdateProfileHours === undefined ? '' : String(config.autoUpdateProfileHours),
     testUrl: config.testUrl || '',
+    testSites: (config.testSites || []).map(function (site) { return { name: site.name, url: site.url }; }),
     ipv6: !!config.ipv6,
     unifiedDelay: !!config.unifiedDelay
   };
@@ -40,31 +40,28 @@ export function splitNoProxyList(text) {
   return String(text || '').split(/[\s,]+/).map(function (item) { return item.trim(); }).filter(Boolean);
 }
 
-export function dirOfLog(config) {
-  return dirOfFile(config && config.logPath ? config.logPath : '');
-}
-
-export function copyPath(props, config, kind, t, lang) {
+export function copyPath(props, config, kind, t) {
   var dir = '';
   if (config) {
     if (kind === 'config') dir = config.dataDir || '';
-    else if (kind === 'logs') dir = dirOfLog(config) || (config.dataDir || '') + '/logs';
-    else if (kind === 'core') dir = config.cacheDir || '';
+    else if (kind === 'logs') dir = (config.dataDir || '') + '/logs';
+    else if (kind === 'core') dir = (config.dataDir || '') + '/../cache/clash-proxy';
   }
   if (!dir) { if (props.notice) props.notice('warning', t('configure')); return; }
-  copyText(dir).then(function (okay) {
-    if (props.notice) props.notice(okay ? 'success' : 'warning', okay ? dir : (lang === 'zh' ? '复制失败，请手动复制：' + dir : 'copy failed, copy manually: ' + dir));
-  });
+  try {
+    if (navigator && navigator.clipboard) navigator.clipboard.writeText(dir);
+  } catch (error) {}
+  if (props.notice) props.notice('success', dir);
 }
 
 export function copyEndpoint(props, t, port, lang) {
   var url = port ? 'http://127.0.0.1:' + port : '';
   if (!url) { if (props.notice) props.notice('warning', lang === 'zh' ? '端口尚未分配' : 'port not assigned'); return; }
   var label = lang === 'zh' ? '已复制 ' + url : 'copied ' + url;
-  copyText(url).then(function (okay) {
-    if (!props.notice) return;
-    props.notice(okay ? 'success' : 'warning', okay ? label : (lang === 'zh' ? '复制失败，请手动复制：' + url : 'copy failed, copy manually: ' + url));
-  });
+  try {
+    if (navigator && navigator.clipboard) navigator.clipboard.writeText(url);
+  } catch (error) {}
+  if (props.notice) props.notice('success', label);
 }
 
 export function SettingsPage(props) {
@@ -152,6 +149,10 @@ export function SettingsPage(props) {
       var health = Number(healthValue);
       if (!isFinite(health) || Math.floor(health) !== health || health < 0) problems.push(t('healthInvalid'));
     }
+    (form.testSites || []).forEach(function (site) {
+      if (!String(site.name || '').trim()) problems.push(t('testSiteNameInvalid'));
+      else if (!/^https?:\/\//i.test(String(site.url || '').trim())) problems.push(t('testSiteUrlInvalid'));
+    });
     var testUrlValue = String(form.testUrl).trim();
     if (testUrlValue && !/^https?:\/\//i.test(testUrlValue)) problems.push(t('testUrlInvalid'));
     var externalValue = String(form.externalProxyUrl).trim();
@@ -181,6 +182,7 @@ export function SettingsPage(props) {
     add('testUrl', form.testUrl.trim());
     add('ipv6', !!form.ipv6);
     add('unifiedDelay', !!form.unifiedDelay);
+    if (JSON.stringify(base.testSites) !== JSON.stringify(form.testSites)) payload.testSites = form.testSites;
     return payload;
   }
 
@@ -418,6 +420,8 @@ export function SettingsPage(props) {
           readonlySwitch('lanAccess', 'reasonLanAccess'), readonlySwitch('dnsOverride', 'reasonDns'), switchRow('ipv6', 'ipv6'), switchRow('unifiedDelay', 'unifiedDelay'),
           selectRow('logLevel', CONFIG_LOG_LEVEL_OPTIONS, 'settingsLogLevel'),
           textRow('mixedPort', 'fieldMixedPort', null, true),
+          textRow('testUrl', 'fieldTestUrl', 'fieldTestUrlHint', true),
+          createElement(Row, { key: 'testSites', settings: true, label: t('fieldTestSites'), hint: t('fieldTestSitesHint'), control: createElement(TestSitesEditor, { t: t, sites: form.testSites || [], disabled: !!busy, onChange: function (next) { updateField('testSites', next); } }) }),
           createElement(Row, { key: 'external', settings: true, label: t('externalController'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: props.status && props.status.controllerPort ? 'http://127.0.0.1:' + props.status.controllerPort : t('configure'), onClick: function () { copyEndpoint(props, t, props.status && props.status.controllerPort, props.lang); } }) }),
           createElement(Row, { key: 'webui', settings: true, label: t('webInterface'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: 'http://127.0.0.1:' + ((props.status && props.status.mixedPort) || 0), onClick: function () { copyEndpoint(props, t, (props.status && props.status.mixedPort) || 0, props.lang); } }) }),
           createElement(CoreRow, { key: 'core', t: t, lang: props.lang, status: props.status, refresh: props.refresh }),
@@ -445,9 +449,9 @@ export function SettingsPage(props) {
         settingsCard('advancedSettings', [
           createElement(Row, { key: 'backup', settings: true, label: t('backupSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('open'), onClick: function () { if (props.navigate) props.navigate('subscription'); } }) }),
           createElement(Row, { key: 'config', settings: true, label: t('currentConfig'), control: createElement('span', { className: 'clash-proxy-settings-value' }, t('settingsRuntimePath')) }),
-          createElement(Row, { key: 'configDir', settings: true, label: t('configDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'config', t, props.lang); } }) }),
-          createElement(Row, { key: 'coreDir', settings: true, label: t('coreDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'core', t, props.lang); } }) }),
-          createElement(Row, { key: 'logsDir', settings: true, label: t('logsDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'logs', t, props.lang); } }) }),
+          createElement(Row, { key: 'configDir', settings: true, label: t('configDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'config', t); } }) }),
+          createElement(Row, { key: 'coreDir', settings: true, label: t('coreDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'core', t); } }) }),
+          createElement(Row, { key: 'logsDir', settings: true, label: t('logsDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'logs', t); } }) }),
           createElement(Row, { key: 'updates', settings: true, label: t('checkUpdates'), control: createElement(Button, {
             variant: 'ghost',
             label: coreBehind ? (coreRecorded ? t('coreReady') : t('coreAvailable')) : t('coreLatest'),

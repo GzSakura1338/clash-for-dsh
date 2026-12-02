@@ -10,7 +10,6 @@ import { normalizeConfig, normalizeConnections, normalizeDelays, normalizeError,
 import { Banner, Button, Card, CardError, Chip, DelayPill, KV, Segmented, Select, StatusDot, Switch } from '../primitives.js';
 import { Fragment, createElement, useCallback, useState } from '../react.js';
 import { IpCard } from './net-card.js';
-import { TestSites } from './test-sites.js';
 import { InboxState } from './connections.js';
 import { formatBytes, formatMemory, formatRate, formatTime, formatUptime, plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
@@ -347,7 +346,25 @@ export function HomePage(props) {
         title: t('websiteTests'),
         icon: 'wifiTest'
       },
-        createElement(TestSites, { t: t, lang: props.lang }),
+        createElement('div', { className: 'clash-proxy-test-result' },
+          createElement(Button, {
+            small: true,
+            variant: 'primary',
+            icon: 'play',
+            label: t('test'),
+            busy: testBusy,
+            onClick: runTest
+          }),
+          testResult ? createElement(Chip, {
+            label: testResult.ok ? t('testOk') : t('testFail'),
+            tone: testResult.ok ? 'success' : 'error'
+          }) : null,
+          testResult && testResult.status ? createElement(Chip, {
+            label: t('testStatus') + ' ' + String(testResult.status)
+          }) : null,
+          testResult ? createElement(DelayPill, { t: t, delay: testResult.ms }) : createElement('span', { className: 'clash-proxy-muted' }, t('testHint'))
+        ),
+        testResult && testResult.url ? createElement('div', { className: 'clash-proxy-test-url' }, plainLabel(testResult.url)) : null,
         createElement(CardError, { t: t, error: testError, onDismiss: function () { setTestError(null); } })
       ),
       createElement(IpCard, { t: t, refreshToken: props.refreshToken }),

@@ -222,7 +222,7 @@ return __exports(["NS","PANEL_ID","API_BASE","NARROW_WIDTH","STATUS_POLL_MS","LO
 
 var { createElement } = __req("react.js");
 let PANEL_CSS = [
-  '.clash-proxy-test-sites { display: flex; flex-direction: column; gap: 6px; } .clash-proxy-test-site { display: flex; align-items: center; gap: 8px; } .clash-proxy-test-site-name { min-width: 72px; font-weight: 500; } .clash-proxy-test-site-url { flex: 1; color: var(--clash-text-3, #8a8f98); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+  '.clash-proxy-test-editor { display: flex; flex-direction: column; gap: 6px; } .clash-proxy-test-editor-row { display: flex; align-items: center; gap: 6px; } .clash-proxy-test-editor-row > *:first-child { flex: 0 0 120px; }',
   '  .clash-proxy-profile-progress-fill { height: 100%; border-radius: inherit; background: var(--clash-primary); }',
   // tokens ---------------------------------------------------------------
   '.clash-proxy-panel{--clash-primary:#0A84FF;--clash-primary-hover:#409CFF;--clash-primary-fill:#0A84FF;--clash-success:var(--dsw-alias-state-success-primary,#30D158);--clash-warn:var(--dsw-alias-state-warn-primary,#FF9F0A);--clash-error:var(--dsw-alias-state-error-primary,#FF453A);--clash-delay-fast:#0A84FF;--clash-bg-app:var(--dsw-alias-bg-layer-1,#24252F);--clash-bg-card:var(--dsw-alias-bg-layer-2,#2E303D);--clash-bg-sunken:var(--dsw-alias-bg-layer-3,#242632);--clash-bg-hover:var(--dsw-alias-interactive-bg-hover,rgba(255,255,255,0.06));--clash-bg-active:var(--dsw-alias-interactive-bg-active,rgba(255,255,255,0.1));--clash-text:var(--dsw-alias-label-primary,#FFFFFF);--clash-text-2:var(--dsw-alias-label-secondary,#EBEBF5);--clash-text-3:var(--dsw-alias-label-tertiary,rgba(235,235,245,0.6));--clash-border:var(--dsw-alias-border-l2,rgba(255,255,255,0.14));--clash-border-soft:var(--dsw-alias-border-l1,rgba(255,255,255,0.07));--clash-border-strong:var(--dsw-alias-border-l3,rgba(255,255,255,0.22));--clash-radius:var(--dsw-radius-md,10px);--clash-radius-sm:var(--dsw-radius-sm,6px);--clash-ring:var(--dsw-focus-ring-primary,#0A84FF);--clash-font:var(--dsw-font-family-base,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif);--clash-mono:var(--dsw-font-family-mono,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);display:flex;align-items:stretch;height:100%;min-height:0;background:var(--clash-bg-app);color:var(--clash-text);font-family:var(--clash-font);font-size:13px;-webkit-font-smoothing:antialiased;}',
@@ -2063,8 +2063,6 @@ let MESSAGES = {
     "testGroup": "测试全部延迟",
     "groupTesting": "测速中…",
     "groupTestDone": "测速完成",
-    "groupTestAll": "全部测速",
-    "groupTestAllDone": "全部组测速完成",
     "groupCollapse": "收起",
     "hideUnavailable": "隐藏不可用节点",
     "notSupportedHere": "当前容器内不可用（无系统代理/ TUN 权限）",
@@ -2175,12 +2173,12 @@ let MESSAGES = {
     "filterWhole": "全字匹配",
     "filterRegex": "正则表达式",
     "emptyInbox": "空空如也",
-    "ruleTypeAll": "全部类型",
-    "ruleTypeFilter": "按类型筛选",
     "pauseLogs": "暂停日志",
     "resumeLogs": "恢复日志",
     "clearLogs": "清除",
     "exportLogs": "导出日志",
+    "ruleTypeFilter": "规则类型",
+    "ruleTypeAll": "全部类型",
     "reverseLogs": "反转顺序",
     "networkCard": "网络设置",
     "systemProxy": "系统代理",
@@ -2195,7 +2193,16 @@ let MESSAGES = {
     "kernelMemory": "内核占用",
     "trafficStats": "流量统计",
     "websiteTests": "网站测试",
-    "testAllSites": "测试全部",
+    "fieldTestUrl": "测试地址",
+    "fieldTestUrlHint": "延迟测试使用的 URL，留空则用默认 generate_204",
+    "fieldTestSites": "测速站点",
+    "fieldTestSitesHint": "首页网站测试卡里列出的站点",
+    "testSiteName": "站点名称",
+    "testSiteUrl": "站点地址",
+    "addSite": "添加站点",
+    "remove": "删除",
+    "testSiteNameInvalid": "站点名称不能为空",
+    "testSiteUrlInvalid": "站点地址必须是 http(s) URL",
     "ipInfo": "IP 信息",
     "ipAddress": "出口 IP",
     "ipCountry": "国家/地区",
@@ -2476,8 +2483,6 @@ let MESSAGES = {
     "testGroup": "Test all delays",
     "groupTesting": "Testing…",
     "groupTestDone": "Latency test finished",
-    "groupTestAll": "Test all groups",
-    "groupTestAllDone": "All groups tested",
     "groupCollapse": "Collapse",
     "hideUnavailable": "Hide unavailable",
     "notSupportedHere": "unsupported in this container (no system proxy / TUN rights)",
@@ -2593,12 +2598,12 @@ let MESSAGES = {
     "filterWhole": "Match whole word",
     "filterRegex": "Regular expression",
     "emptyInbox": "Nothing here",
-    "ruleTypeAll": "All types",
-    "ruleTypeFilter": "Filter by type",
     "pauseLogs": "Pause logs",
     "resumeLogs": "Resume logs",
     "clearLogs": "Clear",
     "exportLogs": "Export logs",
+    "ruleTypeFilter": "Rule type",
+    "ruleTypeAll": "All types",
     "reverseLogs": "Reverse order",
     "networkCard": "Network settings",
     "systemProxy": "System proxy",
@@ -2613,7 +2618,16 @@ let MESSAGES = {
     "kernelMemory": "Core memory",
     "trafficStats": "Traffic statistics",
     "websiteTests": "Website tests",
-    "testAllSites": "Test all",
+    "fieldTestUrl": "Test URL",
+    "fieldTestUrlHint": "URL used for the latency probe; empty falls back to generate_204",
+    "fieldTestSites": "Test sites",
+    "fieldTestSitesHint": "Hosts listed on the home test card",
+    "testSiteName": "Site name",
+    "testSiteUrl": "Site address",
+    "addSite": "Add site",
+    "remove": "Remove",
+    "testSiteNameInvalid": "a site needs a name",
+    "testSiteUrlInvalid": "a site address must be an http(s) url",
     "ipInfo": "IP information",
     "ipAddress": "Exit IP",
     "ipCountry": "Country",
@@ -3725,7 +3739,7 @@ var { Glyph } = __req("glyphs.js");
 var { cx, useInterval, useNowStamp, useResource } = __req("hooks.js");
 var { destinationText, normalizeConnections, normalizeError } = __req("normalize.js");
 var { Button, Card, CardError, Input, LabelText, Segmented } = __req("primitives.js");
-var { Fragment, createElement, useCallback, useEffect, useRef, useState } = __req("react.js");
+var { Fragment, createElement, useCallback, useState } = __req("react.js");
 var { formatBytes, formatDuration, plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
 var { orderConnections } = __req("lib/ordering.js");
@@ -3747,7 +3761,6 @@ function ConnectionsPage(props) {
   var [selectedId, setSelectedId] = useState(null);
   var [checked, setChecked] = useState({});
   var [layout, setLayout] = useState('table');
-  var layoutLoaded = useRef(false);
   var [closingBatch, setClosingBatch] = useState(false);
   var [clearing, setClearing] = useState(false);
   var [closingId, setClosingId] = useState(null);
@@ -3777,22 +3790,6 @@ function ConnectionsPage(props) {
   }) : connections;
 
   visible = orderConnections(visible, netFilter, orderKey);
-
-  useEffect(function () {
-    if (layoutLoaded.current) return;
-    layoutLoaded.current = true;
-    apiGet('/config')
-      .then(function (result) {
-        var stored = result && result.ok && result.data ? result.data.connectionsLayout : null;
-        if (stored === 'list' || stored === 'table') setLayout(stored);
-      })
-      .catch(function () {});
-  }, []);
-
-  function changeLayout(next) {
-    setLayout(next);
-    apiPost('/config', { connectionsLayout: next }).catch(function () {});
-  }
 
   function closeAll() {
     if (clearing) return;
@@ -3888,7 +3885,7 @@ function ConnectionsPage(props) {
             { value: 'table', label: t('connLayoutTable') },
             { value: 'list', label: t('connLayoutList') }
           ],
-          onChange: changeLayout
+          onChange: setLayout
         }),
         createElement(Segmented, {
           small: true,
@@ -4147,7 +4144,6 @@ var { normalizeConfig, normalizeConnections, normalizeDelays, normalizeError, no
 var { Banner, Button, Card, CardError, Chip, DelayPill, KV, Segmented, Select, StatusDot, Switch } = __req("primitives.js");
 var { Fragment, createElement, useCallback, useState } = __req("react.js");
 var { IpCard } = __req("tabs/net-card.js");
-var { TestSites } = __req("tabs/test-sites.js");
 var { InboxState } = __req("tabs/connections.js");
 var { formatBytes, formatMemory, formatRate, formatTime, formatUptime, plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
@@ -4484,7 +4480,25 @@ function HomePage(props) {
         title: t('websiteTests'),
         icon: 'wifiTest'
       },
-        createElement(TestSites, { t: t, lang: props.lang }),
+        createElement('div', { className: 'clash-proxy-test-result' },
+          createElement(Button, {
+            small: true,
+            variant: 'primary',
+            icon: 'play',
+            label: t('test'),
+            busy: testBusy,
+            onClick: runTest
+          }),
+          testResult ? createElement(Chip, {
+            label: testResult.ok ? t('testOk') : t('testFail'),
+            tone: testResult.ok ? 'success' : 'error'
+          }) : null,
+          testResult && testResult.status ? createElement(Chip, {
+            label: t('testStatus') + ' ' + String(testResult.status)
+          }) : null,
+          testResult ? createElement(DelayPill, { t: t, delay: testResult.ms }) : createElement('span', { className: 'clash-proxy-muted' }, t('testHint'))
+        ),
+        testResult && testResult.url ? createElement('div', { className: 'clash-proxy-test-url' }, plainLabel(testResult.url)) : null,
         createElement(CardError, { t: t, error: testError, onDismiss: function () { setTestError(null); } })
       ),
       createElement(IpCard, { t: t, refreshToken: props.refreshToken }),
@@ -5385,7 +5399,7 @@ var { Button, Card, CardError, Chip, DelayPill, EmptyState, Input, LabelText, Lo
 var { Fragment, createElement, useCallback, useRef, useState } = __req("react.js");
 var { plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
-var { mergeGroupDelays, sortNodes } = __req("lib/ordering.js");
+var { sortNodes } = __req("lib/ordering.js");
 var { ProxyHead } = __req("tabs/proxy-head.js");
 function groupNodeDelay(overlay, groupName, node) {
   var bucket = overlay[groupName];
@@ -5419,7 +5433,6 @@ function ProxiesPage(props) {
   var t = props.t;
   var [expandedGroups, setExpandedGroups] = useState({});
   var [testing, setTesting] = useState({});
-  var [testingAll, setTestingAll] = useState(false);
   var [overlay, setOverlay] = useState({});
   var [selecting, setSelecting] = useState(null);
   var [focusGroup, setFocusGroup] = useState(null);
@@ -5484,37 +5497,6 @@ function ProxiesPage(props) {
         setActionError(normalizeError(result && result.error));
       }
     });
-  }
-
-  function mergeDelays(groupName, delays) {
-    setOverlay(function (previous) { return mergeGroupDelays(previous, groupName, delays); });
-  }
-
-  function testAllGroups() {
-    if (testingAll) return;
-    var names = (groups || []).map(function (group) { return group.name; });
-    if (!names.length) return;
-    setTestingAll(true);
-    setActionError(null);
-    props.notice('info', t('groupTesting'));
-    var cursor = 0;
-    function worker() {
-      var name = names[cursor++];
-      if (!name) return Promise.resolve();
-      return apiPost('/proxies/delay', { group: name })
-        .then(function (result) {
-          if (result && result.ok) mergeDelays(name, normalizeDelays(result.data));
-          else setActionError(normalizeError(result && result.error));
-        })
-        .then(worker);
-    }
-    var workers = [worker(), worker()];
-    Promise.all(workers)
-      .then(function () {
-        props.notice('success', t('groupTestAllDone'));
-        resource.reload();
-      })
-      .finally(function () { setTestingAll(false); });
   }
 
   function testGroup(groupName) {
@@ -5728,8 +5710,7 @@ function ProxiesPage(props) {
       title: t('cardProxies'),
       subtitle: t('cardProxiesHint'),
       icon: 'nav-proxies',
-      actions: resource.loading ? createElement(Loading, { t: t })
-        : createElement(Button, { small: true, icon: 'speed', label: t('groupTestAll'), busy: testingAll, onClick: testAllGroups }),
+      actions: resource.loading ? createElement(Loading, { t: t }) : null,
       flush: true,
       className: 'clash-proxy-groups-card'
     },
@@ -5921,23 +5902,17 @@ var { RuleProvidersCard } = __req("tabs/rule-providers.js");
 function RulesPage(props) {
   var t = props.t;
   var [query, setQuery] = useState('');
+  var [typeFilter, setTypeFilter] = useState('');
   var [flags, setFlags] = useState({});
-  var [typeFilter, setTypeFilter] = useState('all');
   var resource = useResource(useCallback(function () {
     return apiGet('/rules');
   }, [props.refreshToken]), [props.refreshToken]);
   var rules = normalizeRules(resource.data, props.status).rules || [];
   var matches = filterMatcher(query, flags);
   var types = [];
-  rules.forEach(function (rule) {
-    if (rule.type && types.indexOf(rule.type) < 0) types.push(rule.type);
-  });
+  rules.forEach(function (rule) { if (rule.type && types.indexOf(rule.type) < 0) types.push(rule.type); });
   types.sort();
-  var typeOptions = [{ value: 'all', label: t('ruleTypeAll') }].concat(types.map(function (type) { return { value: type, label: type }; }));
-  var filtered = rules.filter(function (rule) {
-    if (typeFilter !== 'all' && rule.type !== typeFilter) return false;
-    return matches(rule.type) || matches(rule.payload) || matches(rule.proxy);
-  });
+  var filtered = rules.filter(function (rule) { return (!typeFilter || rule.type === typeFilter) && (matches(rule.type) || matches(rule.payload) || matches(rule.proxy)); });
   var colors = ['var(--clash-primary)', 'var(--clash-secondary)', '#0288d1', '#ff9500', '#06943d'];
 
   return [
@@ -5945,12 +5920,9 @@ function RulesPage(props) {
     createElement(Card, { key: 'rules', flush: true, className: 'clash-proxy-rules-card' },
     createElement('div', { className: 'clash-proxy-list-filter' },
       createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags }),
-      createElement(Select, {
-        value: typeFilter,
-        options: typeOptions,
-        ariaLabel: t('ruleTypeFilter'),
-        onChange: function (event) { setTypeFilter(event.target.value); }
-      })
+      createElement(Select, { value: typeFilter, ariaLabel: t('ruleTypeFilter'),
+        options: [{ value: '', label: t('ruleTypeAll') }].concat(types.map(function (type) { return { value: type, label: plainLabel(type) }; })),
+        onChange: function (event) { setTypeFilter(event.target.value); } })
     ),
     filtered.map(function (rule, index) {
       var proxy = rule.proxy || '';
@@ -5985,14 +5957,13 @@ return __exports(["RulesPage"]);
 
 var { CONFIG_LOG_LEVEL_OPTIONS } = __req("core.js");
 var { Glyph } = __req("glyphs.js");
-var { copyText } = __req("lib/clipboard.js");
-var { dirOfFile } = __req("lib/paths.js");
 var { includesText } = __req("groups.js");
 var { cx, noop, useResource } = __req("hooks.js");
 var { checkLabelKey, normalizeConfig, normalizeDiagnose, normalizeError, normalizeTraffic } = __req("normalize.js");
 var { Banner, Button, Card, CardError, Chip, EmptyState, Input, Loading, Row, Segmented, Select, Switch } = __req("primitives.js");
 var { Fragment, createElement, useCallback, useEffect, useMemo, useState } = __req("react.js");
 var { CoreRow } = __req("tabs/core-row.js");
+var { TestSitesEditor } = __req("tabs/test-sites-editor.js");
 var { formatMemory, formatTime, plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
 var { exportJson } = __req("lib/download.js");
@@ -6013,6 +5984,7 @@ function formFromConfig(config) {
     healthIntervalMs: config.healthIntervalMs === null || config.healthIntervalMs === undefined ? '' : String(config.healthIntervalMs),
     autoUpdateProfileHours: config.autoUpdateProfileHours === null || config.autoUpdateProfileHours === undefined ? '' : String(config.autoUpdateProfileHours),
     testUrl: config.testUrl || '',
+    testSites: (config.testSites || []).map(function (site) { return { name: site.name, url: site.url }; }),
     ipv6: !!config.ipv6,
     unifiedDelay: !!config.unifiedDelay
   };
@@ -6022,31 +5994,28 @@ function splitNoProxyList(text) {
   return String(text || '').split(/[\s,]+/).map(function (item) { return item.trim(); }).filter(Boolean);
 }
 
-function dirOfLog(config) {
-  return dirOfFile(config && config.logPath ? config.logPath : '');
-}
-
-function copyPath(props, config, kind, t, lang) {
+function copyPath(props, config, kind, t) {
   var dir = '';
   if (config) {
     if (kind === 'config') dir = config.dataDir || '';
-    else if (kind === 'logs') dir = dirOfLog(config) || (config.dataDir || '') + '/logs';
-    else if (kind === 'core') dir = config.cacheDir || '';
+    else if (kind === 'logs') dir = (config.dataDir || '') + '/logs';
+    else if (kind === 'core') dir = (config.dataDir || '') + '/../cache/clash-proxy';
   }
   if (!dir) { if (props.notice) props.notice('warning', t('configure')); return; }
-  copyText(dir).then(function (okay) {
-    if (props.notice) props.notice(okay ? 'success' : 'warning', okay ? dir : (lang === 'zh' ? '复制失败，请手动复制：' + dir : 'copy failed, copy manually: ' + dir));
-  });
+  try {
+    if (navigator && navigator.clipboard) navigator.clipboard.writeText(dir);
+  } catch (error) {}
+  if (props.notice) props.notice('success', dir);
 }
 
 function copyEndpoint(props, t, port, lang) {
   var url = port ? 'http://127.0.0.1:' + port : '';
   if (!url) { if (props.notice) props.notice('warning', lang === 'zh' ? '端口尚未分配' : 'port not assigned'); return; }
   var label = lang === 'zh' ? '已复制 ' + url : 'copied ' + url;
-  copyText(url).then(function (okay) {
-    if (!props.notice) return;
-    props.notice(okay ? 'success' : 'warning', okay ? label : (lang === 'zh' ? '复制失败，请手动复制：' + url : 'copy failed, copy manually: ' + url));
-  });
+  try {
+    if (navigator && navigator.clipboard) navigator.clipboard.writeText(url);
+  } catch (error) {}
+  if (props.notice) props.notice('success', label);
 }
 
 function SettingsPage(props) {
@@ -6134,6 +6103,10 @@ function SettingsPage(props) {
       var health = Number(healthValue);
       if (!isFinite(health) || Math.floor(health) !== health || health < 0) problems.push(t('healthInvalid'));
     }
+    (form.testSites || []).forEach(function (site) {
+      if (!String(site.name || '').trim()) problems.push(t('testSiteNameInvalid'));
+      else if (!/^https?:\/\//i.test(String(site.url || '').trim())) problems.push(t('testSiteUrlInvalid'));
+    });
     var testUrlValue = String(form.testUrl).trim();
     if (testUrlValue && !/^https?:\/\//i.test(testUrlValue)) problems.push(t('testUrlInvalid'));
     var externalValue = String(form.externalProxyUrl).trim();
@@ -6163,6 +6136,7 @@ function SettingsPage(props) {
     add('testUrl', form.testUrl.trim());
     add('ipv6', !!form.ipv6);
     add('unifiedDelay', !!form.unifiedDelay);
+    if (JSON.stringify(base.testSites) !== JSON.stringify(form.testSites)) payload.testSites = form.testSites;
     return payload;
   }
 
@@ -6400,6 +6374,8 @@ function SettingsPage(props) {
           readonlySwitch('lanAccess', 'reasonLanAccess'), readonlySwitch('dnsOverride', 'reasonDns'), switchRow('ipv6', 'ipv6'), switchRow('unifiedDelay', 'unifiedDelay'),
           selectRow('logLevel', CONFIG_LOG_LEVEL_OPTIONS, 'settingsLogLevel'),
           textRow('mixedPort', 'fieldMixedPort', null, true),
+          textRow('testUrl', 'fieldTestUrl', 'fieldTestUrlHint', true),
+          createElement(Row, { key: 'testSites', settings: true, label: t('fieldTestSites'), hint: t('fieldTestSitesHint'), control: createElement(TestSitesEditor, { t: t, sites: form.testSites || [], disabled: !!busy, onChange: function (next) { updateField('testSites', next); } }) }),
           createElement(Row, { key: 'external', settings: true, label: t('externalController'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: props.status && props.status.controllerPort ? 'http://127.0.0.1:' + props.status.controllerPort : t('configure'), onClick: function () { copyEndpoint(props, t, props.status && props.status.controllerPort, props.lang); } }) }),
           createElement(Row, { key: 'webui', settings: true, label: t('webInterface'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: 'http://127.0.0.1:' + ((props.status && props.status.mixedPort) || 0), onClick: function () { copyEndpoint(props, t, (props.status && props.status.mixedPort) || 0, props.lang); } }) }),
           createElement(CoreRow, { key: 'core', t: t, lang: props.lang, status: props.status, refresh: props.refresh }),
@@ -6427,9 +6403,9 @@ function SettingsPage(props) {
         settingsCard('advancedSettings', [
           createElement(Row, { key: 'backup', settings: true, label: t('backupSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('open'), onClick: function () { if (props.navigate) props.navigate('subscription'); } }) }),
           createElement(Row, { key: 'config', settings: true, label: t('currentConfig'), control: createElement('span', { className: 'clash-proxy-settings-value' }, t('settingsRuntimePath')) }),
-          createElement(Row, { key: 'configDir', settings: true, label: t('configDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'config', t, props.lang); } }) }),
-          createElement(Row, { key: 'coreDir', settings: true, label: t('coreDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'core', t, props.lang); } }) }),
-          createElement(Row, { key: 'logsDir', settings: true, label: t('logsDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'logs', t, props.lang); } }) }),
+          createElement(Row, { key: 'configDir', settings: true, label: t('configDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'config', t); } }) }),
+          createElement(Row, { key: 'coreDir', settings: true, label: t('coreDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'core', t); } }) }),
+          createElement(Row, { key: 'logsDir', settings: true, label: t('logsDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'logs', t); } }) }),
           createElement(Row, { key: 'updates', settings: true, label: t('checkUpdates'), control: createElement(Button, {
             variant: 'ghost',
             label: coreBehind ? (coreRecorded ? t('coreReady') : t('coreAvailable')) : t('coreLatest'),
@@ -6476,7 +6452,68 @@ function SettingsPage(props) {
   );
 }
 
-return __exports(["formFromConfig","splitNoProxyList","dirOfLog","copyPath","copyEndpoint","SettingsPage"]);
+return __exports(["formFromConfig","splitNoProxyList","copyPath","copyEndpoint","SettingsPage"]);
+  };
+  __defs["tabs/test-sites-editor.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+var { Button, Input } = __req("primitives.js");
+var { createElement } = __req("react.js");
+
+const MAX_TEST_SITES = 12;
+
+function TestSitesEditor(props) {
+  const t = props.t;
+  const sites = props.sites || [];
+
+  function replace(index, patch) {
+    const next = sites.map((site, at) => (at === index ? { ...site, ...patch } : site));
+    props.onChange(next);
+  }
+
+  function remove(index) {
+    props.onChange(sites.filter((site, at) => at !== index));
+  }
+
+  function append() {
+    if (sites.length >= MAX_TEST_SITES) return;
+    props.onChange([...sites, { name: 'New site', url: 'https://' }]);
+  }
+
+  return createElement('div', { className: 'clash-proxy-test-editor', 'data-clash-test-editor': 'sites' },
+    sites.map((site, index) =>
+      createElement('div', { key: index, className: 'clash-proxy-test-editor-row' },
+        createElement(Input, {
+          value: site.name,
+          ariaLabel: t('testSiteName'),
+          disabled: !!props.disabled,
+          onChange: (event) => replace(index, { name: event.target.value })
+        }),
+        createElement(Input, {
+          value: site.url,
+          mono: true,
+          ariaLabel: t('testSiteUrl'),
+          disabled: !!props.disabled,
+          onChange: (event) => replace(index, { url: event.target.value })
+        }),
+        createElement(Button, {
+          iconOnly: true,
+          icon: 'close',
+          ariaLabel: t('remove'),
+          disabled: !!props.disabled || !sites.length,
+          onClick: () => remove(index)
+        })
+      )
+    ),
+    createElement(Button, {
+      small: true,
+      label: t('addSite'),
+      disabled: !!props.disabled || sites.length >= MAX_TEST_SITES,
+      onClick: append
+    })
+  );
+}
+
+return __exports(["MAX_TEST_SITES","TestSitesEditor"]);
   };
   __defs["tabs/test-sites.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
