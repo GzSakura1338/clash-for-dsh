@@ -312,3 +312,40 @@ test('status reuses the controller version within its short TTL', async () => {
     await fake.close();
   }
 });
+
+test('status stays cheap under a one second poll cadence', async () => {
+  const fake = await startFakeController(({ url }) => (
+    url.startsWith('/version') ? { body: { version: 'v1.19.34' } } : { status: 404, body: {} }
+  ));
+  try {
+    const client = new ControllerClient({ baseUrl: fake.baseUrl, secret: 's3cret' });
+    const snapshot = {
+      kernel: { version: 'v1.19.34', startedAt: new Date().toISOString() },
+      health: { kernel: 'running', controller: 'ready' },
+      ports: { mixed: 7890, controller: 9090 },
+      mode: 'rule',
+      generation: 1,
+      lastError: null
+    };
+    const deps = {
+      runtime: { snapshot: () => snapshot },
+      store: { snapshot: () => ({ items: [], current: '' }) },
+      settings: { mode: 'sidecar', clashMode: 'rule', failMode: 'closed', autoStart: false, externalProxyUrl: '', noProxyExtra: [] },
+      labels: {}
+    };
+    const engine = { running: true, client, policyHandle: {}, egressDrift: false, refreshEgress: async () => true };
+    const samples = [];
+    for (let index = 0; index < 50; index += 1) {
+      const started = process.hrtime.bigint();
+      await statusOf(deps, engine);
+      samples.push(Number(process.hrtime.bigint() - started) / 1e6);
+    }
+    samples.sort((a, b) => a - b);
+    const p95 = samples[Math.floor(samples.length * 0.95) - 1];
+    assert.equal(p95 < 50, true, `p95 was ${p95.toFixed(2)}ms`);
+    const versions = fake.requests.filter((entry) => entry.url.startsWith('/version'));
+    assert.equal(versions.length <= 2, true, `controller was asked ${versions.length} times in fifty polls`);
+  } finally {
+    await fake.close();
+  }
+});
