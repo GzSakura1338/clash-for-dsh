@@ -236,3 +236,43 @@ test('a rollback forgets the egress baseline so a later start begins fresh', asy
   assert.equal(engine.egressDrift, false);
   await engine.dispose();
 });
+
+test('the external mode never spawns a kernel or starts the health probe', async () => {
+  const paths = await tmpPaths();
+  const log = quietLog();
+  const calls = { spawn: 0, install: 0, wait: 0, mode: 0, probes: 0 };
+  const timers = new TimerRegistry();
+  const deps = {
+    ctx: {},
+    settings: { ...DEFAULTS, mode: 'external', externalProxyUrl: 'http://127.0.0.1:7890', startupScript: '' },
+    log,
+    paths,
+    store: new ProfileStore({ paths, log }),
+    runtime: new RuntimeState({ version: 2 }),
+    locks: new LockTable({ log }),
+    timers,
+    controllerSecret: () => 'secret',
+    updater: { async resolveCurrent() { return { text: PROFILE_TEXT, name: 'local', uid: 'l0001' }; }, async tickAutoUpdate() {} },
+    startup: {
+      resolveBinary: async () => '/bin/true',
+      verifyBinary: async () => true,
+      waitReady: async () => { calls.wait += 1; return true; },
+      installPolicy: async () => { calls.install += 1; return {}; },
+      restorePolicy: async () => {},
+      setMode: async () => { calls.mode += 1; },
+      supervisorFactory() { calls.spawn += 1; return { get running() { return false; }, spawn() { return { pid: 1 }; }, async stop() {} }; }
+    }
+  };
+  await deps.store.load();
+  const engine = new Engine(deps);
+  await engine.init();
+  const started = await engine.start();
+  assert.equal(started.mode, 'external');
+  assert.equal(calls.spawn, 0, 'external mode must not manage a kernel process');
+  assert.equal(calls.install, 0, 'external mode has no egress policy to install');
+  assert.equal(calls.mode, 0);
+  assert.equal(timers.size, 0, 'no health timer without a kernel');
+  assert.equal(deps.runtime.snapshot().health.kernel, 'external');
+  await engine.stop();
+  await engine.dispose();
+});
