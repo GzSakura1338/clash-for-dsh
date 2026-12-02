@@ -11,6 +11,7 @@ import { attachRates, getConnections, closeConnection, closeConnections } from '
 import { getTraffic } from '../src/control/traffic.js';
 import { getConfigs, patchConfigs, updateGeo } from '../src/control/configs.js';
 import { isPortFree, pickFreePort } from '../src/control/ports.js';
+import { statusOf } from '../src/app/ops/control.js';
 
 async function startFakeController(handler) {
   const requests = [];
@@ -277,3 +278,37 @@ test('attachRates derives per connection rates from the previous sample', () => 
   assert.equal(clamped.items[0].upSpeed, 0);
 });
 
+
+test('status reuses the controller version within its short TTL', async () => {
+  const fake = await startFakeController(({ url }) => (
+    url.startsWith('/version') ? { body: { version: 'v1.19.34' } } : { status: 404, body: {} }
+  ));
+  try {
+    const client = new ControllerClient({ baseUrl: fake.baseUrl, secret: 's3cret' });
+    const snapshot = {
+      kernel: { version: 'v1.19.34', startedAt: new Date().toISOString() },
+      health: { kernel: 'running', controller: 'ready' },
+      ports: { mixed: 7890, controller: 9090 },
+      mode: 'rule',
+      generation: 1,
+      lastError: null
+    };
+    const deps = {
+      runtime: { snapshot: () => snapshot },
+      store: { snapshot: () => ({ items: [], current: '' }) },
+      settings: { mode: 'sidecar', clashMode: 'rule', failMode: 'closed', autoStart: false, externalProxyUrl: '', noProxyExtra: [] },
+      labels: {}
+    };
+    const engine = { running: true, client, policyHandle: {}, egressDrift: false, refreshEgress: async () => true };
+    const first = await statusOf(deps, engine);
+    const second = await statusOf(deps, engine);
+    assert.equal(first.coreVersion, 'v1.19.34');
+    assert.equal(second.coreVersion, 'v1.19.34');
+    assert.equal(first.state, 'running');
+    assert.equal(first.policyInstalled, true);
+    const versions = fake.requests.filter((entry) => entry.url.startsWith('/version'));
+    assert.equal(versions.length, 1, 'the second call is served from the memo');
+  } finally {
+    await fake.close();
+  }
+});

@@ -7,6 +7,9 @@ import { getTraffic } from '../../control/traffic.js';
 import { urlHost } from '../../infra/log.js';
 import { subscriptionSummary } from './config.js';
 
+const VERSION_TTL_MS = 5000;
+const VERSION_MEMO = new WeakMap();
+
 export async function statusOf(deps, engine) {
   if (engine?.running && typeof engine.refreshEgress === 'function') {
     await engine.refreshEgress().catch(() => {});
@@ -14,12 +17,20 @@ export async function statusOf(deps, engine) {
   const state = deps.runtime.snapshot();
   let binaryVersion = state.kernel.version;
   if (engine.client && state.health.kernel === 'running') {
-    try {
-      const version = await getVersion(engine.client);
-      binaryVersion = version.version;
+    const cached = VERSION_MEMO.get(engine.client);
+    if (cached && Date.now() - cached.at < VERSION_TTL_MS) {
+      binaryVersion = cached.version;
       state.health.controller = 'ready';
-    } catch {
-      state.health.controller = 'down';
+    } else {
+      try {
+        const version = await getVersion(engine.client);
+        binaryVersion = version.version;
+        VERSION_MEMO.set(engine.client, { version: version.version, at: Date.now() });
+        state.health.controller = 'ready';
+      } catch {
+        VERSION_MEMO.delete(engine.client);
+        state.health.controller = 'down';
+      }
     }
   }
   const index = deps.store.snapshot();
