@@ -4,6 +4,7 @@ import { filterConnections, mergeGroupDelays, orderConnections, sortConnections,
 import { sayExpire, usageText } from '../client/src/lib/usage.js';
 import { copyText } from '../client/src/lib/clipboard.js';
 import { dirOfFile } from '../client/src/lib/paths.js';
+import { sanitizeLabel } from '../client/src/text.js';
 import { effectiveFilter } from '../client/src/lib/ordering.js';
 import { envExports, envShells } from '../client/src/lib/env-export.js';
 
@@ -109,4 +110,37 @@ test('envExports renders each shell flavour', () => {
   const ps = envExports(7897, 'powershell');
   assert.match(ps, /\$env:all_proxy="http:\/\/127\.0\.0\.1:7897"/);
   assert.equal(envExports(7897, 'none'), '');
+});
+
+test('sanitizeLabel turns flag sequences into country codes', () => {
+  const value = sanitizeLabel('\u{1F1ED}\u{1F1F0} 香港 01');
+  assert.equal(value.text, '香港 01');
+  assert.equal(value.plain, 'HK 香港 01');
+  assert.deepEqual(value.countries, ['HK']);
+  assert.deepEqual(value.parts, [
+    { kind: 'code', value: 'HK' },
+    { kind: 'text', value: ' 香港 01' },
+  ]);
+});
+
+test('sanitizeLabel strips lone indicators and pictographs', () => {
+  assert.equal(sanitizeLabel('\u{1F1EF} 节点').text, '节点');
+  assert.equal(sanitizeLabel('\u{1F525} 火焰').text, '火焰');
+  assert.deepEqual(sanitizeLabel('\u{1F525}').parts, []);
+  assert.equal(sanitizeLabel('\u{1F525}').plain, '');
+});
+
+test('sanitizeLabel keeps several regions in order', () => {
+  const value = sanitizeLabel('\u{1F1EF}\u{1F1F5} JP-A / \u{1F1FA}\u{1F1F8} US-B');
+  assert.deepEqual(value.countries, ['JP', 'US']);
+  assert.equal(value.plain, 'JP JP-A / US US-B');
+  assert.equal(value.text, 'JP-A / US-B');
+});
+
+test('sanitizeLabel degrades gracefully on empty and ascii input', () => {
+  assert.equal(sanitizeLabel('').text, '');
+  assert.equal(sanitizeLabel('').plain, '');
+  assert.equal(sanitizeLabel('direct').plain, 'direct');
+  assert.equal(sanitizeLabel(null).plain, '');
+  assert.equal(sanitizeLabel(42).plain, '42');
 });
