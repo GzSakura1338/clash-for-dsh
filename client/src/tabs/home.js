@@ -285,8 +285,13 @@ export function HomePage(props) {
             createElement(Select, { value: current.group.name, onChange: function (event) { setGroupName(event.target.value); },
               options: groups.map(function (group) { return { value: group.name, label: plainLabel(group.name) }; }), ariaLabel: t('ruleEntry') }),
             createElement('small', { className: 'clash-proxy-current-hint' },
-              (current.group.name === homeMatchTarget ? (props.lang === 'zh' ? '默认 · ' : 'Default · ') : '') +
-              (homeRuleCounts[current.group.name] || 0) + (props.lang === 'zh' ? ' 条规则' : ' rules'))
+              props.focusRules
+                ? createElement('button', { type: 'button', className: 'clash-proxy-rule-link', 'data-clash-home-rule-link': encodeURIComponent(current.group.name),
+                  onClick: function () { props.focusRules(current.group.name); } },
+                  (current.group.name === homeMatchTarget ? (props.lang === 'zh' ? '默认 · ' : 'Default · ') : '') +
+                  (homeRuleCounts[current.group.name] || 0) + (props.lang === 'zh' ? ' 条规则' : ' rules'))
+                : (current.group.name === homeMatchTarget ? (props.lang === 'zh' ? '默认 · ' : 'Default · ') : '') +
+                  (homeRuleCounts[current.group.name] || 0) + (props.lang === 'zh' ? ' 条规则' : ' rules'))
           ),
           createElement('fieldset', { className: 'clash-proxy-current-select' },
             createElement('legend', null, t('nodeEntry')),

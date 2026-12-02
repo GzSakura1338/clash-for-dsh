@@ -196,6 +196,7 @@ if (!bundle.includes('clash-proxy-lib-option')) failures.push('profile options m
 if (!bundle.includes('data-clash-backup')) failures.push('backup history missing');
 if (!bundle.includes('data-clash-rule-link')) failures.push('rule link missing');
 if (!bundle.includes('data-clash-rule-count')) failures.push('rule count missing');
+if (!bundle.includes('data-clash-home-rule-link')) failures.push('home rule link missing');
 if (!bundle.includes('data-clash-node-menu')) failures.push('node menu missing');
 if (bundle.includes('onClick: noop')) failures.push('a control is still wired to noop');
 if (!bundle.includes('clash-proxy-lib-drop')) failures.push('profile drop import missing');

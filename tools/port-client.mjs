@@ -1495,6 +1495,20 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
 }
 
 
+
+// Home: the "N rules" hint under the group selector opens the rules tab with
+// that group as the query.
+{
+  const file = path.join(SRC, 'tabs/home.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('data-clash-home-rule-link')) {
+    const before = "            createElement('small', { className: 'clash-proxy-current-hint' },\n              (current.group.name === homeMatchTarget ? (props.lang === 'zh' ? '默认 · ' : 'Default · ') : '') +\n              (homeRuleCounts[current.group.name] || 0) + (props.lang === 'zh' ? ' 条规则' : ' rules'))";
+    const after = "            createElement('small', { className: 'clash-proxy-current-hint' },\n              props.focusRules\n                ? createElement('button', { type: 'button', className: 'clash-proxy-rule-link', 'data-clash-home-rule-link': encodeURIComponent(current.group.name),\n                  onClick: function () { props.focusRules(current.group.name); } },\n                  (current.group.name === homeMatchTarget ? (props.lang === 'zh' ? '默认 · ' : 'Default · ') : '') +\n                  (homeRuleCounts[current.group.name] || 0) + (props.lang === 'zh' ? ' 条规则' : ' rules'))\n                : (current.group.name === homeMatchTarget ? (props.lang === 'zh' ? '默认 · ' : 'Default · ') : '') +\n                  (homeRuleCounts[current.group.name] || 0) + (props.lang === 'zh' ? ' 条规则' : ' rules'))";
+    if (text.includes(before)) text = text.replace(before, after, 1);
+  }
+  fs.writeFileSync(file, text);
+}
+
 // Rules page: show the match count and a query-aware empty hint.
 {
   const file = path.join(SRC, 'tabs/rules.js');
