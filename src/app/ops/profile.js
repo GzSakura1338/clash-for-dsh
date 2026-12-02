@@ -14,6 +14,10 @@ export async function createProfile(deps, body = {}) {
     url: body.url,
     file: body.file,
   });
+  if (typeof body.content === 'string') {
+    const written = await deps.store.writeFile(item.uid, body.content);
+    return { item: written, imported: true };
+  }
   return { item };
 }
 

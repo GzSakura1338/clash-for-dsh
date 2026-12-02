@@ -190,6 +190,26 @@ test('profiles file writes are visible to the store on the next read', async () 
   });
 });
 
+test('creating a local profile can import pasted content', async () => {
+  await withService(async ({ deps, call }) => {
+  const body = 'proxies:\n  - name: imported\n    type: ss\n    server: 127.0.0.1\n    port: 1080\n    cipher: aes-128-gcm\n    password: p\n';
+    const created = await call('POST', '/profiles', { type: 'local', name: 'Imported', content: body });
+    assert.equal(created.status, 200);
+    assert.equal(created.payload.data.imported, true);
+    const uid = created.payload.data.item.uid;
+    assert.equal(await deps.store.readFile(uid), body);
+    const read = await call('GET', `/profiles/${uid}/file`);
+    assert.equal(read.payload.data.text, body);
+  });
+});
+
+test('importing content into a remote profile is refused', async () => {
+  await withService(async ({ call }) => {
+    const created = await call('POST', '/profiles', { type: 'remote', name: 'Remote', url: 'https://example.com/sub', content: 'x' });
+    assert.equal(created.status, 409);
+    assert.equal(created.payload.error.code, 'E_PROFILE_READONLY');
+  });
+});
 test('profiles patch options on a remote profile', async () => {
   await withService(async ({ call }) => {
     const uid = (await call('POST', '/profiles', { type: 'remote', name: 'sub', url: 'https://example.com/p.yaml' })).payload.data.item.uid;

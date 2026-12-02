@@ -4873,6 +4873,27 @@ function ProfileLibraryPage(props) {
     load();
   }
 
+  const importInput = useRef(null);
+
+  function pickImport() {
+    if (importInput.current) importInput.current.click();
+  }
+
+  function onPickImport(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    setBusy('import');
+    file.text()
+      .then((text) => apiPost('/profiles', { type: 'local', name: file.name, content: text }))
+      .then((result) => {
+        if (!result.ok) { setError(normalizeError(result.error)); return; }
+        notice(say('配置已导入', 'profile imported'));
+        load();
+      })
+      .catch((err) => setError(normalizeError(err)))
+      .finally(() => { setBusy(''); if (importInput.current) importInput.current.value = ''; });
+  }
+
   async function dropOn(sourceUid, targetUid) {
     if (!sourceUid || !targetUid || sourceUid === targetUid) return;
     const items = (library && library.items) || [];
@@ -4985,7 +5006,15 @@ function ProfileLibraryPage(props) {
         placeholder: createType === 'remote' ? say('订阅 URL', 'subscription URL') : say('文件名（可留空）', 'file name (optional)'),
         onChange: (event) => setCreateSource(event.target.value)
       }),
-      createElement(Button, { label: say('创建', 'Create'), variant: 'primary', busy: busy === 'create', onClick: createProfile })
+      createElement(Button, { label: say('创建', 'Create'), variant: 'primary', busy: busy === 'create', onClick: createProfile }),
+      createElement('input', {
+        type: 'file',
+        ref: importInput,
+        accept: '.yaml,.yml,.txt',
+        style: { display: 'none' },
+        onChange: onPickImport
+      }),
+      createElement(Button, { label: say('导入文件', 'Import file'), icon: 'upload', busy: busy === 'import', onClick: pickImport })
     )
   );
 
