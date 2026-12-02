@@ -17,6 +17,7 @@ const MARKERS = [
   ['matchNode', 'client/src/tabs/proxies.js', '节点查询语法（delay/type）'],
   ['headStates', 'client/src/tabs/proxies.js', '分组级排序/筛选状态'],
   ['activeFilter', 'client/src/tabs/proxies.js', '分组筛选缓存'],
+  ['data-clash-show-type', 'client/src/tabs/proxies.js', '分组级协议标签开关'],
   ['nodeQueryHint', 'client/src/tabs/proxies.js', '查询语法提示'],
   ['kvTitle', 'client/src/primitives.js', 'hover title on a key value row'],
   ['data-clash-egress-check', 'client/src/tabs/home.js', 'manual egress re-check button'],

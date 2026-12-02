@@ -2795,7 +2795,7 @@ let MESSAGES = {
     "trafficHint": "每 2 秒采样",
     "memoryLabel": "内存",
     "cardSystem": "系统",
-    "egressGeneration": "代数", "egressCheck": "校验出口", "nodeQueryHint": "支持 delay>500、delay=timeout、delay=error、type=trojan",
+    "egressGeneration": "代数", "egressCheck": "校验出口", "nodeQueryHint": "支持 delay>500、delay=timeout、delay=error、type=trojan", "showType": "显示协议", "showTypeOn": "点击隐藏协议与能力标签", "showTypeOff": "点击显示协议与能力标签",
     "egressCheckDone": "出口策略已对齐",
     "kernelSettings": "内核设置",
     "hintKernel": "控制 mihomo 内核进程",
@@ -3278,7 +3278,7 @@ let MESSAGES = {
     "trafficHint": "sampled every 2 s",
     "memoryLabel": "Memory",
     "cardSystem": "System",
-    "egressGeneration": "generation", "egressCheck": "Check egress", "nodeQueryHint": "Accepts delay>500, delay=timeout, delay=error and type=trojan",
+    "egressGeneration": "generation", "egressCheck": "Check egress", "nodeQueryHint": "Accepts delay>500, delay=timeout, delay=error and type=trojan", "showType": "Show protocol", "showTypeOn": "Click to hide protocol and capability tags", "showTypeOff": "Click to show protocol and capability tags",
     "egressCheckDone": "Egress policy is aligned",
     "kernelSettings": "Core settings",
     "hintKernel": "Control the mihomo kernel process",
@@ -6449,7 +6449,7 @@ function ProxiesPage(props) {
           createElement(Glyph, { name: 'check', size: 13 })
         ) : null
       ),
-      createElement('div', { className: 'clash-proxy-node-chips' },
+      headOf(group.name).showType === false ? null : createElement('div', { className: 'clash-proxy-node-chips' },
         nodeChips(node).map(function (chip, index) {
           return createElement(Chip, { key: chip + index, label: chip });
         })
@@ -6508,6 +6508,9 @@ function ProxiesPage(props) {
               patchHead(group.name, { sortType: nextSortType(headOf(group.name).sortType) });
               if (!expanded) toggleGroup(group.name);
             } }),
+          createElement(Button, { icon: head.showType === false ? 'eyeOff' : 'eye', iconOnly: true, label: t('showType'), 'data-clash-show-type': head.showType === false ? 'off' : 'on',
+            title: t(head.showType === false ? 'showTypeOff' : 'showTypeOn'),
+            onClick: function () { patchHead(group.name, { showType: headOf(group.name).showType === false }); } }),
           createElement(Button, { icon: 'eyeOff', iconOnly: true, label: t('hideUnavailable'),
             onClick: function () {
               setHideUnavailable(Object.assign({}, hideUnavailable, { [group.name]: !hideUnavailable[group.name] }));

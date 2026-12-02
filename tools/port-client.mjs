@@ -1820,10 +1820,10 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   const messages = path.join(SRC, 'messages.js');
   let mtext = fs.readFileSync(messages, 'utf8');
   if (!mtext.includes('"kernelSettings": "内核设置"')) {
-    mtext = mtext.replace('"hintKernel": "控制 mihomo 内核进程",', '"egressGeneration": "代数", "egressCheck": "校验出口", "nodeQueryHint": "支持 delay>500、delay=timeout、delay=error、type=trojan",\n    "egressCheckDone": "出口策略已对齐",\n    "kernelSettings": "内核设置",\n    "hintKernel": "控制 mihomo 内核进程",');
+    mtext = mtext.replace('"hintKernel": "控制 mihomo 内核进程",', '"egressGeneration": "代数", "egressCheck": "校验出口", "nodeQueryHint": "支持 delay>500、delay=timeout、delay=error、type=trojan", "showType": "显示协议", "showTypeOn": "点击隐藏协议与能力标签", "showTypeOff": "点击显示协议与能力标签",\n    "egressCheckDone": "出口策略已对齐",\n    "kernelSettings": "内核设置",\n    "hintKernel": "控制 mihomo 内核进程",');
   }
   if (!mtext.includes('"kernelSettings": "Core settings"')) {
-    mtext = mtext.replace('"hintKernel": "Control the mihomo kernel process",', '"egressGeneration": "generation", "egressCheck": "Check egress", "nodeQueryHint": "Accepts delay>500, delay=timeout, delay=error and type=trojan",\n    "egressCheckDone": "Egress policy is aligned",\n    "kernelSettings": "Core settings",\n    "hintKernel": "Control the mihomo kernel process",');
+    mtext = mtext.replace('"hintKernel": "Control the mihomo kernel process",', '"egressGeneration": "generation", "egressCheck": "Check egress", "nodeQueryHint": "Accepts delay>500, delay=timeout, delay=error and type=trojan", "showType": "Show protocol", "showTypeOn": "Click to hide protocol and capability tags", "showTypeOff": "Click to show protocol and capability tags",\n    "egressCheckDone": "Egress policy is aligned",\n    "kernelSettings": "Core settings",\n    "hintKernel": "Control the mihomo kernel process",');
   }
   fs.writeFileSync(messages, mtext);
 }
@@ -2143,6 +2143,21 @@ export function Button(props) {
               if (!expanded) toggleGroup(group.name);
               patchHead(group.name, { textState: headOf(group.name).textState === 'filter' ? null : 'filter' });
             } }),`);
+    text = text.replace(`      createElement('div', { className: 'clash-proxy-node-chips' },
+        nodeChips(node).map(function (chip, index) {
+          return createElement(Chip, { key: chip + index, label: chip });
+        })
+      )`,
+`      headOf(group.name).showType === false ? null : createElement('div', { className: 'clash-proxy-node-chips' },
+        nodeChips(node).map(function (chip, index) {
+          return createElement(Chip, { key: chip + index, label: chip });
+        })
+      )`);
+    text = text.replace(`          createElement(Button, { icon: 'eyeOff', iconOnly: true, label: t('hideUnavailable'),`,
+`          createElement(Button, { icon: head.showType === false ? 'eyeOff' : 'eye', iconOnly: true, label: t('showType'), 'data-clash-show-type': head.showType === false ? 'off' : 'on',
+            title: t(head.showType === false ? 'showTypeOff' : 'showTypeOn'),
+            onClick: function () { patchHead(group.name, { showType: headOf(group.name).showType === false }); } }),
+          createElement(Button, { icon: 'eyeOff', iconOnly: true, label: t('hideUnavailable'),`);
     text = text.replace("  var [sortGroups, setSortGroups] = useState({});", "");
     text = text.replace("  var [searchGroup, setSearchGroup] = useState('');", "");
     text = text.replace("  var [nodeQuery, setNodeQuery] = useState('');", "");

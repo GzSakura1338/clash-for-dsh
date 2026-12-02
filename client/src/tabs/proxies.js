@@ -256,7 +256,7 @@ export function ProxiesPage(props) {
           createElement(Glyph, { name: 'check', size: 13 })
         ) : null
       ),
-      createElement('div', { className: 'clash-proxy-node-chips' },
+      headOf(group.name).showType === false ? null : createElement('div', { className: 'clash-proxy-node-chips' },
         nodeChips(node).map(function (chip, index) {
           return createElement(Chip, { key: chip + index, label: chip });
         })
@@ -315,6 +315,9 @@ export function ProxiesPage(props) {
               patchHead(group.name, { sortType: nextSortType(headOf(group.name).sortType) });
               if (!expanded) toggleGroup(group.name);
             } }),
+          createElement(Button, { icon: head.showType === false ? 'eyeOff' : 'eye', iconOnly: true, label: t('showType'), 'data-clash-show-type': head.showType === false ? 'off' : 'on',
+            title: t(head.showType === false ? 'showTypeOff' : 'showTypeOn'),
+            onClick: function () { patchHead(group.name, { showType: headOf(group.name).showType === false }); } }),
           createElement(Button, { icon: 'eyeOff', iconOnly: true, label: t('hideUnavailable'),
             onClick: function () {
               setHideUnavailable(Object.assign({}, hideUnavailable, { [group.name]: !hideUnavailable[group.name] }));
