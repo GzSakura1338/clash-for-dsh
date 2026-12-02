@@ -215,6 +215,13 @@ test('diagnose reports every check id', async () => {
   assert.deepEqual(report.binaryRecord, { versions: [], updatedAt: null });
   assert.equal(report.logPath, deps.paths.logPath);
   assert.equal(report.checks.find((check) => check.name === 'controller').ok, false);
+  const egress = report.checks.find((check) => check.name === 'egress');
+  assert.equal(egress.ok, true, 'nothing to drift when no policy is installed');
+  assert.equal(egress.detail, 'inactive (kernel stopped)');
+  const installed = recordingEngine();
+  installed.policyHandle = { marker: true };
+  const alive = await diagnose(deps, { ...installed, policyHandle: { marker: true } });
+  assert.equal(alive.checks.find((check) => check.name === 'egress').detail, 'aligned');
 });
 
 test('logsOf filters by level suffix and caps the ring', async () => {

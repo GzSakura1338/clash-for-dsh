@@ -72,7 +72,14 @@ export async function diagnose(deps, engine, { limit = 100 } = {}) {
     push('controller', false, `kernel is ${state.health.kernel}`);
   }
 
-  push('egress', !engine.egressDrift, engine.egressDrift ? 'drifted' : 'aligned');
+  const policyInstalled = Boolean(engine.policyHandle);
+  const egressOk = engine.egressDrift ? false : policyInstalled || state.health.kernel !== 'running';
+  const egressDetail = engine.egressDrift
+    ? 'drifted'
+    : policyInstalled
+      ? 'aligned'
+      : `inactive (kernel ${state.health.kernel})`;
+  push('egress', egressOk, egressDetail);
   push('enhance', true, ENHANCE_STEPS.join(' > '));
   const backups = await backupStatus(deps);
   push('backup', backups.writable, `${backups.count} files${backups.lastAt ? ` last=${backups.lastAt}` : ''} auto=${backups.autoBackupHours}h`);
