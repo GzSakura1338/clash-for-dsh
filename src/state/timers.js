@@ -7,11 +7,18 @@ export class TimerRegistry {
   }
 
   every(ms, fn, name = `every:${this.#timers.size}`) {
+    if (this.#stopped) return undefined;
     return this.#register(name, setInterval(fn, ms), false);
   }
 
   timeout(ms, fn, name = `timeout:${this.#timers.size}`) {
-    return this.#register(name, setTimeout(fn, ms), true);
+    if (this.#stopped) return undefined;
+    // a fired one-shot must leave the map, otherwise every restart leaks an entry
+    const wrapped = () => {
+      this.#timers.delete(name);
+      fn();
+    };
+    return this.#register(name, setTimeout(wrapped, ms), true);
   }
 
   #register(name, timer, once) {
@@ -36,13 +43,14 @@ export class TimerRegistry {
   }
 
   stopAll() {
+    const cleared = this.#timers.size;
     this.#stopped = true;
     for (const entry of this.#timers.values()) {
       clearTimeout(entry.timer);
       clearInterval(entry.timer);
     }
     this.#timers.clear();
-    return this.size;
+    return cleared;
   }
 
   reopen() {
