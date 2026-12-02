@@ -795,7 +795,7 @@ fs.writeFileSync(messagesPath, messages);
 home = fs.readFileSync(homePath, 'utf8');
 home = home.replace(
   "createElement(KV, { k: t('fieldFailMode')",
-  `createElement(KV, { k: t('fieldEgress'), v: status ? (status.egressDrift ? t('egressDrift') : status.policyInstalled ? t('egressAligned') : t('disabled')) : t('noneDash') }),
+  `createElement(KV, { k: t('fieldEgress'), v: status ? (status.egressDrift ? t('egressDrift') : status.policyInstalled ? t('egressAligned') : t('disabled')) : t('noneDash'), kvTitle: status && status.egressDetail ? status.egressDetail : undefined }),
         createElement(KV, { k: t('fieldFailMode')`,
 );
 fs.writeFileSync(homePath, home);
@@ -1969,6 +1969,18 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
       kept.push(line);
     }
     if (kept.length !== lines.length) fs.writeFileSync(file, kept.join('\n'));
+  }
+}
+
+// KV rows may carry a title so a drifted value can explain itself on hover.
+{
+  const file = path.join(SRC, 'primitives.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (text.includes('function KV(props)') && !text.includes('props.kvTitle')) {
+    text = text.replace(
+      "return createElement('div', { className: cx('clash-proxy-kv', props.className) },",
+      "return createElement('div', { className: cx('clash-proxy-kv', props.className), title: typeof props.kvTitle === 'string' && props.kvTitle ? props.kvTitle : undefined },");
+    fs.writeFileSync(file, text);
   }
 }
 

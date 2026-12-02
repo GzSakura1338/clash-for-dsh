@@ -411,7 +411,7 @@ export function HomePage(props) {
         createElement(KV, { k: t('fieldControllerPort'), v: status && status.controllerPort ? String(status.controllerPort) : t('noneDash'), mono: true }),
         createElement(KV, { k: t('fieldBinary'), v: (status && status.binaryVersion) || t('noneDash'), mono: true }),
         createElement(KV, { k: t('fieldKernel'), v: (status && status.kernelVersion) || t('noneDash'), mono: true }),
-        createElement(KV, { k: t('fieldEgress'), v: status ? (status.egressDrift ? t('egressDrift') : status.policyInstalled ? t('egressAligned') : t('disabled')) : t('noneDash') }),
+        createElement(KV, { k: t('fieldEgress'), v: status ? (status.egressDrift ? t('egressDrift') : status.policyInstalled ? t('egressAligned') : t('disabled')) : t('noneDash'), kvTitle: status && status.egressDetail ? status.egressDetail : undefined }),
         createElement(KV, { k: t('fieldFailMode'), v: status && status.failMode === 'closed' ? t('failModeClosed') : t('failModeOpen') }),
         status && status.lastError ? createElement(Banner, {
           tone: 'error',

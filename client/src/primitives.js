@@ -63,7 +63,7 @@ export function Row(props) {
 }
 
 export function KV(props) {
-  return createElement('div', { className: cx('clash-proxy-kv', props.className) },
+  return createElement('div', { className: cx('clash-proxy-kv', props.className), title: typeof props.kvTitle === 'string' && props.kvTitle ? props.kvTitle : undefined },
     createElement('span', { className: 'clash-proxy-kv-key' }, props.k),
     createElement('span', { className: cx('clash-proxy-kv-value', props.mono ? 'clash-proxy-mono' : null) },
       props.mono && typeof props.v === 'string' ? props.v : kValue(props.v))
