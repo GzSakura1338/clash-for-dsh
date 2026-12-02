@@ -1788,8 +1788,9 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
     const onClick = [
       "            onClick: function () {",
       "              apiPost('/egress/check').then(function (result) {",
+      "                var fieldLabel = { mixed: t('fieldMixedPort'), controller: t('fieldControllerPort'), mode: t('cardMode'), generation: t('egressGeneration') };",
       "                var changeText = result.changes && result.changes.length",
-      "                  ? result.changes.map(function (change) { return change.field + ' ' + change.from + ' ' + String.fromCharCode(8594) + ' ' + change.to; }).join('  ')",
+      "                  ? result.changes.map(function (change) { return (fieldLabel[change.field] || change.field) + ' ' + change.from + ' ' + String.fromCharCode(8594) + ' ' + change.to; }).join('  ')",
       "                  : (result.detail || t('egressDrift'));",
       "                props.notice('success', result.aligned ? t('egressCheckDone') : changeText);",
       "                props.refreshStatus();",
@@ -1815,10 +1816,10 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   const messages = path.join(SRC, 'messages.js');
   let mtext = fs.readFileSync(messages, 'utf8');
   if (!mtext.includes('"kernelSettings": "内核设置"')) {
-    mtext = mtext.replace('"hintKernel": "控制 mihomo 内核进程",', '"egressCheck": "校验出口",\n    "egressCheckDone": "出口策略已对齐",\n    "kernelSettings": "内核设置",\n    "hintKernel": "控制 mihomo 内核进程",');
+    mtext = mtext.replace('"hintKernel": "控制 mihomo 内核进程",', '"egressGeneration": "代数", "egressCheck": "校验出口",\n    "egressCheckDone": "出口策略已对齐",\n    "kernelSettings": "内核设置",\n    "hintKernel": "控制 mihomo 内核进程",');
   }
   if (!mtext.includes('"kernelSettings": "Core settings"')) {
-    mtext = mtext.replace('"hintKernel": "Control the mihomo kernel process",', '"egressCheck": "Check egress",\n    "egressCheckDone": "Egress policy is aligned",\n    "kernelSettings": "Core settings",\n    "hintKernel": "Control the mihomo kernel process",');
+    mtext = mtext.replace('"hintKernel": "Control the mihomo kernel process",', '"egressGeneration": "generation", "egressCheck": "Check egress",\n    "egressCheckDone": "Egress policy is aligned",\n    "kernelSettings": "Core settings",\n    "hintKernel": "Control the mihomo kernel process",');
   }
   fs.writeFileSync(messages, mtext);
 }

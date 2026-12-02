@@ -2647,7 +2647,7 @@ let MESSAGES = {
     "trafficHint": "每 2 秒采样",
     "memoryLabel": "内存",
     "cardSystem": "系统",
-    "egressCheck": "校验出口",
+    "egressGeneration": "代数", "egressCheck": "校验出口",
     "egressCheckDone": "出口策略已对齐",
     "kernelSettings": "内核设置",
     "hintKernel": "控制 mihomo 内核进程",
@@ -3130,7 +3130,7 @@ let MESSAGES = {
     "trafficHint": "sampled every 2 s",
     "memoryLabel": "Memory",
     "cardSystem": "System",
-    "egressCheck": "Check egress",
+    "egressGeneration": "generation", "egressCheck": "Check egress",
     "egressCheckDone": "Egress policy is aligned",
     "kernelSettings": "Core settings",
     "hintKernel": "Control the mihomo kernel process",
@@ -5032,8 +5032,9 @@ function HomePage(props) {
           createElement(Button, { variant: 'ghost', icon: 'refresh', label: t('egressCheck'), 'data-clash-egress-check': '1',
             onClick: function () {
               apiPost('/egress/check').then(function (result) {
+                var fieldLabel = { mixed: t('fieldMixedPort'), controller: t('fieldControllerPort'), mode: t('cardMode'), generation: t('egressGeneration') };
                 var changeText = result.changes && result.changes.length
-                  ? result.changes.map(function (change) { return change.field + ' ' + change.from + ' ' + String.fromCharCode(8594) + ' ' + change.to; }).join('  ')
+                  ? result.changes.map(function (change) { return (fieldLabel[change.field] || change.field) + ' ' + change.from + ' ' + String.fromCharCode(8594) + ' ' + change.to; }).join('  ')
                   : (result.detail || t('egressDrift'));
                 props.notice('success', result.aligned ? t('egressCheckDone') : changeText);
                 props.refreshStatus();

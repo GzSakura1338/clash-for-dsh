@@ -2,7 +2,7 @@
 
 任何实现改动必须先改本文件，再改代码；契约与代码不一致视为缺陷。
 
-## 5.1 HTTP 路由（实测 47 条）
+## 5.1 HTTP 路由（实测 48 条）
 
 前缀 `/dsh-clash-proxy/api`，全部返回 `{ok:true,data}` / `{ok:false,error:{code,message}}`，头固定 `cache-control:no-store`、`x-content-type-options:nosniff`、`x-dsh-clash-rev:<state rev>`。下表由 `src/host/routes/table.js` 导出，`ROUTES.length` 与行数一致（`test/api-surface.test.mjs` 断言）。
 
@@ -41,6 +41,7 @@
 | 31 | POST | `rules/mode` | ✓ | 20s |
 | 32 | POST | `test` | ✓ | 60s |
 | 33 | POST | `geo/update` | ✓ | 60s |
+| 33b | POST | `egress/check` | — | 15s |
 | 34 | GET | `tunnels` | – | 10s |
 | 35 | GET | `system` | – | 5s |
 | 36 | GET | `network/ip` | – | 20s |
@@ -65,6 +66,7 @@
 - `rules/providers` 读 / `rules/providers/:name` 写：映射控制器 `/providers/rules`，名做 `encodeURIComponent`、空名 `E_CONFIG_VALUE`。
 - `core/update`：按 `config.binaryVersion` 下载内核并写 `binary.json`（120s）。
 - `geo/update`：控制器 `POST /configs/geo` 触发 geo 库重下。
+- `egress/check`：手动触发一次出口策略与运行时基线的比对，返回 `{aligned, drift, detail, changes}`；不持锁、不重启内核。
 - `tunnels`：读运行时 config 的 `tunnels` 并校验 `proxy` 是否存在于 proxies/分组（`DIRECT`/`REJECT` 豁免）。
 - `system`：`node:os` 宿主信息；`network/ip`：Cloudflare trace 出口信息；`media/unlock`：13 站解锁检测。
 - 备份族：`GET backup` 导出 bundle（`format:'dsh-clash-proxy.backup'`, `version:1`）、`POST backup/restore` 逐条重建后重启、`POST backup` 落盘到 `backups/`（保留 10 份）、`GET backups` 列表、`POST backups/restore {name}` 按名回滚。
