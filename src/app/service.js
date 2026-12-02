@@ -219,6 +219,12 @@ export class ClashProxyService {
     return this.#run(['kernel'], () => geoUpdate(this.#deps, this.#engine));
   }
 
+  async checkEgress() {
+    this.#ensureLive();
+    const aligned = await this.#engine.refreshEgress();
+    return { aligned, drift: Boolean(this.#engine.egressDrift), detail: this.#engine.egressDetail || '' };
+  }
+
   async createBackup() {
     return this.#run(['profile'], () => writeBackup(this.#deps));
   }

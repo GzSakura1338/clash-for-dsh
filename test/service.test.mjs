@@ -497,3 +497,26 @@ test('the subscription summary reads the credential record once per window', asy
   assert.equal(reads, 2, 'a write invalidates the memo, so the next read refetches');
   assert.equal(third.host, 'other.test');
 });
+
+test('checkEgress reports the drift detail instead of a bare boolean', async () => {
+  const deps = await buildDeps();
+  const engine = {
+    egressDrift: false,
+    egressDetail: '',
+    async init() {},
+    async start() { return {}; },
+    async stop() {},
+    async dispose() {},
+    async refreshEgress() { return true; }
+  };
+  const service = new ClashProxyService({ ...deps, engine });
+  await service.init();
+  const aligned = await service.checkEgress();
+  assert.deepEqual(aligned, { aligned: true, drift: false, detail: '' });
+  engine.egressDetail = 'egress expectation drifted (expected x, current y)';
+  engine.refreshEgress = async () => { engine.egressDrift = true; return false; };
+  const drifted = await service.checkEgress();
+  assert.equal(drifted.aligned, false);
+  assert.equal(drifted.drift, true);
+  assert.match(drifted.detail, /expected x, current y/);
+});

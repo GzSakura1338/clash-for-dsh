@@ -2647,6 +2647,8 @@ let MESSAGES = {
     "trafficHint": "每 2 秒采样",
     "memoryLabel": "内存",
     "cardSystem": "系统",
+    "egressCheck": "校验出口",
+    "egressCheckDone": "出口策略已对齐",
     "kernelSettings": "内核设置",
     "hintKernel": "控制 mihomo 内核进程",
     "hintMode": "切换 mihomo 的分流模式",
@@ -3128,6 +3130,8 @@ let MESSAGES = {
     "trafficHint": "sampled every 2 s",
     "memoryLabel": "Memory",
     "cardSystem": "System",
+    "egressCheck": "Check egress",
+    "egressCheckDone": "Egress policy is aligned",
     "kernelSettings": "Core settings",
     "hintKernel": "Control the mihomo kernel process",
     "hintMode": "Switch the mihomo routing mode",
@@ -5024,10 +5028,21 @@ function HomePage(props) {
         title: t('cardKernel'),
         subtitle: t('hintKernel'),
         icon: 'activity',
-        actions: props.navigate
-          ? createElement(Button, { variant: 'ghost', icon: 'settings', label: t('kernelSettings'), 'data-clash-kernel-settings': '1',
-            onClick: function () { props.navigate('settings'); } })
-          : null
+        actions: createElement(Fragment, null,
+          createElement(Button, { variant: 'ghost', icon: 'refresh', label: t('egressCheck'), 'data-clash-egress-check': '1',
+            onClick: function () {
+              apiPost('/egress/check').then(function (result) {
+                props.notice('success', result.aligned ? t('egressCheckDone') : (result.detail || t('egressDrift')));
+                props.refreshStatus();
+              }).catch(function (err) {
+                props.notice('error', normalizeError(err));
+              });
+            } }),
+          props.navigate
+            ? createElement(Button, { variant: 'ghost', icon: 'settings', label: t('kernelSettings'), 'data-clash-kernel-settings': '1',
+              onClick: function () { props.navigate('settings'); } })
+            : null
+        )
       },
         createElement('div', { className: 'clash-proxy-state-line' },
           createElement(StatusDot, { tone: status ? stateTone(status.state) : 'muted' }),

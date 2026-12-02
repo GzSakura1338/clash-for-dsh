@@ -15,6 +15,7 @@ const MARKERS = [
   ['accentStyle', 'client/src/panel.js', '主题色变量'],
   ['hideUnavailable', 'client/src/tabs/proxies.js', '隐藏不可用节点'],
   ['kvTitle', 'client/src/primitives.js', 'hover title on a key value row'],
+  ['data-clash-egress-check', 'client/src/tabs/home.js', 'manual egress re-check button'],
   ['openNodeMenu', 'client/src/tabs/proxies.js', '节点右键菜单'],
   ['focusRules', 'client/src/tabs/connections.js', '连接页规则跳转'],
   ['ruleQuery', 'client/src/tabs/rules.js', '规则页查询跟随'],

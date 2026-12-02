@@ -1786,17 +1786,17 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   let text = fs.readFileSync(file, 'utf8');
   if (!text.includes('data-clash-kernel-settings')) {
     text = text.replace("        title: t('cardKernel'),\n        subtitle: t('hintKernel'),\n        icon: 'activity'\n      },",
-      "        title: t('cardKernel'),\n        subtitle: t('hintKernel'),\n        icon: 'activity',\n        actions: props.navigate\n          ? createElement(Button, { variant: 'ghost', icon: 'settings', label: t('kernelSettings'), 'data-clash-kernel-settings': '1',\n            onClick: function () { props.navigate('settings'); } })\n          : null\n      },", 1);
+      "        title: t('cardKernel'),\n        subtitle: t('hintKernel'),\n        icon: 'activity',\n        actions: createElement(Fragment, null,\n          createElement(Button, { variant: 'ghost', icon: 'refresh', label: t('egressCheck'), 'data-clash-egress-check': '1',\n            onClick: function () {\n              apiPost('/egress/check').then(function (result) {\n                props.notice('success', result.aligned ? t('egressCheckDone') : (result.detail || t('egressDrift')));\n                props.refreshStatus();\n              }).catch(function (err) {\n                props.notice('error', normalizeError(err));\n              });\n            } }),\n          props.navigate\n            ? createElement(Button, { variant: 'ghost', icon: 'settings', label: t('kernelSettings'), 'data-clash-kernel-settings': '1',\n              onClick: function () { props.navigate('settings'); } })\n            : null\n        )\n      },", 1);
   }
   fs.writeFileSync(file, text);
 
   const messages = path.join(SRC, 'messages.js');
   let mtext = fs.readFileSync(messages, 'utf8');
   if (!mtext.includes('"kernelSettings": "内核设置"')) {
-    mtext = mtext.replace('"hintKernel": "控制 mihomo 内核进程",', '"kernelSettings": "内核设置",\n    "hintKernel": "控制 mihomo 内核进程",');
+    mtext = mtext.replace('"hintKernel": "控制 mihomo 内核进程",', '"egressCheck": "校验出口",\n    "egressCheckDone": "出口策略已对齐",\n    "kernelSettings": "内核设置",\n    "hintKernel": "控制 mihomo 内核进程",');
   }
   if (!mtext.includes('"kernelSettings": "Core settings"')) {
-    mtext = mtext.replace('"hintKernel": "Control the mihomo kernel process",', '"kernelSettings": "Core settings",\n    "hintKernel": "Control the mihomo kernel process",');
+    mtext = mtext.replace('"hintKernel": "Control the mihomo kernel process",', '"egressCheck": "Check egress",\n    "egressCheckDone": "Egress policy is aligned",\n    "kernelSettings": "Core settings",\n    "hintKernel": "Control the mihomo kernel process",');
   }
   fs.writeFileSync(messages, mtext);
 }
