@@ -2055,6 +2055,8 @@ let MESSAGES = {
     "restartConfirm": "重启内核会短暂中断代理连接，确认重启？",
     "cardMode": "代理模式",
     "modeHint": "规则模式按分流规则出网；全局模式所有流量走当前节点；直连模式不经代理。",
+    "modeNoteGlobal": "全局模式：所有流量走同一节点",
+    "modeNoteDirect": "直连模式：流量不经过代理",
     "modeRuleShort": "规则",
     "modeGlobalShort": "全局",
     "modeDirectShort": "直连",
@@ -2525,6 +2527,8 @@ let MESSAGES = {
     "restartConfirm": "Restarting the kernel briefly interrupts proxy connections. Restart now?",
     "cardMode": "Proxy mode",
     "modeHint": "Rule mode routes by rules; Global sends everything through the selected node; Direct bypasses the proxy.",
+    "modeNoteGlobal": "Global mode: all traffic uses one node",
+    "modeNoteDirect": "Direct mode: traffic bypasses the proxy",
     "modeRuleShort": "Rule",
     "modeGlobalShort": "Global",
     "modeDirectShort": "Direct",
@@ -5961,6 +5965,10 @@ function ProxiesPage(props) {
   return createElement(Fragment, null,
     createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),
     createElement('div', { className: 'clash-proxy-page-actions' },
+      props.status && props.status.clashMode && props.status.clashMode !== 'rule'
+        ? createElement(Chip, { tone: 'warning', 'data-clash-mode-note': props.status.clashMode,
+          label: props.status.clashMode === 'global' ? t('modeNoteGlobal') : t('modeNoteDirect') })
+        : null,
       createElement(Button, { variant: 'ghost', icon: 'chevronDown', label: t('groupExpandAll'), 'data-clash-expand-all': '1',
         onClick: function () { setAllGroups(true); } }),
       createElement(Button, { variant: 'ghost', icon: 'chevronUp', label: t('groupCollapseAll'), 'data-clash-collapse-all': '1',

@@ -1606,6 +1606,26 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   fs.writeFileSync(messages, mtext);
 }
 
+// Proxies page: in global or direct mode a banner explains what the group
+// selection actually affects.
+{
+  const file = path.join(SRC, 'tabs/proxies.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('data-clash-mode-note')) {
+    text = text.replace("    createElement('div', { className: 'clash-proxy-page-actions' },",
+      "    createElement('div', { className: 'clash-proxy-page-actions' },\n      props.status && props.status.clashMode && props.status.clashMode !== 'rule'\n        ? createElement(Chip, { tone: 'warning', 'data-clash-mode-note': props.status.clashMode,\n          label: props.status.clashMode === 'global' ? t('modeNoteGlobal') : t('modeNoteDirect') })\n        : null,", 1);
+  }
+  fs.writeFileSync(file, text);
+
+  const messages = path.join(SRC, 'messages.js');
+  let mtext = fs.readFileSync(messages, 'utf8');
+  if (!mtext.includes('modeNoteGlobal')) {
+    mtext = mtext.replace('"modeRuleShort": "规则",', '"modeNoteGlobal": "全局模式：所有流量走同一节点",\n    "modeNoteDirect": "直连模式：流量不经过代理",\n    "modeRuleShort": "规则",');
+    mtext = mtext.replace('"modeRuleShort": "Rule",', '"modeNoteGlobal": "Global mode: all traffic uses one node",\n    "modeNoteDirect": "Direct mode: traffic bypasses the proxy",\n    "modeRuleShort": "Rule",');
+  }
+  fs.writeFileSync(messages, mtext);
+}
+
 // Proxies page: right-clicking a node opens a small menu (test, copy, select).
 {
   const file = path.join(SRC, 'tabs/proxies.js');

@@ -341,6 +341,10 @@ export function ProxiesPage(props) {
   return createElement(Fragment, null,
     createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),
     createElement('div', { className: 'clash-proxy-page-actions' },
+      props.status && props.status.clashMode && props.status.clashMode !== 'rule'
+        ? createElement(Chip, { tone: 'warning', 'data-clash-mode-note': props.status.clashMode,
+          label: props.status.clashMode === 'global' ? t('modeNoteGlobal') : t('modeNoteDirect') })
+        : null,
       createElement(Button, { variant: 'ghost', icon: 'chevronDown', label: t('groupExpandAll'), 'data-clash-expand-all': '1',
         onClick: function () { setAllGroups(true); } }),
       createElement(Button, { variant: 'ghost', icon: 'chevronUp', label: t('groupCollapseAll'), 'data-clash-collapse-all': '1',
