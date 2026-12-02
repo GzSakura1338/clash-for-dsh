@@ -191,6 +191,7 @@ if (!bundle.includes('saveAppearance')) failures.push('appearance persistence mi
 if (!bundle.includes('clash-proxy-unlock-grid')) failures.push('unlock page missing');
 if (!bundle.includes('clash-proxy-lib-option')) failures.push('profile options missing');
 if (!bundle.includes('clash-proxy-lib-drop')) failures.push('profile drop import missing');
+if (!bundle.includes('ruleTypeFilter')) failures.push('rule type filter missing');
 if (!bundle.includes('backup/restore')) failures.push('backup card missing');
 if (!bundle.includes('sortDelay')) failures.push('proxy sort missing');
 if (!bundle.includes('data-clash-head')) failures.push('proxy head missing');

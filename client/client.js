@@ -2130,6 +2130,8 @@ let MESSAGES = {
     "filterWhole": "全字匹配",
     "filterRegex": "正则表达式",
     "emptyInbox": "空空如也",
+    "ruleTypeAll": "全部类型",
+    "ruleTypeFilter": "按类型筛选",
     "pauseLogs": "暂停日志",
     "resumeLogs": "恢复日志",
     "clearLogs": "清除",
@@ -2545,6 +2547,8 @@ let MESSAGES = {
     "filterWhole": "Match whole word",
     "filterRegex": "Regular expression",
     "emptyInbox": "Nothing here",
+    "ruleTypeAll": "All types",
+    "ruleTypeFilter": "Filter by type",
     "pauseLogs": "Pause logs",
     "resumeLogs": "Resume logs",
     "clearLogs": "Clear",
@@ -5878,7 +5882,7 @@ return __exports(["PROVIDERS_STYLE_ID","PROVIDERS_CSS","ensureProviderStyles","R
 
 var { cx, useResource } = __req("hooks.js");
 var { normalizeRules } = __req("normalize.js");
-var { Card } = __req("primitives.js");
+var { Card, Select } = __req("primitives.js");
 var { createElement, useCallback, useState } = __req("react.js");
 var { InboxState, SearchFilter, filterMatcher } = __req("tabs/connections.js");
 var { plainLabel } = __req("text.js");
@@ -5888,19 +5892,35 @@ function RulesPage(props) {
   var t = props.t;
   var [query, setQuery] = useState('');
   var [flags, setFlags] = useState({});
+  var [typeFilter, setTypeFilter] = useState('all');
   var resource = useResource(useCallback(function () {
     return apiGet('/rules');
   }, [props.refreshToken]), [props.refreshToken]);
   var rules = normalizeRules(resource.data, props.status).rules || [];
   var matches = filterMatcher(query, flags);
-  var filtered = rules.filter(function (rule) { return matches(rule.type) || matches(rule.payload) || matches(rule.proxy); });
+  var types = [];
+  rules.forEach(function (rule) {
+    if (rule.type && types.indexOf(rule.type) < 0) types.push(rule.type);
+  });
+  types.sort();
+  var typeOptions = [{ value: 'all', label: t('ruleTypeAll') }].concat(types.map(function (type) { return { value: type, label: type }; }));
+  var filtered = rules.filter(function (rule) {
+    if (typeFilter !== 'all' && rule.type !== typeFilter) return false;
+    return matches(rule.type) || matches(rule.payload) || matches(rule.proxy);
+  });
   var colors = ['var(--clash-primary)', 'var(--clash-secondary)', '#0288d1', '#ff9500', '#06943d'];
 
   return [
     createElement(RuleProvidersCard, { key: 'providers', t: t, lang: props.lang, refreshToken: props.refreshToken }),
     createElement(Card, { key: 'rules', flush: true, className: 'clash-proxy-rules-card' },
     createElement('div', { className: 'clash-proxy-list-filter' },
-      createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })
+      createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags }),
+      createElement(Select, {
+        value: typeFilter,
+        options: typeOptions,
+        ariaLabel: t('ruleTypeFilter'),
+        onChange: function (event) { setTypeFilter(event.target.value); }
+      })
     ),
     filtered.map(function (rule, index) {
       var proxy = rule.proxy || '';
