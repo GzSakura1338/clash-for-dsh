@@ -46,6 +46,11 @@ export class ClashProxyService {
     if (this.#disposed) throw new ClashProxyError('E_DISPOSED', 'service has been disposed');
   }
 
+  #run(keys, body) {
+    this.#ensureLive();
+    return this.#deps.locks.run(keys, body);
+  }
+
   async #ensureRunning() {
     this.#ensureLive();
     const state = this.#deps.runtime.snapshot();
@@ -57,10 +62,12 @@ export class ClashProxyService {
   }
 
   async status() {
+    this.#ensureLive();
     return control.statusOf(this.#deps, this.#engine);
   }
 
   start() {
+    this.#ensureLive();
     if (!this.#startFlight) {
       this.#startFlight = Promise.resolve(this.#engine.start()).finally(() => {
         this.#startFlight = undefined;
@@ -70,10 +77,12 @@ export class ClashProxyService {
   }
 
   stop() {
+    this.#ensureLive();
     return this.#engine.stop();
   }
 
   restart() {
+    this.#ensureLive();
     return this.#engine.restart();
   }
 
@@ -82,7 +91,7 @@ export class ClashProxyService {
   }
 
   updateConfig(patch) {
-    return this.#deps.locks.run(['config'], () => writeConfig({ ...this.#deps, engine: this.#engine }, patch));
+    return this.#run(['config'], () => writeConfig({ ...this.#deps, engine: this.#engine }, patch));
   }
 
   getSubscription() {
@@ -90,11 +99,11 @@ export class ClashProxyService {
   }
 
   setSubscription(url) {
-    return this.#deps.locks.run(['config'], () => setSubscription(this.#deps, url));
+    return this.#run(['config'], () => setSubscription(this.#deps, url));
   }
 
   refreshSubscription() {
-    return this.#deps.locks.run(['profile', 'config'], () => refreshSubscription({ ...this.#deps, engine: this.#engine }));
+    return this.#run(['profile', 'config'], () => refreshSubscription({ ...this.#deps, engine: this.#engine }));
   }
 
   listProfiles() {
@@ -102,19 +111,19 @@ export class ClashProxyService {
   }
 
   createProfile(body) {
-    return this.#deps.locks.run(['profile'], () => profiles.createProfile(this.#deps, body));
+    return this.#run(['profile'], () => profiles.createProfile(this.#deps, body));
   }
 
   patchProfile(uid, body) {
-    return this.#deps.locks.run(['profile'], () => profiles.patchProfile(this.#deps, uid, body));
+    return this.#run(['profile'], () => profiles.patchProfile(this.#deps, uid, body));
   }
 
   deleteProfile(uid) {
-    return this.#deps.locks.run(['profile'], () => profiles.removeProfile(this.#deps, uid));
+    return this.#run(['profile'], () => profiles.removeProfile(this.#deps, uid));
   }
 
   selectProfile(uid) {
-    return this.#deps.locks.run(['profile', 'kernel'], () => profileEdit.selectProfile({ ...this.#deps, engine: this.#engine }, uid));
+    return this.#run(['profile', 'kernel'], () => profileEdit.selectProfile({ ...this.#deps, engine: this.#engine }, uid));
   }
 
   readProfileFile(uid) {
@@ -122,15 +131,15 @@ export class ClashProxyService {
   }
 
   writeProfileFile(uid, text) {
-    return this.#deps.locks.run(['profile'], () => profileEdit.writeProfileFile(this.#deps, uid, text));
+    return this.#run(['profile'], () => profileEdit.writeProfileFile(this.#deps, uid, text));
   }
 
   reorderProfiles(uids) {
-    return this.#deps.locks.run(['profile'], () => profileEdit.reorderProfiles(this.#deps, uids));
+    return this.#run(['profile'], () => profileEdit.reorderProfiles(this.#deps, uids));
   }
 
   refreshProfile(uid) {
-    return this.#deps.locks.run(['profile', 'kernel'], () => profileEdit.refreshProfile({ ...this.#deps, engine: this.#engine }, uid));
+    return this.#run(['profile', 'kernel'], () => profileEdit.refreshProfile({ ...this.#deps, engine: this.#engine }, uid));
   }
 
   async getProxies() {
@@ -165,7 +174,7 @@ export class ClashProxyService {
   }
 
   async updateCore() {
-    return this.#deps.locks.run(['kernel'], () => diagnoseOps.coreUpdate(this.#deps));
+    return this.#run(['kernel'], () => diagnoseOps.coreUpdate(this.#deps));
   }
 
   async getRuleProviders() {
@@ -191,7 +200,7 @@ export class ClashProxyService {
   }
 
   importBackup(body) {
-    return this.#deps.locks.run(['profile', 'config'], () => restoreBundle(this.#deps, body));
+    return this.#run(['profile', 'config'], () => restoreBundle(this.#deps, body));
   }
 
   mediaUnlock(body = {}) {
@@ -207,11 +216,11 @@ export class ClashProxyService {
   }
 
   async updateGeo() {
-    return this.#deps.locks.run(['kernel'], () => geoUpdate(this.#deps, this.#engine));
+    return this.#run(['kernel'], () => geoUpdate(this.#deps, this.#engine));
   }
 
   async createBackup() {
-    return this.#deps.locks.run(['profile'], () => writeBackup(this.#deps));
+    return this.#run(['profile'], () => writeBackup(this.#deps));
   }
 
   async listBackups() {
@@ -231,15 +240,15 @@ export class ClashProxyService {
   }
 
   async uploadWebdavBackup(body = {}) {
-    return this.#deps.locks.run(['profile'], () => webdavUpload(this.#deps, body));
+    return this.#run(['profile'], () => webdavUpload(this.#deps, body));
   }
 
   async restoreWebdavBackup(body = {}) {
-    return this.#deps.locks.run(['profile'], () => webdavDownload(this.#deps, body));
+    return this.#run(['profile'], () => webdavDownload(this.#deps, body));
   }
 
   async restoreBackup(name) {
-    return this.#deps.locks.run(['profile'], () => restoreBackupFile({ ...this.#deps, engine: this.#engine }, name));
+    return this.#run(['profile'], () => restoreBackupFile({ ...this.#deps, engine: this.#engine }, name));
   }
 
   async getTunnels() {

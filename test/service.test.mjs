@@ -425,3 +425,22 @@ test('autoBackupHours is bounded and integer', async () => {
   assert.equal(after.autoBackupHours, 6);
   await assert.rejects(() => service.updateConfig({ autoBackupHours: -1 }), (error) => error.code === 'E_CONFIG_VALUE');
 });
+
+test('logs reject an out of range line count', async () => {
+  const deps = await buildDeps();
+  for (const limit of [0, -1, 500, 1.5]) {
+    assert.throws(() => logsOf(deps, { limit }), (error) => error.code === 'E_LINES_RANGE');
+  }
+  assert.ok(Array.isArray(logsOf(deps, { limit: 40 }).lines));
+});
+
+test('a disposed service rejects writes before touching the store', async () => {
+  const deps = await buildDeps();
+  const service = new ClashProxyService(deps);
+  await service.init();
+  await service.dispose();
+  const before = deps.store.snapshot().items.length;
+  await assert.rejects(async () => service.createProfile({ type: 'local', name: 'x' }), (error) => error.code === 'E_DISPOSED');
+  await assert.rejects(async () => service.start(), (error) => error.code === 'E_DISPOSED');
+  assert.equal(deps.store.snapshot().items.length, before);
+});

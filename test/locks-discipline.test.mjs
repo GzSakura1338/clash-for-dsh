@@ -20,7 +20,7 @@ async function serviceSource() {
 
 test('every locked call delegates exactly once and never awaits inside the lock', async () => {
   const source = await serviceSource();
-  const calls = [...source.matchAll(/this\.#deps\.locks\.run\((\[[^\]]*\]), ([^\n]+)\)/g)];
+  const calls = [...source.matchAll(/this\.#run\((\[[^\]]*\]), ([^\n]+)\)/g)];
   assert.ok(calls.length >= 7, `expected the locked surface, saw ${calls.length}`);
   for (const [, keys, body] of calls) {
     assert.match(keys, /^\[\s*'[a-z]+'/);
