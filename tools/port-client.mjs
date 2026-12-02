@@ -645,7 +645,7 @@ fs.writeFileSync(rulesPath, rules);
 // Rules page: filter the table by rule type, like Clash Verge's type selector.
 rules = rules.replace(
   "import { Card } from '../primitives.js';",
-  "import { Card, Select } from '../primitives.js';",
+  "import { Card, Select } from '../primitives.js';\nimport { effectiveFilter } from '../lib/ordering.js';",
 );
 rules = rules.replace(
   "  var [query, setQuery] = useState('');",
@@ -653,7 +653,7 @@ rules = rules.replace(
 );
 rules = rules.replace(
   "  var filtered = rules.filter(function (rule) { return matches(rule.type) || matches(rule.payload) || matches(rule.proxy); });",
-  "  var types = [];\n  rules.forEach(function (rule) { if (rule.type && types.indexOf(rule.type) < 0) types.push(rule.type); });\n  types.sort();\n  var filtered = rules.filter(function (rule) { return (!typeFilter || rule.type === typeFilter) && (matches(rule.type) || matches(rule.payload) || matches(rule.proxy)); });",
+  "  var types = [];\n  rules.forEach(function (rule) { if (rule.type && types.indexOf(rule.type) < 0) types.push(rule.type); });\n  types.sort();\n  var activeType = effectiveFilter(types, typeFilter);\n  var filtered = rules.filter(function (rule) { return (!activeType || rule.type === activeType) && (matches(rule.type) || matches(rule.payload) || matches(rule.proxy)); });",
 );
 rules = rules.replace(
   "      createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })",

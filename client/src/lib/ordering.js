@@ -38,3 +38,7 @@ export function mergeGroupDelays(previous, groupName, delays) {
   next[groupName] = delays;
   return next;
 }
+
+export function effectiveFilter(choices, value) {
+  return choices.includes(value) ? value : '';
+}

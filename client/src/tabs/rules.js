@@ -4,6 +4,7 @@
 import { cx, useResource } from '../hooks.js';
 import { normalizeRules } from '../normalize.js';
 import { Card, Select } from '../primitives.js';
+import { effectiveFilter } from '../lib/ordering.js';
 import { createElement, useCallback, useState } from '../react.js';
 import { InboxState, SearchFilter, filterMatcher } from './connections.js';
 import { plainLabel } from '../text.js';
@@ -22,7 +23,8 @@ export function RulesPage(props) {
   var types = [];
   rules.forEach(function (rule) { if (rule.type && types.indexOf(rule.type) < 0) types.push(rule.type); });
   types.sort();
-  var filtered = rules.filter(function (rule) { return (!typeFilter || rule.type === typeFilter) && (matches(rule.type) || matches(rule.payload) || matches(rule.proxy)); });
+  var activeType = effectiveFilter(types, typeFilter);
+  var filtered = rules.filter(function (rule) { return (!activeType || rule.type === activeType) && (matches(rule.type) || matches(rule.payload) || matches(rule.proxy)); });
   var colors = ['var(--clash-primary)', 'var(--clash-secondary)', '#0288d1', '#ff9500', '#06943d'];
 
   return [

@@ -222,7 +222,6 @@ return __exports(["NS","PANEL_ID","API_BASE","NARROW_WIDTH","STATUS_POLL_MS","LO
 
 var { createElement } = __req("react.js");
 let PANEL_CSS = [
-  '.clash-proxy-test-editor { display: flex; flex-direction: column; gap: 6px; } .clash-proxy-test-editor-row { display: flex; align-items: center; gap: 6px; } .clash-proxy-test-editor-row > *:first-child { flex: 0 0 120px; }',
   '  .clash-proxy-profile-progress-fill { height: 100%; border-radius: inherit; background: var(--clash-primary); }',
   // tokens ---------------------------------------------------------------
   '.clash-proxy-panel{--clash-primary:#0A84FF;--clash-primary-hover:#409CFF;--clash-primary-fill:#0A84FF;--clash-success:var(--dsw-alias-state-success-primary,#30D158);--clash-warn:var(--dsw-alias-state-warn-primary,#FF9F0A);--clash-error:var(--dsw-alias-state-error-primary,#FF453A);--clash-delay-fast:#0A84FF;--clash-bg-app:var(--dsw-alias-bg-layer-1,#24252F);--clash-bg-card:var(--dsw-alias-bg-layer-2,#2E303D);--clash-bg-sunken:var(--dsw-alias-bg-layer-3,#242632);--clash-bg-hover:var(--dsw-alias-interactive-bg-hover,rgba(255,255,255,0.06));--clash-bg-active:var(--dsw-alias-interactive-bg-active,rgba(255,255,255,0.1));--clash-text:var(--dsw-alias-label-primary,#FFFFFF);--clash-text-2:var(--dsw-alias-label-secondary,#EBEBF5);--clash-text-3:var(--dsw-alias-label-tertiary,rgba(235,235,245,0.6));--clash-border:var(--dsw-alias-border-l2,rgba(255,255,255,0.14));--clash-border-soft:var(--dsw-alias-border-l1,rgba(255,255,255,0.07));--clash-border-strong:var(--dsw-alias-border-l3,rgba(255,255,255,0.22));--clash-radius:var(--dsw-radius-md,10px);--clash-radius-sm:var(--dsw-radius-sm,6px);--clash-ring:var(--dsw-focus-ring-primary,#0A84FF);--clash-font:var(--dsw-font-family-base,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif);--clash-mono:var(--dsw-font-family-mono,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);display:flex;align-items:stretch;height:100%;min-height:0;background:var(--clash-bg-app);color:var(--clash-text);font-family:var(--clash-font);font-size:13px;-webkit-font-smoothing:antialiased;}',
@@ -1910,7 +1909,11 @@ function mergeGroupDelays(previous, groupName, delays) {
   return next;
 }
 
-return __exports(["SORT_MODES","sortNodes","filterConnections","sortConnections","orderConnections","clampDelay","mergeGroupDelays"]);
+function effectiveFilter(choices, value) {
+  return choices.includes(value) ? value : '';
+}
+
+return __exports(["SORT_MODES","sortNodes","filterConnections","sortConnections","orderConnections","clampDelay","mergeGroupDelays","effectiveFilter"]);
   };
   __defs["lib/paths.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
@@ -5894,6 +5897,7 @@ return __exports(["PROVIDERS_STYLE_ID","PROVIDERS_CSS","ensureProviderStyles","R
 var { cx, useResource } = __req("hooks.js");
 var { normalizeRules } = __req("normalize.js");
 var { Card, Select } = __req("primitives.js");
+var { effectiveFilter } = __req("lib/ordering.js");
 var { createElement, useCallback, useState } = __req("react.js");
 var { InboxState, SearchFilter, filterMatcher } = __req("tabs/connections.js");
 var { plainLabel } = __req("text.js");
@@ -5912,7 +5916,8 @@ function RulesPage(props) {
   var types = [];
   rules.forEach(function (rule) { if (rule.type && types.indexOf(rule.type) < 0) types.push(rule.type); });
   types.sort();
-  var filtered = rules.filter(function (rule) { return (!typeFilter || rule.type === typeFilter) && (matches(rule.type) || matches(rule.payload) || matches(rule.proxy)); });
+  var activeType = effectiveFilter(types, typeFilter);
+  var filtered = rules.filter(function (rule) { return (!activeType || rule.type === activeType) && (matches(rule.type) || matches(rule.payload) || matches(rule.proxy)); });
   var colors = ['var(--clash-primary)', 'var(--clash-secondary)', '#0288d1', '#ff9500', '#06943d'];
 
   return [

@@ -4,6 +4,7 @@ import { filterConnections, mergeGroupDelays, orderConnections, sortConnections,
 import { usageText } from '../client/src/lib/usage.js';
 import { copyText } from '../client/src/lib/clipboard.js';
 import { dirOfFile } from '../client/src/lib/paths.js';
+import { effectiveFilter } from '../client/src/lib/ordering.js';
 
 const nodes = [
   { name: 'HK-01', delay: 90 },
@@ -82,4 +83,10 @@ test('dirOfFile understands posix and windows separators', () => {
   assert.equal(dirOfFile('C:\\Users\\me\\AppData\\Roaming\\a.log'), 'C:\\Users\\me\\AppData\\Roaming');
   assert.equal(dirOfFile('/a.log'), '');
   assert.equal(dirOfFile(''), '');
+});
+
+test('effectiveFilter drops a choice that is gone', () => {
+  assert.equal(effectiveFilter(['DOMAIN', 'GEO'], 'GEO'), 'GEO');
+  assert.equal(effectiveFilter(['DOMAIN', 'GEO'], 'IPCIDR'), '');
+  assert.equal(effectiveFilter([], 'GEO'), '');
 });
