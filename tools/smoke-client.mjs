@@ -54,6 +54,21 @@ function walk(node, visit) {
   for (const child of node.children || []) walk(child, visit);
 }
 
+function findNode(root, predicate, hits = []) {
+  if (!root || typeof root !== 'object') return hits;
+  if (Array.isArray(root)) {
+    for (const entry of root) findNode(entry, predicate, hits);
+    return hits;
+  }
+  if (typeof root.type === 'function') {
+    findNode(root.type(root.props), predicate, hits);
+    return hits;
+  }
+  if (predicate(root)) hits.push(root);
+  for (const child of root.children || []) findNode(child, predicate, hits);
+  return hits;
+}
+
 function collect(root) {
   const classes = new Set();
   const counts = new Map();
@@ -164,6 +179,21 @@ if (!main) failures.push('main registration missing');
 if (panel && typeof panel.label !== 'function') failures.push('panel label must be a function');
 if (panel && panel.label() !== 'Clash') failures.push(`panel label resolved to ${panel && panel.label()} instead of Clash`);
 if (!localeRegistrations.length) failures.push('locale dictionary not registered');
+
+const opened = [];
+const settingsTree = React.createElement(main.component, { initialPage: 'settings' });
+const docsButton = findNode(settingsTree, (node) => node.props && /docs/i.test(String(node.props['aria-label'] || '')))[0];
+if (!docsButton || typeof docsButton.props.onClick !== 'function') {
+  failures.push('docs link is not wired');
+} else {
+  window.open = function (url) { opened.push(url); return { focus: function () {} }; };
+  docsButton.props.onClick();
+  if (!opened.length) failures.push('docs link did not call window.open');
+  else if (opened[0].indexOf('http') !== 0) failures.push(`docs link opened ${opened[0]}`);
+  else if (!/clash-verge-rev\.github\.io|github\.com/i.test(opened[0])) failures.push(`docs link opened an unexpected target ${opened[0]}`);
+}
+
+if (!bundle.includes("navigate('proxies')")) failures.push('tunnels shortcut missing');
 
 for (const [page, marker] of Object.entries(PAGE_MARKERS)) {
   try {
