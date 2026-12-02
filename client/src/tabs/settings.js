@@ -38,6 +38,7 @@ export function formFromConfig(config) {
     accentColor: config.accentColor || '',
     railCollapsed: !!config.railCollapsed,
     autoBackupHours: config.autoBackupHours === null || config.autoBackupHours === undefined ? '0' : String(config.autoBackupHours),
+    scriptTimeoutMs: config.scriptTimeoutMs === null || config.scriptTimeoutMs === undefined ? '2000' : String(config.scriptTimeoutMs),
     testSites: (config.testSites || []).map(function (site) { return { name: site.name, url: site.url }; }),
     ipv6: !!config.ipv6,
     unifiedDelay: !!config.unifiedDelay
@@ -193,6 +194,7 @@ export function SettingsPage(props) {
     add('accentColor', form.accentColor.trim());
     add('railCollapsed', !!form.railCollapsed);
     add('autoBackupHours', form.autoBackupHours.trim() === '' ? 0 : Number(form.autoBackupHours.trim()));
+    add('scriptTimeoutMs', form.scriptTimeoutMs.trim() === '' ? 2000 : Number(form.scriptTimeoutMs.trim()));
     add('ipv6', !!form.ipv6);
     add('unifiedDelay', !!form.unifiedDelay);
     if (JSON.stringify(base.testSites) !== JSON.stringify(form.testSites)) payload.testSites = form.testSites;
@@ -493,6 +495,7 @@ export function SettingsPage(props) {
           }) }),
           textRow('startupScript', 'fieldStartupScript', 'fieldStartupScriptHint', true),
           textRow('autoBackupHours', 'fieldAutoBackup', 'fieldAutoBackupHint', true),
+          textRow('scriptTimeoutMs', 'fieldScriptTimeout', 'fieldScriptTimeoutHint', true),
           createElement(Row, { key: 'accentColor', settings: true, label: t('fieldAccentColor'), hint: t('fieldAccentColorHint'),
             control: createElement(Input, {
               value: form.accentColor || '', placeholder: '#0A84FF', ariaLabel: t('fieldAccentColor'), mono: true,

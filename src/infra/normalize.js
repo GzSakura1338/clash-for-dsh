@@ -107,6 +107,7 @@ export function normalizeConfig(input) {
     webdavDir: pickWebdavDir(source.webdavDir),
     autoBackupHours: pickHours(source.autoBackupHours) ?? DEFAULTS.autoBackupHours,
     healthIntervalMs: pickNumber(source.healthIntervalMs, DEFAULTS.healthIntervalMs, { min: 10000 }),
+    scriptTimeoutMs: pickNumber(source.scriptTimeoutMs, DEFAULTS.scriptTimeoutMs, { min: 1, max: 10000 }),
     autoUpdateProfileHours: pickNumber(source.autoUpdateProfileHours, DEFAULTS.autoUpdateProfileHours, { min: 0 }),
     ipv6: pickBoolean(source.ipv6, DEFAULTS.ipv6),
     unifiedDelay: pickBoolean(source.unifiedDelay, DEFAULTS.unifiedDelay),

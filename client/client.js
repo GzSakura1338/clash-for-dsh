@@ -2319,6 +2319,8 @@ let MESSAGES = {
     "fieldRailCollapsedHint": "始终以窄栏显示",
     "fieldAutoBackup": "自动备份间隔",
     "fieldAutoBackupHint": "小时，0 关闭；备份写入 backups/ 保留最近 10 份",
+    "fieldScriptTimeout": "脚本超时",
+    "fieldScriptTimeoutHint": "毫秒，1–10000；覆盖 merge/script 里 JS 的执行时限",
     "backupDir": "备份目录",
     "copyFailed": "复制失败：",
     "backupNow": "立即备份",
@@ -2793,6 +2795,8 @@ let MESSAGES = {
     "fieldRailCollapsedHint": "always render the narrow rail",
     "fieldAutoBackup": "Backup interval",
     "fieldAutoBackupHint": "hours, 0 disables; files go to backups/ and the last ten are kept",
+    "fieldScriptTimeout": "Script timeout",
+    "fieldScriptTimeoutHint": "milliseconds, 1–10000; caps the JS overlay scripts run inside",
     "backupDir": "Backup folder",
     "copyFailed": "copy failed: ",
     "backupNow": "Backup now",
@@ -6416,6 +6420,7 @@ function formFromConfig(config) {
     accentColor: config.accentColor || '',
     railCollapsed: !!config.railCollapsed,
     autoBackupHours: config.autoBackupHours === null || config.autoBackupHours === undefined ? '0' : String(config.autoBackupHours),
+    scriptTimeoutMs: config.scriptTimeoutMs === null || config.scriptTimeoutMs === undefined ? '2000' : String(config.scriptTimeoutMs),
     testSites: (config.testSites || []).map(function (site) { return { name: site.name, url: site.url }; }),
     ipv6: !!config.ipv6,
     unifiedDelay: !!config.unifiedDelay
@@ -6571,6 +6576,7 @@ function SettingsPage(props) {
     add('accentColor', form.accentColor.trim());
     add('railCollapsed', !!form.railCollapsed);
     add('autoBackupHours', form.autoBackupHours.trim() === '' ? 0 : Number(form.autoBackupHours.trim()));
+    add('scriptTimeoutMs', form.scriptTimeoutMs.trim() === '' ? 2000 : Number(form.scriptTimeoutMs.trim()));
     add('ipv6', !!form.ipv6);
     add('unifiedDelay', !!form.unifiedDelay);
     if (JSON.stringify(base.testSites) !== JSON.stringify(form.testSites)) payload.testSites = form.testSites;
@@ -6871,6 +6877,7 @@ function SettingsPage(props) {
           }) }),
           textRow('startupScript', 'fieldStartupScript', 'fieldStartupScriptHint', true),
           textRow('autoBackupHours', 'fieldAutoBackup', 'fieldAutoBackupHint', true),
+          textRow('scriptTimeoutMs', 'fieldScriptTimeout', 'fieldScriptTimeoutHint', true),
           createElement(Row, { key: 'accentColor', settings: true, label: t('fieldAccentColor'), hint: t('fieldAccentColorHint'),
             control: createElement(Input, {
               value: form.accentColor || '', placeholder: '#0A84FF', ariaLabel: t('fieldAccentColor'), mono: true,

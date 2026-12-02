@@ -175,7 +175,7 @@ export class Engine {
     const resolved = await this.#deps.updater.resolveCurrent();
     const base = composeBase({ settings, profileText: resolved.text });
     const ports = { ...runtime.snapshot().ports, controllerSecret: this.#deps.controllerSecret() };
-    const result = await enhance({ base, settings, store, ports });
+    const result = await enhance({ base, settings, store, ports, scriptTimeoutMs: settings.scriptTimeoutMs });
     for (const error of result.errors) log.warn('enhance', `${error.step} ${error.uid || ''} ${error.message}`);
     await writeAtomic(this.#deps.paths.runtimePath, stringifyYaml(result.config));
     return result.config;

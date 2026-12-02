@@ -57,7 +57,7 @@ const YAML = 'proxies:\n  - name: node-a\n    type: ss\n    server: 1.1.1.1\n   
 test('readConfig exposes editable fields and paths without secrets', async () => {
   const deps = await buildDeps();
   const config = await readConfig(deps);
-  assert.equal(config.editableFields.length, 27);
+  assert.equal(config.editableFields.length, 28);
   assert.ok(config.restartFields.includes('mixedPort'));
   assert.equal(config.dataDir, deps.paths.dataDir);
   assert.equal(config.runtimeConfigPath, deps.paths.runtimePath);
@@ -305,6 +305,19 @@ async function buildService() {
   const engine = { calls, restart: async () => { calls.push('restart'); }, start: async () => { calls.push('start'); }, stop: async () => { calls.push('stop'); } };
   return { service: new ClashProxyService({ ...deps, engine }), engine };
 }
+
+test('scriptTimeoutMs is bounded and survives a roundtrip', async () => {
+  const engine = recordingEngine();
+  const deps = await buildDeps({ engine });
+  const service = new ClashProxyService(deps);
+  const before = await service.getConfig();
+  assert.equal(before.scriptTimeoutMs, 2000);
+  const after = await service.updateConfig({ scriptTimeoutMs: 5000 });
+  assert.equal(after.scriptTimeoutMs, 5000);
+  assert.equal(engine.calls.includes('restart'), false);
+  await assert.rejects(() => service.updateConfig({ scriptTimeoutMs: 20000 }), (error) => error.code === 'E_CONFIG_VALUE');
+  await assert.rejects(() => service.updateConfig({ scriptTimeoutMs: 'soon' }), (error) => error.code === 'E_CONFIG_VALUE');
+});
 
 test('theme and language accept the documented enums only', async () => {
   const engine = recordingEngine();

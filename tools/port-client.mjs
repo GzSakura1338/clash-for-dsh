@@ -1378,6 +1378,22 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   fs.writeFileSync(file, text);
 }
 
+// Settings page: the script sandbox timeout is a real number setting.
+{
+  const file = path.join(SRC, 'tabs/settings.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('scriptTimeoutMs')) {
+    text = text.replace("    autoBackupHours: config.autoBackupHours === null || config.autoBackupHours === undefined ? '0' : String(config.autoBackupHours),",
+      "    autoBackupHours: config.autoBackupHours === null || config.autoBackupHours === undefined ? '0' : String(config.autoBackupHours),\n    scriptTimeoutMs: config.scriptTimeoutMs === null || config.scriptTimeoutMs === undefined ? '2000' : String(config.scriptTimeoutMs),",1);
+    text = text.replace("    add('autoBackupHours', form.autoBackupHours.trim() === '' ? 0 : Number(form.autoBackupHours.trim()));",
+      "    add('autoBackupHours', form.autoBackupHours.trim() === '' ? 0 : Number(form.autoBackupHours.trim()));\n    add('scriptTimeoutMs', form.scriptTimeoutMs.trim() === '' ? 2000 : Number(form.scriptTimeoutMs.trim()));",1);
+    text = text.replace("          textRow('autoBackupHours', 'fieldAutoBackup', 'fieldAutoBackupHint', true),",
+      "          textRow('autoBackupHours', 'fieldAutoBackup', 'fieldAutoBackupHint', true),\n          textRow('scriptTimeoutMs', 'fieldScriptTimeout', 'fieldScriptTimeoutHint', true),",1);
+  }
+  fs.writeFileSync(file, text);
+
+}
+
 // Copy for the backup rows.
 {
   const file = path.join(SRC, 'messages.js');
@@ -1385,6 +1401,10 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   if (!text.includes('fieldAutoBackup')) {
     text = text.replace('"themeSettings": "主题设置"', '"fieldAutoBackup": "自动备份间隔",\n    "fieldAutoBackupHint": "小时，0 关闭；备份写入 backups/ 保留最近 10 份",\n    "backupNow": "立即备份",\n    "backupNowAction": "备份",\n    "backupDone": "已写入一份备份",\n    "backupFailed": "备份失败",\n    "themeSettings": "主题设置"');
     text = text.replace('"themeSettings": "Theme settings"', '"fieldAutoBackup": "Backup interval",\n    "fieldAutoBackupHint": "hours, 0 disables; files go to backups/ and the last ten are kept",\n    "backupNow": "Backup now",\n    "backupNowAction": "Backup",\n    "backupDone": "backup written",\n    "backupFailed": "backup failed",\n    "themeSettings": "Theme settings"');
+    text = text.replace('"fieldAutoBackupHint": "小时，0 关闭；备份写入 backups/ 保留最近 10 份",',
+      '"fieldAutoBackupHint": "小时，0 关闭；备份写入 backups/ 保留最近 10 份",\n    "fieldScriptTimeout": "脚本超时",\n    "fieldScriptTimeoutHint": "毫秒，1–10000；覆盖 merge/script 里 JS 的执行时限",');
+    text = text.replace('"fieldAutoBackupHint": "hours, 0 disables; files go to backups/ and the last ten are kept",',
+      '"fieldAutoBackupHint": "hours, 0 disables; files go to backups/ and the last ten are kept",\n    "fieldScriptTimeout": "Script timeout",\n    "fieldScriptTimeoutHint": "milliseconds, 1–10000; caps the JS overlay scripts run inside",');
   }
   fs.writeFileSync(file, text);
 }

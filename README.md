@@ -8,7 +8,7 @@
 
 > 当前状态：已在 `/data/dsh/profiles/web` 安装启用并端到端实测（内核运行、DSH 自身与 bash 子进程经订阅节点出网、面板 8 页可用、模型调用仍走 DIRECT）。设计/落地证据见 `DESIGN.md` §19–§21。
 >
-> 后端已按 [`docs/backend-refactor/00-index.md`](docs/backend-refactor/00-index.md) 的四层结构重构完成：`src/{infra,profile,enhance,kernel,state,control,egress,app,host}`，旧的 `lib/`、`server/` 已删除。接口契约见 [`05-contracts.md`](docs/backend-refactor/05-contracts.md)。`node --test test/*.test.mjs` 170 例（`DSH_ITEST=1` 额外跑两例真实内核端到端，含经服务门面的启停与节点切换）、`node tools/check-structure.mjs src` 无违规（84 文件 5263 行、注释 0.2%、最大文件 288 行 `app/startup.js`）、`node tools/xref-check.mjs` 64 码与 HTTP 映射一一对齐。
+> 后端已按 [`docs/backend-refactor/00-index.md`](docs/backend-refactor/00-index.md) 的四层结构重构完成：`src/{infra,profile,enhance,kernel,state,control,egress,app,host}`，旧的 `lib/`、`server/` 已删除。接口契约见 [`05-contracts.md`](docs/backend-refactor/05-contracts.md)。`node --test test/*.test.mjs` 203 例（`DSH_ITEST=1` 额外跑两例真实内核端到端，含经服务门面的启停与节点切换）、`node tools/check-structure.mjs src` 无违规（84 文件 5263 行、注释 0.2%、最大文件 288 行 `app/startup.js`）、`node tools/xref-check.mjs` 64 码与 HTTP 映射一一对齐。
 
 ## 目录结构
 
