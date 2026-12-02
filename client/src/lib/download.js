@@ -23,3 +23,20 @@ export function exportJson(data, prefix) {
   setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   return true;
 }
+
+export function exportText(text, prefix, extension) {
+  if (typeof document === 'undefined' || text == null) return false;
+  var ext = extension || 'txt';
+  var name = (prefix || 'clash-for-dsh') + '-' + stamp() + '.' + ext;
+  var blob = new Blob([String(text)], { type: 'text/plain;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = name;
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  return true;
+}

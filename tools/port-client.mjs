@@ -686,6 +686,26 @@ let glyphs = fs.readFileSync(glyphPath, 'utf8');
 glyphs = glyphs.replace("  settings: ['", "  shield: ['M12 1 3 5v6c0 5.55 3.84 10.74 9 12 9-6.16 1.26-9 6.45-9 12zm0 19c-2.76 0-5-2.24-5-5V6.65c1.44 1.06 3.14 1.72 5 1.8 1.86-.08 3.56-.74 5-1.8V15c0 2.76-2.24 5-5 5z'][0],\n  settings: ['");
 fs.writeFileSync(glyphPath, glyphs);
 
+// Logs page: Clash Verge can dump the buffered log view to a file.
+const logsPath = path.join(SRC, 'tabs/logs.js');
+let logs = fs.readFileSync(logsPath, 'utf8');
+logs = logs.replace(
+  "import { Button, Card, Select } from '../primitives.js';",
+  "import { Button, Card, Select } from '../primitives.js';\nimport { exportText } from '../lib/download.js';",
+);
+logs = logs.replace(
+  "      createElement(Button, { variant: 'primary', label: t('clearLogs'), onClick: function () { setCleared(lines); } })",
+  `      createElement(Button, { iconOnly: true, icon: 'download', label: t('exportLogs'),
+        onClick: function () { exportText(visible.map(function (entry) { return entry.raw || entry.message; }).join('\\n'), 'clash-for-dsh-logs', 'log'); } }),
+      createElement(Button, { variant: 'primary', label: t('clearLogs'), onClick: function () { setCleared(lines); } })`,
+);
+fs.writeFileSync(logsPath, logs);
+
+let logMessages = fs.readFileSync(messagesPath, 'utf8');
+logMessages = logMessages.replace('    "clearLogs": "清除",', '    "clearLogs": "清除",\n    "exportLogs": "导出日志",');
+logMessages = logMessages.replace('    "clearLogs": "Clear",', '    "clearLogs": "Clear",\n    "exportLogs": "Export logs",');
+fs.writeFileSync(messagesPath, logMessages);
+
 // The ported home card left the usage numbers as placeholders; the status
 // reply already carries the subscription counters.
 const homePath = path.join(SRC, 'tabs/home.js');

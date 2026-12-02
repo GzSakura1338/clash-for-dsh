@@ -200,6 +200,7 @@ if (!bundle.includes('notSupportedHere')) failures.push('disabled-switch hints m
 if (!bundle.includes('coreBehind')) failures.push('core update check missing');
 if (!bundle.includes('fieldEgress')) failures.push('egress policy row missing');
 if (!bundle.includes('exportJson')) failures.push('diagnostics export missing');
+if (!bundle.includes('exportText')) failures.push('log export missing');
 if (!bundle.includes('data-clash-provider')) failures.push('rule providers card missing');
 if (!view.classes.has('clash-proxy-rail') || !view.classes.has('clash-proxy-main')) failures.push('shell layout classes missing');
 if (view.text.indexOf('Clash Verge') < 0) failures.push('brand text missing');

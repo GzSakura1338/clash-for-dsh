@@ -5,6 +5,7 @@ import { DEFAULT_LOG_LINES, LOGS_POLL_MS, LOG_LEVEL_VALUES } from '../core.js';
 import { cx, useInterval, useResource } from '../hooks.js';
 import { normalizeLogs, statusIsOn } from '../normalize.js';
 import { Button, Card, Select } from '../primitives.js';
+import { exportText } from '../lib/download.js';
 import { createElement, useCallback, useState } from '../react.js';
 import { InboxState, SearchFilter, filterMatcher } from './connections.js';
 import { parseLogLine, plainLabel } from '../text.js';
@@ -47,6 +48,8 @@ export function LogsPage(props) {
         onClick: function () { setPaused(!paused); } }),
       createElement(Button, { iconOnly: true, icon: 'arrows', label: t('reverseLogs'),
         onClick: function () { setNewestFirst(!newestFirst); } }),
+      createElement(Button, { iconOnly: true, icon: 'download', label: t('exportLogs'),
+        onClick: function () { exportText(visible.map(function (entry) { return entry.raw || entry.message; }).join('\n'), 'clash-for-dsh-logs', 'log'); } }),
       createElement(Button, { variant: 'primary', label: t('clearLogs'), onClick: function () { setCleared(lines); } })
     ),
     createElement('div', { className: 'clash-proxy-list-filter' },

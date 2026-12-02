@@ -1802,7 +1802,24 @@ function exportJson(data, prefix) {
   return true;
 }
 
-return __exports(["stamp","exportJson"]);
+function exportText(text, prefix, extension) {
+  if (typeof document === 'undefined' || text == null) return false;
+  var ext = extension || 'txt';
+  var name = (prefix || 'clash-for-dsh') + '-' + stamp() + '.' + ext;
+  var blob = new Blob([String(text)], { type: 'text/plain;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = name;
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  return true;
+}
+
+return __exports(["stamp","exportJson","exportText"]);
   };
   __defs["lib/ordering.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
@@ -2068,6 +2085,7 @@ let MESSAGES = {
     "pauseLogs": "暂停日志",
     "resumeLogs": "恢复日志",
     "clearLogs": "清除",
+    "exportLogs": "导出日志",
     "reverseLogs": "反转顺序",
     "networkCard": "网络设置",
     "systemProxy": "系统代理",
@@ -2470,6 +2488,7 @@ let MESSAGES = {
     "pauseLogs": "Pause logs",
     "resumeLogs": "Resume logs",
     "clearLogs": "Clear",
+    "exportLogs": "Export logs",
     "reverseLogs": "Reverse order",
     "networkCard": "Network settings",
     "systemProxy": "System proxy",
@@ -4434,6 +4453,7 @@ var { DEFAULT_LOG_LINES, LOGS_POLL_MS, LOG_LEVEL_VALUES } = __req("core.js");
 var { cx, useInterval, useResource } = __req("hooks.js");
 var { normalizeLogs, statusIsOn } = __req("normalize.js");
 var { Button, Card, Select } = __req("primitives.js");
+var { exportText } = __req("lib/download.js");
 var { createElement, useCallback, useState } = __req("react.js");
 var { InboxState, SearchFilter, filterMatcher } = __req("tabs/connections.js");
 var { parseLogLine, plainLabel } = __req("text.js");
@@ -4476,6 +4496,8 @@ function LogsPage(props) {
         onClick: function () { setPaused(!paused); } }),
       createElement(Button, { iconOnly: true, icon: 'arrows', label: t('reverseLogs'),
         onClick: function () { setNewestFirst(!newestFirst); } }),
+      createElement(Button, { iconOnly: true, icon: 'download', label: t('exportLogs'),
+        onClick: function () { exportText(visible.map(function (entry) { return entry.raw || entry.message; }).join('\n'), 'clash-for-dsh-logs', 'log'); } }),
       createElement(Button, { variant: 'primary', label: t('clearLogs'), onClick: function () { setCleared(lines); } })
     ),
     createElement('div', { className: 'clash-proxy-list-filter' },
