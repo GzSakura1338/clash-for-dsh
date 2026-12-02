@@ -30,11 +30,11 @@ unconfigured ──配置完整──▶ stopped ◀──stop── running
 
 - **单飞**：`start()`/`stop()`/`restart()`/`selectProfile`/`refreshProfile` 在同一 `kernel` 锁上串行；`starting`/`stopping` 时重复请求返回 `E_STATE`，不排队（`host/routes/http.js` 只等 180s）。
 - **代（generation）**：每次 `start` 自增 `state.runtime.generation`；内核退出回调、健康检查、探活回调都携带发起时的 `generation`，不匹配则丢弃。这是"旧内核退出把新内核标坏"的唯一防线。
-- **落盘**：每次状态变化后 300ms 内（`CONFIG_DEBOUNCE`）写 `state.json`；写失败只记日志，不改状态。
+- **落盘**：启动成功（`#persist`）与停止（清 `pid`）两个里程碑写 `state.json`，不做逐状态防抖（没有 `CONFIG_DEBOUNCE`）；写失败只记日志，不改状态。
 - **外部模式优先**：配置 `mode=external` 时不 spawn 内核，`state` 直接为 `disabled`，控制面端口沿用 `external-controller` 配置。
-- 状态只由 `app/service.js` 写；`kernel/*` 只回报事件，不写状态。
+- 状态只由 `app/startup.js`（Engine）写；`app/service.js` 只负责取锁与委托，`kernel/*` 只回报事件、不写状态。
 
-## 6.2 启动序列（11 步，任一步失败按 §6.6 回滚）
+## 6.2 启动序列（13 步，任一步失败按 §6.6 回滚）
 
 | # | 步 | 入口 | 失败码 |
 |---|---|---|---|
@@ -43,12 +43,14 @@ unconfigured ──配置完整──▶ stopped ◀──stop── running
 | 3 | 结构归一（删监听面、`port/socks-port/...` 置 0） | `profile/compose.js` | `E_PROFILE_YAML` |
 | 4 | 跑增强管线 12 步 | `enhance/pipeline.js` | `E_PROFILE_ENHANCE`（脚本错误不致命，记录 notes） |
 | 5 | 定端口：`mixed`/`controller` 取已持久化值，被占用则 +1 探到可用 | `control/ports.js` | `E_CONTROLLER_PORT` |
-| 6 | 注入控制面 14 键（`external-controller`/`secret`/`mixed-port`/`mode`/`log-level`/…） | `enhance/authoritative.js` | `E_PROFILE_ENHANCE` |
+| 6 | 注入控制面 15 键（`mixed-port`/`external-controller`/`secret`/`mode`/`log-level`/`allow-lan`/`bind-address`/`ipv6`/`unified-delay`/四个端口/`tun`/`profile`，见 `CONTROL_PLANE`） | `enhance/authoritative.js` | `E_PROFILE_ENHANCE` |
 | 7 | 校验生成的 YAML 可解析、控制面键与 `state.runtime` 一致 | `enhance/pipeline.js` | `E_RUNTIME_WRITE` |
 | 8 | 原子写 `config.generated.yaml`（`fs-atomic`，0600） | `infra/fs-atomic.js` | `E_RUNTIME_WRITE` |
 | 9 | 解析二进制（不自动下载，缺失即报） | `kernel/binary/resolve.js` | `E_BINARY_RESOLVE` |
 | 10 | spawn：`-f <config> -d <dataDir> -ext-ctl 127.0.0.1:<ctl>`，stdout/stderr 接日志环 | `kernel/supervisor.js` `kernel/args.js` | `E_KERNEL_SPAWN` |
-| 11 | 探活：`READY_INTERVAL` 轮询 `GET /version`，单探 `READY_PROBE`，总 `READY_TOTAL`；通过后装 egress 策略、起健康定时器、置 `running` | `kernel/readiness.js`、`egress/policy.js` | `E_KERNEL_TIMEOUT` |
+| 11 | 探活：`READY_INTERVAL` 轮询 `GET /version`，单探 `READY_PROBE`，总 `READY_TOTAL` | `kernel/readiness.js` | `E_KERNEL_TIMEOUT` |
+| 12 | 装 egress 策略（`installPolicy`）、按控制面写 `mode`、`verifyEgress()` 建基线 | `egress/policy.js`、`control/rules.js`、`app/startup.js` | `E_POLICY_INSTALL`/`E_CONTROLLER_HTTP` |
+| 13 | 起健康定时器与自动更新定时器、落盘 `state.json`、置 `running`、跑启动脚本 | `app/startup.js`、`kernel/startup-script.js` | 不致命（脚本失败只记日志） |
 
 顺序约束：3 必须在 4 之前（归一后的结构是 merge 的基线）；6 必须在 4 之后（增强产出的控制面键会被第 6 步覆盖，反向则被脚本改掉）；9 必须在 8 之后（二进制缺失时不要留下半新配置）。
 
@@ -87,26 +89,28 @@ profile  →  config  →  kernel  →  egress
 
 ## 6.5 增强管线 12 步（`enhance/pipeline.js`）
 
-| # | 步 | 模块 | 输入 | 失败语义 |
+`base` 由调用方经 `profile/compose.js` 产出（删监听面、端口置 0、`allow-lan:false`、`bind-address 127.0.0.1`、`proxyGroups → proxy-groups`）；管线自身只接收 `{base, settings, store, ports}`。
+
+| # | 步（`ENHANCE_STEPS`） | 模块 | 输入 | 失败语义 |
 |---|---|---|---|---|
-| 1 | 当前 profile 内容为 base | `profile/compose.js` | 订阅/本地 | 致命 |
-| 2 | `seq.rules`（prepend/append/delete） | `enhance/seq.js` | base | 致命（形状错） |
-| 3 | `seq.proxies` | 同上 | 同上 | 同上 |
-| 4 | `seq.groups` | 同上 | 同上 | 同上 |
-| 5 | 控制面 14 键 capture（记下 GUI 权威值） | `enhance/authoritative.js` | settings + 端口 | 致命 |
-| 6 | builtin 脚本（`lowercase`/`hy_alpn`） | `enhance/builtin.js` | config | 非致命 |
-| 7 | DNS 归一（`enable:true`、`listen:''`、nameserver 兜底） | `enhance/dns.js` | config | 致命 |
-| 8 | 全局 merge（`merge.yaml`） | `enhance/merge.js` | config | 致命（YAML 错） |
-| 9 | 全局 script（`script.js`） | `enhance/script.js` | config | 非致命（保留上一步结果） |
-| 10 | 当前 profile 的 `option.merge` → `option.script`（uid 单跳引用链） | `enhance/merge.js`/`script.js` | config | 非致命 |
-| 11 | enforce：把 capture 的 14 键写回，关闭 `external-controller` 时写空串 | `enhance/authoritative.js` | config | 致命 |
-| 12 | 收尾：MTU 对齐、`allow-lan`、清空空组、`use_sort` | `enhance/pipeline.js` | config | 非致命 |
+| 1 | `seq:rules`（prepend/append/delete） | `enhance/seq.js` | base | 致命（形状错） |
+| 2 | `seq:proxies` | 同上 | 同上 | 同上 |
+| 3 | `seq:groups` | 同上 | 同上 | 同上 |
+| 4 | `capture` 控制面权威值 | `enhance/authoritative.js` | settings + 端口 | 致命 |
+| 5 | `builtin` 脚本（`lowercase`/`hy_alpn`） | `enhance/builtin.js` | config | 非致命 |
+| 6 | `dns` 归一（`enable:true`、`listen:''`、nameserver 兜底） | `enhance/dns.js` | config | 致命 |
+| 7 | `merge:global`（全局 merge） | `enhance/merge.js` | config | 致命（YAML 错） |
+| 8 | `script:global`（全局 script） | `enhance/script.js` | config | 非致命（保留上一步结果） |
+| 9 | `merge:profile`（当前 profile 的 `option.merge` 链） | `enhance/merge.js` | config | 非致命 |
+| 10 | `script:profile`（`option.script` 链） | `enhance/script.js` | config | 非致命 |
+| 11 | `enforce`：把 capture 的控制面键写回；`external-controller` 为空时写空串 | `enhance/authoritative.js` | config | 致命 |
+| 12 | `tail`：清掉空 `proxies` 组 | `enhance/pipeline.js` | config | 非致命 |
 
 不变量（AC-405 校验）：
 
-- 第 11 步之后，`mixed-port`/`external-controller`/`secret`/`mode`/`log-level` 必须等于 `state.runtime` 的值；`allow-lan` 必须等于 settings。
+- 第 11 步之后，`mixed-port`/`external-controller`/`secret`/`mode`/`log-level`/`allow-lan`/`bind-address`/`ipv6`/`unified-delay` 必须等于本次 capture 的结果。
 - 任何脚本返回非映射或抛错，只进 `notes`/`errors`，产出配置仍可用。
-- 管线是纯函数式的：输入 `{base, settings, store, ports}`，输出 `{config, notes, errors, applied}`，不读文件、不写文件（落盘在第 8/12 步之外的调用方）。
+- 管线不写任何文件；`merge`/`script` 类 overlay 的正文由 `readScript(store, item)` 从 `ProfileStore` 读出（读文件发生在管线内，但只读 profile 库里的 overlay 文件，不碰数据目录其他位置）。
 
 ## 6.6 失败回滚
 
