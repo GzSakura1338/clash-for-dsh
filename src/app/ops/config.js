@@ -46,8 +46,19 @@ async function applyConfigPatch(deps, patch) {
   return readConfig(deps);
 }
 
+const SUB_URL_TTL_MS = 10000;
+const SUB_URL_CACHE = new WeakMap();
+
+async function cachedSubscriptionUrl(ctx) {
+  const hit = SUB_URL_CACHE.get(ctx);
+  if (hit && Date.now() - hit.at < SUB_URL_TTL_MS) return hit.url;
+  const url = await getSubscriptionUrl(ctx).catch(() => '');
+  SUB_URL_CACHE.set(ctx, { url, at: Date.now() });
+  return url;
+}
+
 export async function subscriptionSummary(deps) {
-  const url = await getSubscriptionUrl(deps.ctx).catch(() => '');
+  const url = await cachedSubscriptionUrl(deps.ctx);
   const active = deps.store.snapshot().items.find((item) => item.uid === deps.store.snapshot().current);
   return {
     configured: Boolean(url),
@@ -60,6 +71,7 @@ export async function subscriptionSummary(deps) {
 }
 
 export async function setSubscription(deps, url) {
+  SUB_URL_CACHE.delete(deps.ctx);
   if (!url) {
     await clearSubscription(deps.ctx);
     return subscriptionSummary(deps);

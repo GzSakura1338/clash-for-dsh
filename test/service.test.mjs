@@ -469,3 +469,23 @@ test('status refreshes the egress baseline when the engine is running', async ()
   const idle = await statusOf(deps, { client: undefined, running: false });
   assert.equal(idle.policyInstalled, false);
 });
+
+test('the subscription summary reads the credential record once per window', async () => {
+  const deps = await buildDeps();
+  let reads = 0;
+  let record = { kind: 'grant', payload: { type: 'subscription-url', url: 'https://example.test/sub?token=abc' } };
+  deps.ctx = { get: (name) => (name === 'credentials' ? {
+    readRecord: async () => { reads += 1; return record; },
+    modifyRecord: async (key, updater) => { record = await updater(record); return record; }
+  } : undefined) };
+  const first = await subscriptionSummary(deps);
+  const second = await subscriptionSummary(deps);
+  assert.equal(reads, 1, 'the second read is served from the memo');
+  assert.equal(first.configured, true);
+  assert.equal(first.host, 'example.test');
+  assert.equal(second.host, first.host);
+  await setSubscription(deps, 'https://other.test/x');
+  const third = await subscriptionSummary(deps);
+  assert.equal(reads, 2, 'a write invalidates the memo, so the next read refetches');
+  assert.equal(third.host, 'other.test');
+});
