@@ -205,6 +205,7 @@ if (!bundle.includes('data-clash-log-scope')) failures.push('log scope filter mi
 if (!bundle.includes('data-clash-filter-clear')) failures.push('filter clear missing');
 if (!bundle.includes('data-clash-diag-log')) failures.push('diagnose log preview missing');
 if (!bundle.includes('data-clash-mode-note')) failures.push('mode note missing');
+if (!bundle.includes('data-clash-paste')) failures.push('profile paste field missing');
 if (!bundle.includes('data-clash-node-menu')) failures.push('node menu missing');
 if (bundle.includes('onClick: noop')) failures.push('a control is still wired to noop');
 if (!bundle.includes('clash-proxy-lib-drop')) failures.push('profile drop import missing');

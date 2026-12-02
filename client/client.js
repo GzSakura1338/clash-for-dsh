@@ -4961,6 +4961,7 @@ const LIBRARY_CSS = `
 .clash-proxy-lib-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clash-proxy-lib-sub { font-size: 11px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clash-proxy-lib-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.clash-proxy-lib-paste { flex: 1 1 100%; min-height: 84px; padding: 8px 10px; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--background-color); color: var(--clash-text-1); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; resize: vertical; }
 .clash-proxy-lib-create { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .clash-proxy-lib-create .clash-proxy-input { flex: 1 1 220px; min-width: 160px; }
 .clash-proxy-lib-option { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; align-items: center; margin-bottom: 8px; }
@@ -4988,6 +4989,7 @@ function ProfileLibraryPage(props) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState('');
   const [createType, setCreateType] = useState('remote');
+  const [createContent, setCreateContent] = useState('');
   const [createName, setCreateName] = useState('');
   const [createSource, setCreateSource] = useState('');
   const [subscribeUrl, setSubscribeUrl] = useState('');
@@ -5161,12 +5163,14 @@ function ProfileLibraryPage(props) {
     } else if (createSource.trim()) {
       body.file = createSource.trim();
     }
+    if (createType !== 'remote' && createContent.trim()) body.content = createContent;
     setBusy('create');
     const result = await apiPost('/profiles', body);
     setBusy('');
     if (!result.ok) return setError(normalizeError(result.error));
     setCreateName('');
     setCreateSource('');
+    setCreateContent('');
     notice(say('配置已创建', 'profile created'));
     load();
   }
@@ -5320,6 +5324,15 @@ function ProfileLibraryPage(props) {
         value: createSource,
         placeholder: createType === 'remote' ? say('订阅 URL', 'subscription URL') : say('文件名（可留空）', 'file name (optional)'),
         onChange: (event) => setCreateSource(event.target.value)
+      }),
+      createType === 'remote' ? null : createElement('textarea', {
+        className: 'clash-proxy-lib-paste',
+        'data-clash-paste': '1',
+        rows: 5,
+        spellCheck: false,
+        value: createContent,
+        placeholder: say('粘贴 YAML 内容（可选，留空则使用模板）', 'paste YAML content (optional, a template is used when empty)'),
+        onChange: (event) => setCreateContent(event.target.value)
       }),
       createElement(Button, { label: say('创建', 'Create'), variant: 'primary', busy: busy === 'create', onClick: createProfile }),
       createElement('input', {
