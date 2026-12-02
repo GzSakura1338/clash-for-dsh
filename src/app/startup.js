@@ -258,8 +258,10 @@ export class Engine {
   }
 
   async #rollback(policy, err) {
-    await this.#seams.restorePolicy(policy ?? this.#policy).catch(() => {});
+    const handle = policy ?? this.#policy;
     this.#policy = undefined;
+    this.#observed = undefined;
+    if (handle) await this.#seams.restorePolicy(handle).catch(() => {});
     await this.#supervisor?.stop().catch(() => {});
     this.#supervisor = undefined;
     this.#deps.runtime.setLastError(err);

@@ -147,7 +147,7 @@ test('a missing binary fails before any process is created', async () => {
   await assert.rejects(engine.start(), (error) => error.code === 'E_BINARY_RESOLVE');
   assert.equal(calls.spawn, 0, 'nothing to roll back when the binary is missing');
   assert.equal(calls.stop, 0);
-  assert.equal(calls.restore, 1, 'restore still runs as a no-op');
+  assert.equal(calls.restore, 0, 'nothing was installed, so nothing is restored');
   assert.equal(deps.runtime.snapshot().health.kernel, 'failed');
   assert.equal(deps.runtime.snapshot().lastError.code, 'E_BINARY_RESOLVE');
 });
@@ -221,5 +221,18 @@ test('an unexpected exit drops the egress policy so nothing points at a dead por
   assert.equal(engine.policyHandle, undefined);
   await engine.stop();
   assert.equal(calls.restore, 1);
+  await engine.dispose();
+});
+
+test('a rollback forgets the egress baseline so a later start begins fresh', async () => {
+  const { engine, deps, calls } = await harness({
+    setMode: async () => { throw new ClashProxyError('E_CONTROLLER_HTTP', 'mode failed'); }
+  });
+  await assert.rejects(engine.start(), (error) => error.code === 'E_CONTROLLER_HTTP');
+  assert.equal(calls.install, 1);
+  assert.equal(calls.restore >= 1, true);
+  assert.equal(calls.stop, 1);
+  assert.equal(engine.policyHandle, undefined);
+  assert.equal(engine.egressDrift, false);
   await engine.dispose();
 });
