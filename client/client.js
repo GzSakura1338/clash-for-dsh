@@ -4638,6 +4638,7 @@ const CREATE_TYPES = ['remote', 'local', 'merge', 'script', 'rules', 'proxies', 
 
 const LIBRARY_CSS = `
 .clash-proxy-lib { display: flex; flex-direction: column; gap: 10px; }
+.clash-proxy-lib-drop { border-radius: 8px; padding: 2px; }
 .clash-proxy-lib-row { display: flex; align-items: center; gap: 10px; cursor: grab; padding: 8px 10px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--background-color); }
 .clash-proxy-lib-row.is-current { border-color: var(--primary-main); }
 .clash-proxy-lib-row:active { cursor: grabbing; }
@@ -4882,6 +4883,17 @@ function ProfileLibraryPage(props) {
   function onPickImport(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
+    importFile(file);
+  }
+
+  function onDropFile(event) {
+    event.preventDefault();
+    const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+    if (!file) return;
+    importFile(file);
+  }
+
+  function importFile(file) {
     setBusy('import');
     file.text()
       .then((text) => apiPost('/profiles', { type: 'local', name: file.name, content: text }))
@@ -4953,6 +4965,9 @@ function ProfileLibraryPage(props) {
         createElement('span', { className: 'clash-proxy-lib-sub' },
           meta[zh ? 'zh' : 'en'],
           item.urlHost ? ' · ' + item.urlHost : '',
+          item.type === 'remote' && item.option && item.option.updateIntervalHours
+            ? ' · ' + say(item.option.updateIntervalHours + 'h 自动更新', 'auto every ' + item.option.updateIntervalHours + 'h')
+            : '',
           usage ? ' · ' + usage : '',
           item.updated ? ' · ' + formatAge(t, item.updated) : ''
         )
@@ -5024,7 +5039,13 @@ function ProfileLibraryPage(props) {
     subtitle: say('激活即重启内核；合并/脚本按列表顺序参与增强', 'activation restarts the kernel; merge/script apply in list order'),
     actions: createElement(Button, { small: true, iconOnly: true, icon: 'refresh', ariaLabel: say('刷新列表', 'Reload'), onClick: load })
   },
-    items.length ? createElement('div', { className: 'clash-proxy-lib' }, listRows) : createElement(EmptyState, { t, text: say('还没有配置文件', 'no profiles yet') })
+    createElement('div', {
+      className: 'clash-proxy-lib-drop',
+      onDragOver: (event) => { event.preventDefault(); },
+      onDrop: onDropFile,
+    },
+      items.length ? createElement('div', { className: 'clash-proxy-lib' }, listRows) : createElement(EmptyState, { t, text: say('还没有配置文件（可将 YAML 拖到这里导入）', 'no profiles yet (drop a YAML here to import)') })
+    )
   );
 
   const editorCard = editing ? createElement(Card, {
