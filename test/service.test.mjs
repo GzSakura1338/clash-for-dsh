@@ -244,6 +244,10 @@ test('the engine reinstalls the egress policy when the runtime drifts', async ()
   assert.equal(await engine.verifyEgress(), true, 'a matching runtime is clean');
   deps.runtime.setPorts({ mixed: 7892, controller: 7891 });
   assert.equal(await engine.verifyEgress(), false, 'drift is reported');
+  assert.match(engine.egressDetail, /expected external#0 mixed=7890 ctrl=7891/);
+  assert.match(engine.egressDetail, /current external#0 mixed=7892 ctrl=7891/);
+  const drifted = await diagnose(deps, engine);
+  assert.match(drifted.checks.find((check) => check.name === 'egress').detail, /^drifted: egress expectation drifted/);
   assert.equal(deps.runtime.snapshot().ports.mixed, 7892, 'the drift check keeps the live ports');
   await engine.stop();
   assert.equal(await engine.verifyEgress(), true, 'a stop drops the baseline so the next start can adopt new ports');

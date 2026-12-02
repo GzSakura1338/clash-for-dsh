@@ -75,7 +75,7 @@ export async function diagnose(deps, engine, { limit = 100 } = {}) {
   const policyInstalled = Boolean(engine.policyHandle);
   const egressOk = engine.egressDrift ? false : policyInstalled || state.health.kernel !== 'running';
   const egressDetail = engine.egressDrift
-    ? 'drifted'
+    ? `drifted: ${engine.egressDetail || 'unknown'}`
     : policyInstalled
       ? 'aligned'
       : `inactive (kernel ${state.health.kernel})`;

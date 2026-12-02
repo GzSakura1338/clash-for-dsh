@@ -29,6 +29,7 @@ export class Engine {
   #client;
   #policy;
   #observed;
+  #lastDrift = '';
   #disposed = false;
   #drifted = false;
   #health;
@@ -66,6 +67,10 @@ export class Engine {
     return this.verifyEgress().catch(() => false);
   }
 
+  get egressDetail() {
+    return this.#lastDrift || '';
+  }
+
   get egressDrift() {
     return this.#drifted;
   }
@@ -88,9 +93,10 @@ export class Engine {
       this.#drifted = false;
       return true;
     }
-    if (matches(current, this.#observed)) { this.#drifted = false; return true; }
+    if (matches(current, this.#observed)) { this.#drifted = false; this.#lastDrift = ''; return true; }
     this.#drifted = true;
-    this.#deps.log.warn('egress', staleError(this.#observed, current).message);
+    this.#lastDrift = staleError(this.#observed, current).message;
+    this.#deps.log.warn('egress', this.#lastDrift);
     this.#observed = current;
     if (current.mixed > 0 && current.mode !== 'external') {
       await this.#seams.restorePolicy(this.#policy).catch(() => {});
@@ -246,6 +252,7 @@ export class Engine {
       new ClashProxyError(event.error ? 'E_KERNEL_SPAWN' : 'E_KERNEL_EXITED', `kernel ${detail}`),
     );
     this.#observed = undefined;
+    this.#lastDrift = '';
     this.#dropEgress();
   }
 
@@ -261,6 +268,7 @@ export class Engine {
     const handle = policy ?? this.#policy;
     this.#policy = undefined;
     this.#observed = undefined;
+    this.#lastDrift = '';
     if (handle) await this.#seams.restorePolicy(handle).catch(() => {});
     await this.#supervisor?.stop().catch(() => {});
     this.#supervisor = undefined;
