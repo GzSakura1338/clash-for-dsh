@@ -1,5 +1,8 @@
 # 03 差异比对矩阵
 
+> 历史基线（重构前）：本文记录 `lib/` + `server/` 单文件时代的现状，用于解释设计取舍。判定词与处置列**不是待办**；逐条落地结果见 `07-acceptance.md`，现状以 `src/**` 为准。
+
+
 判定词见 `00-index.md §6`。处置列：`补` 补齐、`改` 改写、`删` 删除旧实现、`建` 新建、`保` 保留加测试、`非` 非目标。
 
 ## 3.1 能力域比对
@@ -52,6 +55,22 @@
 | G9 | `tool.js` 与 `routes.js` 能力不对齐（tool 无 traffic/connections/rules） | `C:lib/tool.js:80-136` vs 路由表 | Agent 与 UI 看到不同能力面 | AC-1003 |
 | G10 | 可选服务 `configEditor` 只 `ctx.get`，不在 inject 列表 | `C:index.js:24`、`C:lib/service.js:887` | 服务缺失时 `POST /config` 返回 409，但插件仍启动 | AC-201 |
 | G11 | 测试只覆盖两个未接线模块，无 `test` 脚本 | `C:package.json`、`C:test/` | 任何重构都无法判定回归 | AC-1001 |
+
+## 3.4 缺陷落地结果（重构后回填）
+
+| # | 现状 | 证据 |
+|---|---|---|
+| G1 | 已消除：`profile/` 与 `enhance/` 是唯一实现，`lib/`+`server/` 已删除 | `index.js` → `src/host/plugin.js`；`test/profile.test.mjs`、`test/enhance.test.mjs` |
+| G2 | 已消除：控制面单一清单 `CONTROL_PLANE`（15 键），capture/enforce 同源 | `src/enhance/authoritative.js`、AC-405 |
+| G3 | 已消除：`state/locks.js` 原子多键预留 + FIFO 队列，按 id 串行 | `test/concurrency.test.mjs`、`test/locks-discipline.test.mjs` |
+| G4 | 已消除：端口在 `init()` 定一次并落盘，重启复用 | `src/app/startup.js:init`、`test/service.test.mjs` |
+| G5 | 已消除：64 码全部有 HTTP 映射，表外落 500 + `E_INTERNAL` | `src/host/routes/codes.js`、`tools/xref-check.mjs` |
+| G6 | 已消除：启动失败按 §6.6 回滚（杀进程、还原策略、记 `lastError`） | `test/rollback.test.mjs`、AC-503 |
+| G7 | 已消除：`Logger` 环 400 行 + 落盘轮转，`GET logs` 与 `diagnose.logEntries` 可读 | `src/infra/log.js`、AC-804 |
+| G8 | 已消除：路由表不再收未用参数，超时按路由声明（10s–180s） | `src/host/routes/table.js` |
+| G9 | 已消除：tool 12 个 action 覆盖 status/启停/订阅/profile/诊断 | `src/host/tool.js`、`test/tool-contract.test.mjs` |
+| G10 | 已消除：不再依赖可选服务——配置写入走 `infra/normalize.js` + `infra/fs-atomic.js`，`inject` 只声明`['subprocess','credentials','tools']`，`webServer`/`connection` 在写路由时才 `ctx.inject` | `src/host/plugin.js`、`src/app/ops/config.js`、`test/plugin.test.mjs` |
+| G11 | 已消除：23 份测试文件 170 例 + `pnpm test`/`check` 脚本 | `package.json`、`07-acceptance.md §7.2` |
 
 ## 3.3 非目标与理由
 
