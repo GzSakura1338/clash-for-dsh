@@ -131,8 +131,8 @@
 | 编号 | 判定 | 验证 |
 |---|---|---|
 | AC-1001 | 现有 `test/pipeline.test.mjs` 10 例在重构后仍通过（迁到 `test/enhance.test.mjs`） | `node --test` |
-| AC-1002 | 现有 20 条路由语义不变（除新增 9 条）；响应字段超集，不删字段 | 旧快照对比 |
-| AC-1003 | tool 的 20 个 action 与 `05 §5.8` 对齐，缺一失败；参数名不变 | 快照 + 调用冒烟 |
+| AC-1002 | 现有 20 条路由语义不变；实现共 **37 条**（29 目标 + 8 增量），响应字段只增不删 | `test/api-surface.test.mjs`（含 `ROUTES.length === 37`）+ 旧快照对比 |
+| AC-1003 | tool 的 **12 个 action**（实测 `src/host/tool.js:4`）与 `05 §5.8` 对齐，缺一失败；参数名固定为 `action/url/path/uid/group/node/name`；未知 action 抛 `ToolArgsError` 且不触达 service | `test/tool-contract.test.mjs`（3 例：枚举、schema/render、非法 action） |
 | AC-1004 | 数据目录布局不变：`$DSH_HOME/data/clash-proxy/{config.yaml,state.json,config.generated.yaml,profiles.yaml,profiles/}`；v1 `state.json` 自动迁移 | 旧文件启动用例 |
 | AC-1005 | 前端 `client/client.js` 不改也能工作（新增接口未被调用不报错；旧接口全部保留） | 刷新页面手测 + 抓 `/api/*` 无 4xx |
 | AC-1006 | 安装路径不变：`link:/data/dsh/home/dsh-clash-proxy` 符号链接解析到工作区根，`install_bundle` 可用 | `node -e "require.resolve"` + `plugin_manager` 列表 |
