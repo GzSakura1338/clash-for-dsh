@@ -178,6 +178,7 @@
 | `test/system.test.mjs` | 2 | `GET system` 字段面 |
 | `test/client-logic.test.mjs` | 4 | 前端排序/过滤纯函数（`client/src/lib/ordering.js`） |
 | `test/engine-integration.test.mjs` | 2 | 端到端（`DSH_ITEST=1`）：干净 home → 真 mihomo → 控制器 → 停止 |
+| `test/concurrency.test.mjs` | 4 | AC-701…705（并发 start 合并、20 并发配置写、并发 profile 写、200 次随机操作全部结算） |
 | `test/helpers.mjs` | — | 共享夹具（`tmpPaths`/`quietLog`/`stubEngine`） |
 
 运行：`node --test test/*.test.mjs`（全离线；真内核联调用 `DSH_ITEST=1 node --test test/engine-integration.test.mjs`）。

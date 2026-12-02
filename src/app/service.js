@@ -15,6 +15,7 @@ export class ClashProxyService {
   #deps;
   #engine;
   #disposed = false;
+  #startFlight;
 
   constructor(deps) {
     this.#deps = deps;
@@ -49,7 +50,12 @@ export class ClashProxyService {
   }
 
   start() {
-    return this.#engine.start();
+    if (!this.#startFlight) {
+      this.#startFlight = Promise.resolve(this.#engine.start()).finally(() => {
+        this.#startFlight = undefined;
+      });
+    }
+    return this.#startFlight;
   }
 
   stop() {
