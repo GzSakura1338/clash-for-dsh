@@ -58,7 +58,9 @@
 | 31 | PUT | `rules/providers/:name` | ✓ | 30s | – | 触发单个提供者更新（名做 `encodeURIComponent`，空名 `E_CONFIG_VALUE`） |
 | 32 | POST | `core/update` | ✓ | 120s | – | 按 `config.binaryVersion` 下载内核并写 `binary.json` |
 | 33 | POST | `geo/update` | ✓ | 60s | – | 调控制器 `POST /configs/geo` 让 mihomo 重新下载 geo 数据库 |
-| 35 | POST | `backup` | ✓ | 30s | – | 立即把设置与 profiles 写入 `backups/`（保留最近 10 份） |
+| 35 | GET | `backups` | ✓ | 10s | – | 列出 `backups/` 里的历史备份（名称/大小/时间） |
+| 36 | POST | `backups/restore` | ✓ | 30s | `{name}` | 按文件名回滚历史备份（名称需匹配 `backup-…json`） |
+| 37 | POST | `backup` | ✓ | 30s | – | 立即把设置与 profiles 写入 `backups/`（保留最近 10 份） |
 | 34 | GET | `tunnels` | ✓ | 10s | – | 读运行时 config 的 `tunnels`，校验 `proxy` 是否存在于 proxies/分组 |
 | 33 | GET | `system` | – | 5s | – | 宿主信息（`platform/arch/release/hostname/cpuModel/cpuCount/memoryBytes/uptimeSeconds/nodeVersion`） |
 | 34 | GET | `network/ip` | – | 20s | – | 经 Cloudflare trace 取出口 IP/国家/接入点/WARP |

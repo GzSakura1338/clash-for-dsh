@@ -8,7 +8,7 @@ import * as controlWrite from './ops/control-write.js';
 import { logsOf, testProxy, diagnose } from './ops/diagnose.js';
 import { geoUpdate } from './ops/maintenance.js';
 import { tunnelsOf } from './ops/tunnels.js';
-import { writeBackup } from './ops/backup.js';
+import { writeBackup, listBackups, restoreBackupFile } from './ops/backup.js';
 import * as diagnoseOps from './ops/diagnose.js';
 import { unlockOf, networkOf } from './ops/media.js';
 import { exportBundle, restoreBundle } from './ops/backup.js';
@@ -204,6 +204,14 @@ export class ClashProxyService {
 
   async createBackup() {
     return this.#deps.locks.run(['profile'], () => writeBackup(this.#deps));
+  }
+
+  async listBackups() {
+    return listBackups(this.#deps);
+  }
+
+  async restoreBackup(name) {
+    return this.#deps.locks.run(['profile'], () => restoreBackupFile({ ...this.#deps, engine: this.#engine }, name));
   }
 
   async getTunnels() {

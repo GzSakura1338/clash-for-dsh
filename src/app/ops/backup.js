@@ -84,6 +84,7 @@ async function applySettings(deps, patch) {
 }
 
 const KEEP_BACKUPS = 10;
+const NAME_RE = /^backup-[0-9TZ:.-]+(\.json)$/;
 
 export async function writeBackup(deps) {
   const bundle = await exportBundle(deps);
@@ -124,4 +125,44 @@ export async function tickAutoBackup(deps) {
   const written = await writeBackup(deps);
   await writeJson(stampPath, { at: Date.now(), name: written.name }).catch(() => {});
   return { skipped: false, ...written };
+}
+
+export async function listBackups(deps) {
+  const dir = path.join(deps.paths.dataDir, 'backups');
+  let names;
+  try {
+    names = await fs.readdir(dir);
+  } catch (error) {
+    return { items: [] };
+  }
+  const items = [];
+  for (const name of names) {
+    if (!NAME_RE.test(name)) continue;
+    const file = path.join(dir, name);
+    const stat = await fs.stat(file).catch(() => null);
+    if (!stat || !stat.isFile()) continue;
+    items.push({ name, bytes: stat.size, createdAt: stat.mtime.toISOString() });
+  }
+  items.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  return { items, dir };
+}
+
+export async function restoreBackupFile(deps, name) {
+  const file = String(name || '').trim();
+  if (!NAME_RE.test(file)) throw new ClashProxyError('E_BAD_REQUEST', 'backup name is invalid');
+  let text;
+  try {
+    text = await readText(path.join(deps.paths.dataDir, 'backups', file));
+  } catch (error) {
+    throw new ClashProxyError('E_NOT_FOUND', 'backup file not found');
+  }
+  if (text === undefined) throw new ClashProxyError('E_NOT_FOUND', 'backup file not found');
+  let bundle;
+  try {
+    bundle = JSON.parse(text);
+  } catch (error) {
+    throw new ClashProxyError('E_BACKUP_FORMAT', 'backup file is not json');
+  }
+  deps.log.info('backup', `restoring ${file}`);
+  return restoreBundle(deps, bundle);
 }

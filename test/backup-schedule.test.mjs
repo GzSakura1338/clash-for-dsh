@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import fs from 'node:fs/promises';
-import { writeBackup, tickAutoBackup } from '../src/app/ops/backup.js';
+import { writeBackup, tickAutoBackup, listBackups, restoreBackupFile } from '../src/app/ops/backup.js';
 import { ProfileStore } from '../src/profile/store.js';
 import { DEFAULTS } from '../src/infra/config.js';
 import { tmpPaths, quietLog } from './helpers.mjs';
@@ -11,7 +11,9 @@ async function deps(overrides = {}) {
   const paths = await tmpPaths();
   const store = new ProfileStore({ paths, log: quietLog() });
   await store.load();
-  return { paths, store, log: quietLog(), settings: { ...DEFAULTS, ...overrides } };
+  const calls = [];
+  const engine = { calls, async restart() { calls.push('restart'); }, async start() { calls.push('start'); }, async stop() { calls.push('stop'); } };
+  return { paths, store, log: quietLog(), settings: { ...DEFAULTS, ...overrides }, engine };
 }
 
 test('writeBackup drops a bundle and keeps at most ten', async () => {
@@ -40,4 +42,18 @@ test('tickAutoBackup honours the interval', async () => {
   assert.equal(second.skipped, true);
   hourly.settings.autoBackupHours = 0;
   assert.equal((await tickAutoBackup(hourly)).skipped, true);
+});
+
+test('backups can be listed and restored by name', async () => {
+  const d = await deps();
+  await d.store.create({ type: 'local', name: 'main' });
+  const written = await writeBackup(d);
+  const listed = await listBackups(d);
+  assert.ok(listed.items.some((item) => item.name === written.name));
+  d.store = new ProfileStore({ paths: d.paths, log: quietLog() });
+  await d.store.load();
+  const restored = await restoreBackupFile(d, written.name);
+  assert.ok(restored);
+  await assert.rejects(() => restoreBackupFile(d, '../../etc/passwd'), (error) => error.code === 'E_BAD_REQUEST');
+  await assert.rejects(() => restoreBackupFile(d, 'backup-2020-01-01T00-00-00-000Z.json'), (error) => error.code === 'E_NOT_FOUND');
 });

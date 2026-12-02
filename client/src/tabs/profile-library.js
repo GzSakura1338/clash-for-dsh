@@ -28,6 +28,7 @@ export const LIBRARY_CSS = `
 .clash-proxy-lib { display: flex; flex-direction: column; gap: 10px; }
 .clash-proxy-lib-drop { border-radius: 8px; padding: 2px; }
 .clash-proxy-lib-row { display: flex; align-items: center; gap: 10px; cursor: grab; padding: 8px 10px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--background-color); }
+.clash-proxy-lib-backups { display: flex; flex-direction: column; gap: 8px; }
 .clash-proxy-lib-row.is-current { border-color: var(--primary-main); }
 .clash-proxy-lib-row:active { cursor: grabbing; }
 .clash-proxy-lib-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -462,6 +463,20 @@ export function ProfileLibraryPage(props) {
     )
   ) : null;
 
+  const [backups, setBackups] = useState(null);
+  const loadBackups = () => {
+    apiGet('/backups').then((result) => setBackups(result && result.items ? result.items : [])).catch(() => setBackups([]));
+  };
+  useEffect(() => { loadBackups(); }, []);
+  const restoreFile = (name) => {
+    setBusy('restore-file');
+    apiPost('/backups/restore', { name }).then((result) => {
+      if (!result || !result.ok) { setError(result ? result.error : normalizeError(new Error('restore failed'))); return; }
+      setError(null);
+      refresh();
+    }).finally(() => setBusy(''));
+  };
+
   const backupCard = createElement(Card, {
     title: say('备份与恢复', 'Backup & restore'),
     subtitle: say('导出全部配置文件与设置', 'export every profile and setting'),
@@ -474,6 +489,18 @@ export function ProfileLibraryPage(props) {
       backupFile ? createElement('span', { className: 'clash-proxy-lib-sub' }, backupFile) : null,
       createElement(Button, { label: say('恢复', 'Restore'), variant: 'danger', busy: busy === 'restore', disabled: !backupDraft, onClick: restoreBackup })
     ),
+    backups && backups.length
+      ? createElement('div', { className: 'clash-proxy-lib-backups' },
+        createElement('span', { className: 'clash-proxy-lib-sub' }, say('历史备份', 'Backups on disk')),
+        backups.slice(0, 5).map((entry) => createElement('div', { key: entry.name, className: 'clash-proxy-lib-row', 'data-clash-backup': entry.name },
+          createElement('div', { className: 'clash-proxy-lib-main' },
+            createElement('span', { className: 'clash-proxy-lib-name' }, entry.name),
+            createElement('span', { className: 'clash-proxy-lib-sub' }, formatBytes(entry.bytes) + ' · ' + formatTime(entry.createdAt))
+          ),
+          createElement(Button, { variant: 'ghost', label: say('恢复', 'Restore'), busy: busy === 'restore-file', onClick: () => restoreFile(entry.name) })
+        ))
+      )
+      : null,
     createElement('input', {
       ref: backupInput,
       type: 'file',
