@@ -20,6 +20,12 @@ export const DEFAULTS = Object.freeze({
   ipv6: false,
   unifiedDelay: false,
   testUrl: 'https://www.gstatic.com/generate_204',
+  testSites: Object.freeze([
+    { name: 'Apple', url: 'https://www.apple.com' },
+    { name: 'GitHub', url: 'https://www.github.com' },
+    { name: 'Google', url: 'https://www.google.com' },
+    { name: 'YouTube', url: 'https://www.youtube.com' },
+  ]),
 });
 
 export const Config = z.object({
@@ -42,6 +48,7 @@ export const Config = z.object({
   ipv6: z.boolean().default(DEFAULTS.ipv6),
   unifiedDelay: z.boolean().default(DEFAULTS.unifiedDelay),
   testUrl: z.string().default(DEFAULTS.testUrl),
+  testSites: z.array(z.object({ name: z.string(), url: z.string() })).default(() => [...DEFAULTS.testSites]),
 });
 
 export const EDITABLE_FIELDS = Object.freeze([
@@ -64,4 +71,5 @@ export const EDITABLE_FIELDS = Object.freeze([
   'healthIntervalMs',
   'autoUpdateProfileHours',
   'testUrl',
+  'testSites',
 ]);

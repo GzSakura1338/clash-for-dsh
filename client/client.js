@@ -6481,9 +6481,10 @@ return __exports(["formFromConfig","splitNoProxyList","dirOfLog","copyPath","cop
   __defs["tabs/test-sites.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 var { Button, Chip, DelayPill } = __req("primitives.js");
-var { createElement, useState } = __req("react.js");
+var { useEffect, useState } = __req("react.js");
+var { createElement } = __req("react.js");
 var { plainLabel } = __req("text.js");
-var { apiPost } = __req("transport.js");
+var { apiGet, apiPost } = __req("transport.js");
 
 const TEST_SITES = [
   { name: 'Apple', url: 'https://www.apple.com' },
@@ -6496,6 +6497,17 @@ function TestSites(props) {
   const t = props.t;
   const [results, setResults] = useState({});
   const [busy, setBusy] = useState('');
+  const [sites, setSites] = useState(TEST_SITES);
+
+  useEffect(() => {
+    let live = true;
+    apiGet('/config').then((result) => {
+      if (!live || !result || !result.ok) return;
+      const configured = result.data && Array.isArray(result.data.testSites) ? result.data.testSites : [];
+      if (configured.length) setSites(configured);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [props.refreshToken]);
 
   function probe(site) {
     setBusy(site.name);
@@ -6515,7 +6527,7 @@ function TestSites(props) {
   function probeAll() {
     let index = 0;
     const tick = () => {
-      const site = TEST_SITES[index++];
+      const site = sites[index++];
       if (!site) return;
       setBusy('all');
       apiPost('/test', { url: site.url })
@@ -6539,7 +6551,7 @@ function TestSites(props) {
     createElement('div', { className: 'clash-proxy-test-result' },
       createElement(Button, { small: true, variant: 'primary', icon: 'play', label: t('testAllSites'), busy: allBusy, onClick: probeAll })
     ),
-    TEST_SITES.map((site) => {
+    sites.map((site) => {
       const entry = results[site.name];
       return createElement('div', { key: site.name, className: 'clash-proxy-test-site', 'data-clash-site': site.name },
         createElement('span', { className: 'clash-proxy-test-site-name' }, site.name),

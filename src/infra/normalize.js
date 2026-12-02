@@ -76,7 +76,41 @@ export function normalizeConfig(input) {
     ipv6: pickBoolean(source.ipv6, DEFAULTS.ipv6),
     unifiedDelay: pickBoolean(source.unifiedDelay, DEFAULTS.unifiedDelay),
     testUrl: pickString('testUrl', source.testUrl) || DEFAULTS.testUrl,
+    testSites: pickSites(source.testSites),
   };
+}
+
+const MAX_TEST_SITES = 12;
+
+function pickSites(value) {
+  if (!Array.isArray(value)) return [...DEFAULTS.testSites];
+  const sites = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== 'object') continue;
+    const name = typeof entry.name === 'string' ? entry.name.trim() : '';
+    const url = typeof entry.url === 'string' ? entry.url.trim() : '';
+    if (!name || !/^https?:\/\//i.test(url)) continue;
+    sites.push({ name: name.slice(0, 40), url });
+    if (sites.length >= MAX_TEST_SITES) break;
+  }
+  return sites.length ? sites : [...DEFAULTS.testSites];
+}
+
+export function assertTestSites(value) {
+  if (!Array.isArray(value)) throw new ClashProxyError('E_CONFIG_VALUE', 'testSites must be an array');
+  if (!value.length) throw new ClashProxyError('E_CONFIG_VALUE', 'testSites must not be empty');
+  if (value.length > MAX_TEST_SITES) throw new ClashProxyError('E_CONFIG_VALUE', `testSites accepts at most ${MAX_TEST_SITES} entries`);
+  for (const entry of value) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      throw new ClashProxyError('E_CONFIG_VALUE', 'testSites entries must be objects');
+    }
+    if (typeof entry.name !== 'string' || !entry.name.trim()) {
+      throw new ClashProxyError('E_CONFIG_VALUE', 'testSites entries need a name');
+    }
+    if (typeof entry.url !== 'string' || !/^https?:\/\//i.test(entry.url.trim())) {
+      throw new ClashProxyError('E_CONFIG_VALUE', 'testSites entries need an http url');
+    }
+  }
 }
 
 export function validatePatch(current, patch) {
@@ -85,10 +119,18 @@ export function validatePatch(current, patch) {
   }
   const unknown = Object.keys(patch).filter((key) => !EDITABLE_FIELDS.includes(key));
   if (unknown.length) throw new ClashProxyError('E_CONFIG_FIELD', `fields are not editable: ${unknown.join(', ')}`);
+  if ('testSites' in patch) assertTestSites(patch.testSites);
 
   const next = normalizeConfig({ ...current, ...patch });
   for (const key of Object.keys(patch)) {
     if (key === 'profilePath' || key === 'externalProxyUrl' || key === 'testUrl' || key === 'subscriptionUserAgent') {
+      continue;
+    }
+    if (key === 'testSites') {
+      const names = next.testSites.map((site) => site.name).join('|');
+      if (names !== patch.testSites.map((site) => site.name.trim()).join('|')) {
+        throw new ClashProxyError('E_CONFIG_VALUE', 'invalid value for testSites');
+      }
       continue;
     }
     const wanted = patch[key];

@@ -57,7 +57,7 @@ const YAML = 'proxies:\n  - name: node-a\n    type: ss\n    server: 1.1.1.1\n   
 test('readConfig exposes editable fields and paths without secrets', async () => {
   const deps = await buildDeps();
   const config = await readConfig(deps);
-  assert.equal(config.editableFields.length, 19);
+  assert.equal(config.editableFields.length, 20);
   assert.ok(config.restartFields.includes('mixedPort'));
   assert.equal(config.dataDir, deps.paths.dataDir);
   assert.equal(config.runtimeConfigPath, deps.paths.runtimePath);
@@ -331,4 +331,20 @@ test('a bare /test probes the current node of the GLOBAL group', async () => {
   assert.equal(result.delay, 120);
   assert.ok(calls.some((path) => path.includes('/proxies/HK-01/delay')));
   assert.ok(calls.some((path) => path.includes('url=https%3A%2F%2Fwww.apple.com')));
+});
+
+test('testSites are editable and validated', async () => {
+  const engine = recordingEngine();
+  const deps = await buildDeps({ engine });
+  const service = new ClashProxyService(deps);
+  const before = await service.getConfig();
+  assert.equal(before.testSites.length, 4);
+  assert.deepEqual(before.testSites[0], { name: 'Apple', url: 'https://www.apple.com' });
+
+  const after = await service.updateConfig({ testSites: [{ name: 'Baidu', url: 'https://www.baidu.com' }] });
+  assert.deepEqual(after.testSites, [{ name: 'Baidu', url: 'https://www.baidu.com' }]);
+  assert.deepEqual(engine.calls, []);
+
+  await assert.rejects(() => service.updateConfig({ testSites: [{ name: 'x', url: 'ftp://x' }] }), (error) => error.code === 'E_CONFIG_VALUE');
+  await assert.rejects(() => service.updateConfig({ testSites: [] }), (error) => error.code === 'E_CONFIG_VALUE');
 });
