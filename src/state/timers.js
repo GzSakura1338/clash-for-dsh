@@ -52,8 +52,4 @@ export class TimerRegistry {
     this.#timers.clear();
     return cleared;
   }
-
-  reopen() {
-    this.#stopped = false;
-  }
 }

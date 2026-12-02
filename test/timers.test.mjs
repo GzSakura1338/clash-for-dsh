@@ -42,16 +42,16 @@ test('stopAll clears everything and reports how many it stopped', async () => {
   assert.equal(timers.size, 0);
 });
 
-test('nothing fires after stopAll until the registry reopens', async () => {
+test('stopAll is terminal: later registrations are ignored', async () => {
   const timers = new TimerRegistry();
   let ticks = 0;
   timers.every(5, () => { ticks += 1; }, 'tick');
   timers.stopAll();
   await sleep(15);
   assert.equal(ticks, 0);
-  timers.reopen();
-  timers.every(5, () => { ticks += 1; }, 'tick');
+  assert.equal(timers.every(5, () => { ticks += 1; }, 'tick'), undefined);
+  assert.equal(timers.timeout(5, () => { ticks += 1; }, 'once'), undefined);
   await sleep(15);
-  assert.ok(ticks >= 1);
-  timers.stopAll();
+  assert.equal(ticks, 0);
+  assert.equal(timers.size, 0);
 });

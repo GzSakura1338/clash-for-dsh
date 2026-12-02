@@ -214,3 +214,28 @@ test('a second start does not double the probe cadence', async () => {
   assert.equal(probes, 3);
   monitor.stop();
 });
+
+test('a give up monitor starts over when started again', async () => {
+  const clock = fakeClock();
+  let probes = 0;
+  const given = [];
+  const monitor = new HealthMonitor({
+    probe: async () => { probes += 1; return false; },
+    intervalMs: 10,
+    failures: 1,
+    restarts: [1],
+    onGiveUp: () => given.push(probes),
+    clock,
+  });
+  monitor.start();
+  await clock.advance(3);
+  assert.equal(monitor.stops, true);
+  assert.equal(given.length, 1);
+  const before = probes;
+  monitor.start();
+  await clock.advance(3);
+  assert.equal(monitor.stops, true);
+  assert.equal(probes > before, true);
+  assert.equal(given.length, 2);
+  monitor.stop();
+});
