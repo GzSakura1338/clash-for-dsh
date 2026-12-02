@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { filterConnections, mergeGroupDelays, orderConnections, sortConnections, sortNodes } from '../client/src/lib/ordering.js';
-import { usageText } from '../client/src/lib/usage.js';
+import { sayExpire, usageText } from '../client/src/lib/usage.js';
 import { copyText } from '../client/src/lib/clipboard.js';
 import { dirOfFile } from '../client/src/lib/paths.js';
 import { effectiveFilter } from '../client/src/lib/ordering.js';
@@ -42,6 +42,12 @@ test('connection ordering follows verage start and rate orderings', () => {
   assert.deepEqual(sortConnections(connections, 'upload').map((c) => c.id), ['b', 'c', 'a']);
   assert.deepEqual(sortConnections(connections, 'download').map((c) => c.id), ['a', 'c', 'b']);
   assert.deepEqual(orderConnections(connections, 'tcp', 'download').map((c) => c.id), ['a', 'c']);
+});
+
+test('sayExpire counts the days left', () => {
+  const future = Math.floor((Date.now() + 12 * 24 * 3600 * 1000) / 1000);
+  assert.equal(sayExpire(null, future, true).includes('剩 12 天'), true);
+  assert.equal(sayExpire(null, future, false).includes('days left'), true);
 });
 
 test('subscription usage flags expired and soon-to-expire plans', () => {

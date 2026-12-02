@@ -114,13 +114,13 @@ let STATUS_POLL_MS = 5000;
 
 let LOGS_POLL_MS = 3000;
 
-let TRAFFIC_POLL_MS = 2000;
+let TRAFFIC_POLL_MS = 1000;
 
 let CONNECTIONS_POLL_MS = 2000;
 
 let FOOTER_REFRESH_MS = 5000;
 
-let TRAFFIC_SAMPLES = 60;
+let TRAFFIC_SAMPLES = 120;
 
 let DEFAULT_LOG_LINES = 100;
 
@@ -1970,8 +1970,10 @@ function sayExpire(t, expire, zh) {
   const now = Date.now();
   if (at <= now) return zh ? 'expired ' + formatTime(at) : 'expired ' + formatTime(at);
   const soon = at - now < 7 * 24 * 3600 * 1000;
+  const days = Math.max(1, Math.ceil((at - now) / (24 * 3600 * 1000)));
   const label = zh ? (soon ? '即将到期' : '到期') : (soon ? 'expires soon' : 'expires');
-  return label + ' ' + formatTime(at);
+  const rest = zh ? `剩 ${days} 天` : `${days} days left`;
+  return label + ' ' + formatTime(at) + ' · ' + rest;
 }
 
 function usageText(t, extra, zh) {

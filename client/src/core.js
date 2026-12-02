@@ -13,13 +13,13 @@ export let STATUS_POLL_MS = 5000;
 
 export let LOGS_POLL_MS = 3000;
 
-export let TRAFFIC_POLL_MS = 2000;
+export let TRAFFIC_POLL_MS = 1000;
 
 export let CONNECTIONS_POLL_MS = 2000;
 
 export let FOOTER_REFRESH_MS = 5000;
 
-export let TRAFFIC_SAMPLES = 60;
+export let TRAFFIC_SAMPLES = 120;
 
 export let DEFAULT_LOG_LINES = 100;
 

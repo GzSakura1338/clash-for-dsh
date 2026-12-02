@@ -1470,6 +1470,18 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   fs.writeFileSync(messages, mtext);
 }
 
+// Traffic graph: keep two minutes of samples at one second each, like the
+// desktop panel.
+{
+  const file = path.join(SRC, 'core.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (text.includes('export let TRAFFIC_SAMPLES = 60;')) {
+    text = text.replace('export let TRAFFIC_SAMPLES = 60;', 'export let TRAFFIC_SAMPLES = 120;', 1);
+    text = text.replace('export let TRAFFIC_POLL_MS = 2000;', 'export let TRAFFIC_POLL_MS = 1000;', 1);
+  }
+  fs.writeFileSync(file, text);
+}
+
 // Diagnostics: keep the structured log entries and show the last few lines
 // with their module in the settings panel.
 {
