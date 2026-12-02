@@ -260,7 +260,9 @@ export class Engine {
     this.#observed = undefined;
     this.#drifted = false;
     this.#health?.stop();
-    timers.stopAll();
+    // stop() must leave the registry open: a later start() re-registers the monitors.
+    timers.clear('profile-auto-update');
+    timers.clear('auto-backup');
     try {
       await this.#seams.restorePolicy(this.#policy);
     } catch (err) {

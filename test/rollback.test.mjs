@@ -165,3 +165,15 @@ test('an engine refuses to start once it has been disposed', async () => {
   await assert.rejects(async () => engine.start(), (error) => error.code === 'E_DISPOSED');
   await assert.rejects(async () => engine.stop(), (error) => error.code === 'E_DISPOSED');
 });
+
+test('a stop leaves the timer registry usable so a restart re-registers its monitors', async () => {
+  const { engine, deps } = await harness();
+  await engine.start();
+  assert.equal(deps.timers.size >= 1, true);
+  await engine.stop();
+  assert.equal(deps.timers.size, 0);
+  await engine.start();
+  assert.equal(deps.timers.size >= 1, true);
+  await engine.stop();
+  await engine.dispose();
+});
