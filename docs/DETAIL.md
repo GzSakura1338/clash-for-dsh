@@ -17,10 +17,10 @@
 | 本地 profile | `profilePath` 指向本地 Clash YAML，可与订阅二选一；用于离线导入 |
 | 节点 | 经 mihomo REST 读取分组/节点列表；节点延迟测速；手动切换选中节点；「全部测速」 |
 | 规则 | 模式切换 `rule` / `global` / `direct`；规则列表只读展示（含搜索/筛选）。订阅 YAML 中能打开监听/控制器的键会被强制覆盖或清空 |
-| 控制面板 | 左侧导航一级入口「Clash」，按 Clash Verge 桌面端风格提供 8 页控制台：**首页、代理组、订阅、连接、规则、日志、测试、设置**（左栏含品牌行与底部流量悬浮条，右上角中/EN 与刷新）。同源 HTTP API 读状态、执行写操作；不占用 Settings 页，也不额外开监听端口（复用 DSH Web 同源路由） |
-| 连接与流量 | `/connections` 实时连接表（主机/规则/链路/上传/下载/时长，可关闭单条或清空）、`/traffic` 速率与累计、底部流量折线与内存占用；2 s 轮询仅在页面可见时进行 |
+| 控制面板 | 左侧导航一级入口「Clash」，按 Clash Verge 桌面端风格提供 9 页控制台：**首页、代理组、订阅、连接、规则、日志、测试、解锁、设置**（左栏含品牌行与底部流量悬浮条，右上角中/EN 与刷新）。同源 HTTP API 读状态、执行写操作；不占用 Settings 页，也不额外开监听端口（复用 DSH Web 同源路由） |
+| 连接与流量 | `/connections` 实时连接表（主机/规则/链路/上传/下载/时长，可关闭单条或清空）、`/traffic` 速率与累计、底部流量折线与内存占用；1 s 采样（两分钟窗口），轮询仅在页面可见时进行 |
 | 显示健壮性 | 节点/分组/链路名在展示层经 `sanitizeLabel()` 处理：区域旗帜 emoji → `HK`/`JP` 等国家码 chip，其余象形符号剔除（无 emoji 字体环境不再出现「口口口」）；API 调用仍用原始名称 |
-| agent 工具 | `clash_proxy`：`status` / `start` / `stop` / `restart` / `reload_profile` / `set_subscription` / `set_profile` / `test` / `diagnose` |
+| agent 工具 | `clash_proxy` 12 个 action：`status` / `start` / `stop` / `restart` / `reload_profile` / `refresh_subscription` / `list_profiles` / `select_profile` / `set_subscription` / `set_profile` / `test` / `diagnose` |
 | 失败可回滚 | 停用/卸载时 disposer 依序卸载代理策略、终止 mihomo 子进程、清理计时器与路由；再次启用从干净状态启动 |
 
 ## 安装与启用
@@ -45,7 +45,7 @@
 
 停用或卸载插件时，DSH 会执行注册时持有的 disposer：先卸载代理策略恢复直连，再终止 mihomo 子进程，并移除工具与面板路由。停用后 DSH 自身恢复直连。
 
-> 安装/启用后是否需要刷新页面或重启 DSH 才能加载新的客户端模块，尚无实测结论（新安装的 bundle 通常经 HMR 激活，但替换已安装包一般需要重启）。以实际页面表现和安装结果中的 `application`/重提示为准。
+> 改动生效范围：只改 `client/` 下的前端代码时，停用再启用 bundle（`plugin_manager set_plugin include:dsh-clash-proxy` false→true）后刷新页面即可；改 `src/`（Host 代码）必须重启 DSH 进程，因为 Host 模块在启动时加载进 cordis 容器。
 
 ## 安全与隔离
 
@@ -85,15 +85,16 @@
 
 安装/启用插件后，推荐路径是「配订阅 → 启动 → 测速 → 切节点 → 切模式」：
 
-1. **打开面板**：点击左侧导航「Clash」。面板共有五个页签：概览、订阅、节点、规则、设置。
-2. **配置订阅**：在「订阅」页输入订阅 URL 并保存。保存是 write-only 的——之后只显示脱敏后的 host，不回显完整 URL（含 token）。也可以让 agent 调工具 `clash_proxy` 的 `set_subscription`。没有订阅时可改用本地 Clash YAML：把文件路径填进配置的 `profilePath`（或工具 `set_profile`）。
-3. **启动**：「概览」页点「启动」。若配置了订阅/本地 profile，`autoStart` 默认 `true`，插件激活后会自动尝试启动；手动启动同样可用（工具 `clash_proxy` 的 `start`）。
-4. **测速**：「节点」页点「全部测速」，或让 agent 调 `clash_proxy` 的 `test`（可选 `group`/`node` 参数；不带参数时经代理访问 `testUrl` 做端到端检查）。节点/规则页在 mihomo 未启动时显示「启动后可用」的空态。
-5. **切节点**：在「节点」页选择分组里的节点；写操作会经 mihomo 控制器生效。
-6. **切模式**：「规则」页在 `rule` / `global` / `direct` 之间切换；「规则」页还提供只读的规则列表（搜索/筛选）。
-7. **验证生效**：「概览」页的「测试代理」经代理请求 `testUrl`；或让 agent 执行 `clash_proxy` 的 `status` 查看 `state`、端口、`policyInstalled`、最近错误。
+1. **打开面板**：点击左侧导航「Clash」。面板按 Clash Verge 桌面端布局分为 **9 页**：首页 / 代理组 / 订阅 / 连接 / 规则 / 日志 / 测试 / 解锁 / 设置（左栏 200px，窄栏时收成 48px 图标；右上角有中/EN 切换、刷新与状态胶囊）。
+2. **配置订阅**：在「订阅」页输入订阅 URL 并保存。保存是 write-only 的——之后只显示脱敏后的 host，不回显完整 URL（含 token）。也可以让 agent 调工具 `clash_proxy` 的 `set_subscription`。
+3. **新建 profile**：同一页的「新建配置文件」支持远程订阅、本地 YAML、合并、脚本、规则、节点、分组七种类型；非远程类型可以粘贴 YAML 正文或拖文件进来（≤32 KiB）。
+4. **启动**：「首页」点「启动」。`autoStart` 默认 `true`，插件激活后会尝试启动；手动启动同样可用（工具 `clash_proxy` 的 `start`）。
+5. **测速**：「代理组」页每组有「测延迟」与「全部测速」；「测试」页按 `testSites` 逐站探测；agent 可调 `clash_proxy` 的 `test`。
+6. **切节点**：点击节点即经 mihomo 控制器生效；右键（触屏长按）节点可「测延迟 / 复制名称 / 设为当前」。
+7. **切模式**：「首页」的「代理模式」在三档之间切换，「规则」页可筛选/搜索并查看规则提供者。
+8. **验证生效**：「首页」的「网站测试」逐站探测；agent 执行 `clash_proxy` 的 `status` 可见 `state`、端口、`policyInstalled`、`egressDrift`、`lastError`。
 
-「设置」页可调整 `mixedPort`、`failMode`、`noProxyExtra`、自动更新间隔等字段；修改经 DSH 配置编辑器持久化（订阅 URL、控制器 secret 不走 config，只走凭据）。
+「设置」页的 27 个可编辑字段分四组：**内核与网络**（`mode`、`mixedPort`、`clashMode`、`failMode`、`binaryVersion`、`logLevel`、`healthIntervalMs`、`testUrl`、`ipv6`、`unifiedDelay`）、**订阅与 profile**（`profilePath`、`subscriptionUserAgent`、`externalProxyUrl`、`noProxyExtra`、`autoUpdateProfileHours`）、**界面**（`theme`、`language`、`accentColor`、`railCollapsed`、`startPage`、`connectionsLayout`）、**运维**（`autoStart`、`startupScript`、`autoBackupHours`、`webdavUrl`、`webdavDir`、`testSites`）。订阅 URL、控制器 secret、WebDAV 账号只走凭据服务，不进 config。
 
 ## 配置字段
 
@@ -156,36 +157,26 @@
 | code | 含义 | 处理建议 |
 | --- | --- | --- |
 | `E_INTERNAL` | 未预期异常 | 看日志尾/`diagnose`，必要时停用插件复测 |
-| `E_CREDENTIALS_UNAVAILABLE` | 凭据服务不可用（读/写订阅或控制器 secret 失败） | 确认 DSH 版本含 credentials 服务；重试或停用插件 |
-| `E_CREDENTIAL_INVALID` | 凭据记录内容非法/无法使用 | 清空并重设订阅 URL；看日志尾 |
-| `E_NO_PROFILE` | 无订阅 URL 且无本地 profile | 配置订阅或本地 YAML |
-| `E_SUBSCRIPTION_HTTP` | 订阅下载失败（网络/非 2xx） | 检查 URL、UA 与容器网络；已有旧 profile 时继续用旧配置 |
-| `E_SUBSCRIPTION_INVALID` | 订阅响应不是可用的 Clash 配置（错误页/空内容等） | 检查订阅链接是否失效、是否被机场限流；换 UA 重试 |
-| `E_SUBSCRIPTION_TIMEOUT` | 订阅下载超时 | 检查容器到订阅域名的网络；稍后重试 |
-| `E_PROFILE_FILE` | 本地 `profilePath` 不存在/不可读 | 检查路径与文件权限（应当是 Clash YAML） |
-| `E_PROFILE_YAML` | 订阅/本地 YAML 解析失败 | 检查内容是否为 Clash YAML（base64 会先解码一次） |
-| `E_YAML_UNAVAILABLE` | YAML 解析依赖不可用 | 环境异常；Host 会降级到 external 模式（若可用） |
-| `E_RUNTIME_WRITE` | 运行配置/状态/日志文件写入失败 | 检查 `$DSH_HOME/data/clash-proxy/` 磁盘与权限 |
-| `E_BINARY_UNSUPPORTED` | 当前平台/架构没有对应 mihomo 资产 | 仅 Linux amd64/arm64；换版本或改用 `external` 模式 |
-| `E_BINARY_DOWNLOAD` | 二进制下载失败 | 检查 GitHub 可达、网络与磁盘；稍后重试 |
-| `E_BINARY_HTTP` | GitHub release/API 返回非 2xx | 可能被限流；稍后重试或换 `binaryVersion` |
-| `E_BINARY_DIGEST` | 取不到官方资产 digest | 稍后重试，或对已知版本用内置 sha256 |
-| `E_BINARY_CHECKSUM` | sha256 校验失败 | 下载被截断/篡改；删缓存后重试，勿跳过校验 |
-| `E_BINARY_GUNZIP` | gzip 解压失败 | 缓存损坏；删掉该版本缓存重试 |
-| `E_BINARY_INSTALL` | 写入/`chmod` 安装二进制失败 | 检查挂载与权限；`$DSH_HOME` 不应是只读挂载 |
-| `E_BINARY_NOT_EXECUTABLE` | 二进制不可执行 | 常见于 `noexec` 挂载（如 `/tmp`）；换到可执行目录 |
-| `E_BINARY_VERSION` | 版本号/资产名非法 | 用形如 `v1.19.34` 的版本或 `latest` |
-| `E_CONTROLLER_PORT` | 无法为控制器分配本地端口 | 检查端口占用；固定端口冲突时改 `mixedPort` |
-| `E_CONTROLLER_TIMEOUT` | 控制器未在限时内就绪，或请求超时 | 看日志尾与端口冲突；确认 `mixedPort` 未被占用 |
-| `E_CONTROLLER_UNREACHABLE` | 连不上控制器（进程退出/端口未监听） | 看内核日志尾；确认进程未崩溃 |
-| `E_CONTROLLER_HTTP` | 控制器返回非 2xx 或非法响应 | 内核/订阅配置异常；看日志尾 |
-| `E_CONTROLLER_CLOSED` | 控制器客户端已关闭（停止/释放中） | 等操作结束后重试；持续出现则重启插件 |
-| `E_KERNEL_START` | 内核启动失败（下载/拉起/就绪前退出） | 看日志尾与错误详情；按 `failMode` 决定直连或阻断 |
-| `E_KERNEL_EXITED` | 运行中内核意外退出 | 插件会退避重启；连续失败进入 `failed` |
-| `E_PROXY_POLICY_UNAVAILABLE` | 代理库 `import` 失败 | DSH 版本/模块解析不匹配；可停用插件 |
-| `E_PROXY_POLICY_INSTALL` | 代理策略安装失败 | 保持直连并报错；重试或停用 |
+| `E_CREDENTIALS_UNAVAILABLE` | 凭据服务不可用 | 确认 DSH 版本含 credentials 服务；重试或停用 |
+| `E_CREDENTIAL_INVALID` | 凭据记录内容非法 | 清空并重设；看日志尾 |
+| `E_SUBSCRIPTION_URL` | 订阅 URL 不是合法 http(s) 或含 userinfo | 改填 `https://…`，不要把账号密码写进 URL |
+| `E_SUBSCRIPTION_FETCH` | 拉取订阅失败（非 2xx/超时/超 16 MiB） | 检查 URL、UA 与容器网络；旧 profile 仍可用 |
+| `E_SUBSCRIPTION_EMPTY` | 订阅里没有 `proxies` 也没有 `proxy-providers` | 换订阅或改用本地 YAML |
+| `E_PROFILE_YAML` | profile/overlay 解析失败 | 检查是否 Clash YAML；脚本类要能被沙箱执行 |
+| `E_PROFILE_UID` / `E_PROFILE_TYPE` | uid 或类型不合法 | 用界面创建，别手改 `profiles.yaml` |
+| `E_PROFILE_NOT_FOUND` / `E_PROFILE_CURRENT` | 目标不存在 / 不允许删当前项 | 先切到别的 profile 再删 |
+| `E_PROFILE_READONLY` | 远程 profile 不允许直接写文件 | 改抓取选项或刷新订阅 |
+| `E_PROFILE_LOCKED` | 锁序违规（内部错误） | 报日志，属实现缺陷 |
+| `E_CONFIG_FIELD` / `E_CONFIG_VALUE` | 未知字段 / 值越界 | 对照「配置字段」表，注意枚举与端口范围 |
+| `E_BINARY_RESOLVE` / `E_BINARY_VERIFY` / `E_BINARY_DOWNLOAD` | 内核二进制缺失、校验失败、下载失败 | 用设置页「更新内核」，或检查 `$DSH_HOME/cache/clash-proxy` |
+| `E_KERNEL_SPAWN` / `E_KERNEL_START` / `E_KERNEL_TIMEOUT` / `E_KERNEL_EXITED` | 拉起/启动/探活失败、进程退出 | 看 `diagnose` 的 binary/ports 两项与日志尾 |
+| `E_CONTROLLER_UNREACHABLE` / `_TIMEOUT` / `_HTTP` | 控制器不可达/超时/返回错误 | 确认内核在跑、端口未被占用 |
+| `E_NOT_RUNNING` / `E_SERVICE_UNAVAILABLE` | 内核未启动 / 插件不可用 | 先启动内核 |
+| `E_POLICY_INSTALL` / `E_POLICY_RESTORE` | 出口策略安装/还原失败 | 容器无代理权限时属常态，功能仍可用 |
+| `E_BACKUP_*` / `E_WEBDAV_*` | 备份格式/版本/空包、WebDAV URL/网络/HTTP | 检查文件来源与 WebDAV 账号 |
+| `E_TEST_FAILED` | 出网探测失败 | 换 `testUrl` 或检查节点可用性 |
 
-面板 API 统一返回 `{ ok: true, data }` 或 `{ ok: false, error: { code, message } }`。经 DSH 请求门时可能返回：401（需要先登录 DSH，请打开 `dsh web` 启动时打印的网址）、403（请求来自不受信任的地址/来源）、503（DSH 登录检查暂时出错）。写入请求要求同源（浏览器同源；无 Origin 的非浏览器客户端允许）。
+完整 64 码与 HTTP 状态映射见 `docs/backend-refactor/05-contracts.md §5.4`。
 
 ## 故障排查
 
