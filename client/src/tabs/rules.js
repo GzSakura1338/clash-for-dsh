@@ -37,7 +37,9 @@ export function RulesPage(props) {
       createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags }),
       createElement(Select, { value: typeFilter, ariaLabel: t('ruleTypeFilter'),
         options: [{ value: '', label: t('ruleTypeAll') }].concat(types.map(function (type) { return { value: type, label: plainLabel(type) }; })),
-        onChange: function (event) { setTypeFilter(event.target.value); } })
+        onChange: function (event) { setTypeFilter(event.target.value); } }),
+      createElement('span', { className: 'clash-proxy-rule-count', 'data-clash-rule-count': String(filtered.length) },
+        filtered.length + ' / ' + rules.length)
     ),
     filtered.map(function (rule, index) {
       var proxy = rule.proxy || '';
@@ -56,7 +58,7 @@ export function RulesPage(props) {
       );
     }),
     !filtered.length
-      ? createElement(InboxState, { text: resource.error ? resource.error.message : resource.loading ? t('loading') : t('emptyInbox') })
+      ? createElement(InboxState, { text: resource.error ? resource.error.message : resource.loading ? t('loading') : query ? t('ruleNoMatch') + ': ' + query : t('emptyInbox') })
       : null
   )];
 }

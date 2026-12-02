@@ -1494,6 +1494,28 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   fs.writeFileSync(rules, rtext);
 }
 
+
+// Rules page: show the match count and a query-aware empty hint.
+{
+  const file = path.join(SRC, 'tabs/rules.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('data-clash-rule-count')) {
+    text = text.replace("        onChange: function (event) { setTypeFilter(event.target.value); } })",
+      "        onChange: function (event) { setTypeFilter(event.target.value); } }),\n      createElement('span', { className: 'clash-proxy-rule-count', 'data-clash-rule-count': String(filtered.length) },\n        filtered.length + ' / ' + rules.length)", 1);
+    text = text.replace("      ? createElement(InboxState, { text: resource.error ? resource.error.message : resource.loading ? t('loading') : t('emptyInbox') })",
+      "      ? createElement(InboxState, { text: resource.error ? resource.error.message : resource.loading ? t('loading') : query ? t('ruleNoMatch') + ': ' + query : t('emptyInbox') })", 1);
+  }
+  fs.writeFileSync(file, text);
+
+  const messages = path.join(SRC, 'messages.js');
+  let mtext = fs.readFileSync(messages, 'utf8');
+  if (!mtext.includes('ruleNoMatch')) {
+    mtext = mtext.replace('"ruleTypeAll": "全部类型",', '"ruleTypeAll": "全部类型",\n    "ruleNoMatch": "没有匹配的规则",');
+    mtext = mtext.replace('"ruleTypeAll": "All types",', '"ruleTypeAll": "All types",\n    "ruleNoMatch": "no rule matched",');
+  }
+  fs.writeFileSync(messages, mtext);
+}
+
 // Panel: focusRules switches to the rules tab carrying the rule query.
 {
   const file = path.join(SRC, 'panel.js');
@@ -1511,6 +1533,10 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
 {
   const file = path.join(SRC, 'css.js');
   let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('clash-proxy-rule-count')) {
+    text = text.replace("export let PANEL_CSS = [\n",
+      "export let PANEL_CSS = [\n  '.clash-proxy-rule-count { margin-left: auto; font-size: 12px; color: var(--clash-text-3); font-variant-numeric: tabular-nums; }',\n", 1);
+  }
   if (!text.includes('clash-proxy-rule-link')) {
     text = text.replace('"export let PANEL_CSS = [\n',
       "\"export let PANEL_CSS = [\n  '.clash-proxy-rule-link { padding: 0; border: 0; background: none; color: var(--clash-primary); font: inherit; cursor: pointer; text-align: left; }',\n  '.clash-proxy-rule-link:hover { text-decoration: underline; }',\n", 1);
