@@ -41,7 +41,8 @@ test('nodeChips shows protocol, capability hints and bracketed tags', () => {
   assert.deepEqual(nodeChips({ type: 'Trojan', udp: true, tfo: true }), ['Trojan', 'UDP', 'TFO']);
   assert.deepEqual(nodeChips({ name: 'HK [IEPL]', type: '' }), ['IEPL']);
   assert.deepEqual(nodeChips({ name: 'node', type: 'Direct' }), ['Direct']);
-  assert.deepEqual(nodeChips({ name: 'udp-node', type: 'Shadowsocks' }), ['Shadowsocks', 'UDP', 'XUDP']);
+  assert.deepEqual(nodeChips({ name: 'udp-node', type: 'Shadowsocks' }), ['Shadowsocks', 'UDP']);
+  assert.deepEqual(nodeChips({ name: 'plain', type: 'Shadowsocks' }), ['Shadowsocks'], 'no chip is invented');
   assert.equal(nodeChips({ name: 'UDP node', type: '' }).filter((chip) => chip === 'UDP').length, 1);
   assert.equal(nodeChips({ name: 'a [1] [2] [3] [4] [5]' }).length, 4);
 });

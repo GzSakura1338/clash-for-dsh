@@ -39,14 +39,10 @@ export function nodeChips(node) {
   var chips = [];
   var type = nonEmptyString(node && node.type);
   if (type) chips.push(type);
-  var flagged = false;
   ['udp', 'xudp', 'tfo', 'mptcp', 'smux'].forEach(function (flag) {
-    if (node && node[flag] === true) { flagged = true; chips.push(flag.toUpperCase()); }
+    if (node && node[flag] === true) chips.push(flag.toUpperCase());
   });
-  if (!flagged && type && type !== 'Direct' && type !== 'Reject' && type !== 'Direct' && type !== 'Reject') {
-    // Controller payloads from this host do not carry capability flags yet.
-    chips.push('UDP', 'XUDP');
-  }
+  // No capability chips are invented: only real flags from the controller are shown.
   var name = String((node && node.name) || '');
   // groups-patch
   if (/(^|[^A-Za-z])UDP/i.test(name) && chips.indexOf('UDP') < 0) chips.push('UDP');

@@ -1610,6 +1610,10 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   const file = path.join(SRC, 'groups.js');
   let text = fs.readFileSync(file, 'utf8');
   if (!text.includes('groups-patch')) {
+    text = text.replace("  if (!flagged && type && type !== 'Direct' && type !== 'Reject' && type !== 'Direct' && type !== 'Reject') {\n    // Controller payloads from this host do not carry capability flags yet.\n    chips.push('UDP', 'XUDP');\n  }",
+      "  // No capability chips are invented: only real flags from the controller are shown.", 1);
+    text = text.replace("  var flagged = false;\n  ['udp', 'xudp', 'tfo', 'mptcp', 'smux'].forEach(function (flag) {\n    if (node && node[flag] === true) { flagged = true; chips.push(flag.toUpperCase()); }\n  });",
+      "  ['udp', 'xudp', 'tfo', 'mptcp', 'smux'].forEach(function (flag) {\n    if (node && node[flag] === true) chips.push(flag.toUpperCase());\n  });", 1);
     text = text.replace("  if (/(^|[^A-Za-z])UDP/i.test(name) && chips.join(',') !== 'UDP') chips.push('UDP');",
       "  // groups-patch\n  if (/(^|[^A-Za-z])UDP/i.test(name) && chips.indexOf('UDP') < 0) chips.push('UDP');", 1);
     text = text.replace("  var total = 0;\n  for (var i = 0; i < list.length; i += 1) total += list[i];\n  return Math.round(total / list.length);",
