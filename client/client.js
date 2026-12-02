@@ -3224,6 +3224,7 @@ var { detectHostZoom, ensureStyles } = __req("css.js");
 var { NavIcon, VergeBrandIcon } = __req("glyphs.js");
 var { cx, useNarrow, useNotice, useStatusPolling, useTraffic } = __req("hooks.js");
 var { makeT, setPanelLang } = __req("messages.js");
+var { apiGet } = __req("transport.js");
 var { normalizeError, normalizeStatus, stateLabelKey } = __req("normalize.js");
 var { Button, CardError, Notice } = __req("primitives.js");
 var { createElement, useCallback, useEffect, useRef, useState } = __req("react.js");
@@ -3239,6 +3240,16 @@ var { TestPage } = __req("tabs/test.js");
 var { apiGet } = __req("transport.js");
 function ClashProxyPage(props) {
   var [page, setPage] = useState(props.initialPage || 'home');
+  var [startPageApplied, setStartPageApplied] = useState(false);
+  useEffect(function () {
+    if (startPageApplied || props.initialPage) return;
+    setStartPageApplied(true);
+    apiGet('/config').then(function (result) {
+      var wanted = result && result.ok && result.data ? String(result.data.startPage || '') : '';
+      if (wanted && NAV_ITEMS.some(function (item) { return item.id === wanted; })) setPage(wanted);
+    }).catch(function () {});
+  }, [startPageApplied]);
+
   var [lang, setLang] = useState(LANG);
   var [theme, setTheme] = useState(function () {
     try {
@@ -6029,6 +6040,7 @@ var { checkLabelKey, normalizeConfig, normalizeDiagnose, normalizeError, normali
 var { Banner, Button, Card, CardError, Chip, EmptyState, Input, Loading, Row, Segmented, Select, Switch } = __req("primitives.js");
 var { Fragment, createElement, useCallback, useEffect, useMemo, useState } = __req("react.js");
 var { CoreRow } = __req("tabs/core-row.js");
+var { NAV_ITEMS } = __req("core.js");
 var { TestSitesEditor } = __req("tabs/test-sites-editor.js");
 var { formatMemory, formatTime, plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
@@ -6050,6 +6062,7 @@ function formFromConfig(config) {
     healthIntervalMs: config.healthIntervalMs === null || config.healthIntervalMs === undefined ? '' : String(config.healthIntervalMs),
     autoUpdateProfileHours: config.autoUpdateProfileHours === null || config.autoUpdateProfileHours === undefined ? '' : String(config.autoUpdateProfileHours),
     testUrl: config.testUrl || '',
+    startPage: config.startPage || 'home',
     testSites: (config.testSites || []).map(function (site) { return { name: site.name, url: site.url }; }),
     ipv6: !!config.ipv6,
     unifiedDelay: !!config.unifiedDelay
@@ -6200,6 +6213,7 @@ function SettingsPage(props) {
     add('healthIntervalMs', form.healthIntervalMs.trim() === '' ? 0 : Number(form.healthIntervalMs.trim()));
     add('autoUpdateProfileHours', form.autoUpdateProfileHours.trim() === '' ? 0 : Number(form.autoUpdateProfileHours.trim()));
     add('testUrl', form.testUrl.trim());
+    add('startPage', form.startPage);
     add('ipv6', !!form.ipv6);
     add('unifiedDelay', !!form.unifiedDelay);
     if (JSON.stringify(base.testSites) !== JSON.stringify(form.testSites)) payload.testSites = form.testSites;
@@ -6476,7 +6490,11 @@ function SettingsPage(props) {
               });
             }
           }) }),
-          createElement(Row, { key: 'startPage', settings: true, label: t('startPage'), control: createElement(Select, { value: '/', ariaLabel: t('startPage'), options: [{ value: '/', label: t('titleHome') }], onChange: noop }) }),
+          createElement(Row, { key: 'startPage', settings: true, label: t('startPage'), control: createElement(Select, {
+            value: form.startPage || 'home', ariaLabel: t('startPage'),
+            options: NAV_ITEMS.map(function (item) { return { value: item.id, label: t(item.labelKey) }; }),
+            onChange: function (event) { updateField('startPage', event.target.value); }
+          }) }),
           createElement(Row, { key: 'startupScript', settings: true, label: t('startupScript'), control: createElement('button', { type: 'button', className: 'clash-proxy-linklike' }, t('browse')) }),
           createElement(Row, { key: 'themeSettings', settings: true, label: t('themeSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
           createElement(Row, { key: 'layout', settings: true, label: t('interfaceSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),

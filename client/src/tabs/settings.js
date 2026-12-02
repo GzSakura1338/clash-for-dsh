@@ -9,6 +9,7 @@ import { checkLabelKey, normalizeConfig, normalizeDiagnose, normalizeError, norm
 import { Banner, Button, Card, CardError, Chip, EmptyState, Input, Loading, Row, Segmented, Select, Switch } from '../primitives.js';
 import { Fragment, createElement, useCallback, useEffect, useMemo, useState } from '../react.js';
 import { CoreRow } from './core-row.js';
+import { NAV_ITEMS } from '../core.js';
 import { TestSitesEditor } from './test-sites-editor.js';
 import { formatMemory, formatTime, plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
@@ -30,6 +31,7 @@ export function formFromConfig(config) {
     healthIntervalMs: config.healthIntervalMs === null || config.healthIntervalMs === undefined ? '' : String(config.healthIntervalMs),
     autoUpdateProfileHours: config.autoUpdateProfileHours === null || config.autoUpdateProfileHours === undefined ? '' : String(config.autoUpdateProfileHours),
     testUrl: config.testUrl || '',
+    startPage: config.startPage || 'home',
     testSites: (config.testSites || []).map(function (site) { return { name: site.name, url: site.url }; }),
     ipv6: !!config.ipv6,
     unifiedDelay: !!config.unifiedDelay
@@ -180,6 +182,7 @@ export function SettingsPage(props) {
     add('healthIntervalMs', form.healthIntervalMs.trim() === '' ? 0 : Number(form.healthIntervalMs.trim()));
     add('autoUpdateProfileHours', form.autoUpdateProfileHours.trim() === '' ? 0 : Number(form.autoUpdateProfileHours.trim()));
     add('testUrl', form.testUrl.trim());
+    add('startPage', form.startPage);
     add('ipv6', !!form.ipv6);
     add('unifiedDelay', !!form.unifiedDelay);
     if (JSON.stringify(base.testSites) !== JSON.stringify(form.testSites)) payload.testSites = form.testSites;
@@ -456,7 +459,11 @@ export function SettingsPage(props) {
               });
             }
           }) }),
-          createElement(Row, { key: 'startPage', settings: true, label: t('startPage'), control: createElement(Select, { value: '/', ariaLabel: t('startPage'), options: [{ value: '/', label: t('titleHome') }], onChange: noop }) }),
+          createElement(Row, { key: 'startPage', settings: true, label: t('startPage'), control: createElement(Select, {
+            value: form.startPage || 'home', ariaLabel: t('startPage'),
+            options: NAV_ITEMS.map(function (item) { return { value: item.id, label: t(item.labelKey) }; }),
+            onChange: function (event) { updateField('startPage', event.target.value); }
+          }) }),
           createElement(Row, { key: 'startupScript', settings: true, label: t('startupScript'), control: createElement('button', { type: 'button', className: 'clash-proxy-linklike' }, t('browse')) }),
           createElement(Row, { key: 'themeSettings', settings: true, label: t('themeSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
           createElement(Row, { key: 'layout', settings: true, label: t('interfaceSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),

@@ -1160,3 +1160,46 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   }
   fs.writeFileSync(file, text);
 }
+
+// Panel: honour the configured start page, and let the settings row change it.
+{
+  const panelFile = path.join(SRC, 'panel.js');
+  let text = fs.readFileSync(panelFile, 'utf8');
+  if (!text.includes('startPageApplied')) {
+    text = text.replace(
+      "  var [page, setPage] = useState(props.initialPage || 'home');",
+      "  var [page, setPage] = useState(props.initialPage || 'home');\n  var [startPageApplied, setStartPageApplied] = useState(false);",
+    );
+    text = text.replace(
+      "  var [lang, setLang]",
+      "  useEffect(function () {\n    if (startPageApplied || props.initialPage) return;\n    setStartPageApplied(true);\n    apiGet('/config').then(function (result) {\n      var wanted = result && result.ok && result.data ? String(result.data.startPage || '') : '';\n      if (wanted && NAV_ITEMS.some(function (item) { return item.id === wanted; })) setPage(wanted);\n    }).catch(function () {});\n  }, [startPageApplied]);\n\n  var [lang, setLang]",
+    );
+    text = text.replace(
+      "import { makeT, setPanelLang } from './messages.js';",
+      "import { makeT, setPanelLang } from './messages.js';\nimport { apiGet } from './transport.js';",
+    );
+  }
+  fs.writeFileSync(panelFile, text);
+
+  const settingsFile = path.join(SRC, 'tabs/settings.js');
+  let rows = fs.readFileSync(settingsFile, 'utf8');
+  if (!rows.includes("selectRow('startPage'")) {
+    rows = rows.replace(
+      "          createElement(Row, { key: 'startPage', settings: true, label: t('startPage'), control: createElement(Select, { value: '/', ariaLabel: t('startPage'), options: [{ value: '/', label: t('titleHome') }], onChange: noop }) }),",
+      "          createElement(Row, { key: 'startPage', settings: true, label: t('startPage'), control: createElement(Select, {\n            value: form.startPage || 'home', ariaLabel: t('startPage'),\n            options: NAV_ITEMS.map(function (item) { return { value: item.id, label: t(item.labelKey) }; }),\n            onChange: function (event) { updateField('startPage', event.target.value); }\n          }) }),",
+    );
+    rows = rows.replace(
+      "    testUrl: config.testUrl || '',",
+      "    testUrl: config.testUrl || '',\n    startPage: config.startPage || 'home',",
+    );
+    rows = rows.replace(
+      "    add('testUrl', form.testUrl.trim());",
+      "    add('testUrl', form.testUrl.trim());\n    add('startPage', form.startPage);",
+    );
+    rows = rows.replace(
+      "import { CoreRow } from './core-row.js';",
+      "import { CoreRow } from './core-row.js';\nimport { NAV_ITEMS } from '../core.js';",
+    );
+  }
+  fs.writeFileSync(settingsFile, rows);
+}

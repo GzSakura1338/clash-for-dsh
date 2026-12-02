@@ -11,6 +11,7 @@ import {
 const THEME_VALUES = ['auto', 'light', 'dark'];
 const LANGUAGE_VALUES = ['auto', 'zh', 'en'];
 const LAYOUT_VALUES = ['table', 'list'];
+const PAGE_VALUES = ['home', 'proxies', 'subscription', 'connections', 'rules', 'logs', 'test', 'unlock', 'settings'];
 
 const ENUMS = {
   mode: MODE_VALUES,
@@ -20,6 +21,7 @@ const ENUMS = {
   theme: THEME_VALUES,
   language: LANGUAGE_VALUES,
   connectionsLayout: LAYOUT_VALUES,
+  startPage: PAGE_VALUES,
 };
 
 function pickEnum(key, value) {
@@ -71,6 +73,7 @@ export function normalizeConfig(input) {
     theme: pickEnum('theme', source.theme),
     language: pickEnum('language', source.language),
     connectionsLayout: pickEnum('connectionsLayout', source.connectionsLayout),
+    startPage: pickEnum('startPage', source.startPage),
     healthIntervalMs: pickNumber(source.healthIntervalMs, DEFAULTS.healthIntervalMs, { min: 10000 }),
     autoUpdateProfileHours: pickNumber(source.autoUpdateProfileHours, DEFAULTS.autoUpdateProfileHours, { min: 0 }),
     ipv6: pickBoolean(source.ipv6, DEFAULTS.ipv6),

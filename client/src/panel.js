@@ -7,6 +7,7 @@ import { detectHostZoom, ensureStyles } from './css.js';
 import { NavIcon, VergeBrandIcon } from './glyphs.js';
 import { cx, useNarrow, useNotice, useStatusPolling, useTraffic } from './hooks.js';
 import { makeT, setPanelLang } from './messages.js';
+import { apiGet } from './transport.js';
 import { normalizeError, normalizeStatus, stateLabelKey } from './normalize.js';
 import { Button, CardError, Notice } from './primitives.js';
 import { createElement, useCallback, useEffect, useRef, useState } from './react.js';
@@ -22,6 +23,16 @@ import { TestPage } from './tabs/test.js';
 import { apiGet } from './transport.js';
 export function ClashProxyPage(props) {
   var [page, setPage] = useState(props.initialPage || 'home');
+  var [startPageApplied, setStartPageApplied] = useState(false);
+  useEffect(function () {
+    if (startPageApplied || props.initialPage) return;
+    setStartPageApplied(true);
+    apiGet('/config').then(function (result) {
+      var wanted = result && result.ok && result.data ? String(result.data.startPage || '') : '';
+      if (wanted && NAV_ITEMS.some(function (item) { return item.id === wanted; })) setPage(wanted);
+    }).catch(function () {});
+  }, [startPageApplied]);
+
   var [lang, setLang] = useState(LANG);
   var [theme, setTheme] = useState(function () {
     try {
