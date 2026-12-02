@@ -2288,6 +2288,8 @@ let MESSAGES = {
     "fieldRailCollapsedHint": "始终以窄栏显示",
     "fieldAutoBackup": "自动备份间隔",
     "fieldAutoBackupHint": "小时，0 关闭；备份写入 backups/ 保留最近 10 份",
+    "backupDir": "备份目录",
+    "copyFailed": "复制失败：",
     "backupNow": "立即备份",
     "backupNowAction": "备份",
     "backupDone": "已写入一份备份",
@@ -2739,6 +2741,8 @@ let MESSAGES = {
     "fieldRailCollapsedHint": "always render the narrow rail",
     "fieldAutoBackup": "Backup interval",
     "fieldAutoBackupHint": "hours, 0 disables; files go to backups/ and the last ten are kept",
+    "backupDir": "Backup folder",
+    "copyFailed": "copy failed: ",
     "backupNow": "Backup now",
     "backupNowAction": "Backup",
     "backupDone": "backup written",
@@ -6111,6 +6115,8 @@ var { TestSitesEditor } = __req("tabs/test-sites-editor.js");
 var { formatMemory, formatTime, plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
 var { exportJson } = __req("lib/download.js");
+var { copyText } = __req("lib/clipboard.js");
+var { dirOfFile } = __req("lib/paths.js");
 function formFromConfig(config) {
   if (!config) return null;
   return {
@@ -6147,14 +6153,14 @@ function copyPath(props, config, kind, t) {
   var dir = '';
   if (config) {
     if (kind === 'config') dir = config.dataDir || '';
-    else if (kind === 'logs') dir = (config.dataDir || '') + '/logs';
-    else if (kind === 'core') dir = (config.dataDir || '') + '/../cache/clash-proxy';
+    else if (kind === 'logs') dir = dirOfFile(config.logPath || '') || (config.dataDir || '');
+    else if (kind === 'core') dir = config.cacheDir || '';
+    else if (kind === 'backup') dir = config.dataDir ? config.dataDir + '/backups' : '';
   }
   if (!dir) { if (props.notice) props.notice('warning', t('configure')); return; }
-  try {
-    if (navigator && navigator.clipboard) navigator.clipboard.writeText(dir);
-  } catch (error) {}
-  if (props.notice) props.notice('success', dir);
+  copyText(dir).then(function (okay) {
+    if (props.notice) props.notice(okay ? 'success' : 'warning', okay ? dir : t('copyFailed') + ' ' + dir);
+  });
 }
 
 function copyEndpoint(props, t, port, lang) {

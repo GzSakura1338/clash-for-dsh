@@ -85,6 +85,7 @@ async function applySettings(deps, patch) {
 
 const KEEP_BACKUPS = 10;
 const NAME_RE = /^backup-[0-9TZ:.-]+(\.json)$/;
+const W_OK = 2;
 
 export async function writeBackup(deps) {
   const bundle = await exportBundle(deps);
@@ -165,4 +166,25 @@ export async function restoreBackupFile(deps, name) {
   }
   deps.log.info('backup', `restoring ${file}`);
   return restoreBundle(deps, bundle);
+}
+
+export async function backupStatus(deps) {
+  const dir = path.join(deps.paths.dataDir, 'backups');
+  const listed = await listBackups(deps);
+  let writable = false;
+  try {
+    await fs.access(deps.paths.dataDir, W_OK);
+    writable = true;
+  } catch (error) {
+    writable = false;
+  }
+  const last = listed.items[0] || null;
+  return {
+    dir,
+    count: listed.items.length,
+    lastAt: last ? last.createdAt : '',
+    lastSize: last ? last.bytes : 0,
+    writable,
+    autoBackupHours: Number(deps.settings.autoBackupHours) || 0,
+  };
 }

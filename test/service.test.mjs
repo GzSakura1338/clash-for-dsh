@@ -192,8 +192,10 @@ test('diagnose reports every check id', async () => {
   const deps = await buildDeps();
   const engine = recordingEngine();
   const report = await diagnose(deps, engine);
-  assert.deepEqual(report.checks.map((check) => check.name), ['binary', 'ports', 'secret', 'profiles', 'controller', 'egress', 'enhance']);
-  assert.deepEqual(Object.keys(report).sort(), ['binaryRecord', 'checks', 'generatedAt', 'lastError', 'logPath', 'logs', 'mode', 'state'].sort());
+  assert.deepEqual(report.checks.map((check) => check.name), ['binary', 'ports', 'secret', 'profiles', 'controller', 'egress', 'enhance', 'backup']);
+  assert.deepEqual(Object.keys(report).sort(), ['backups', 'binaryRecord', 'checks', 'generatedAt', 'lastError', 'logPath', 'logs', 'mode', 'state'].sort());
+  assert.equal(report.backups.writable, true);
+  assert.equal(report.backups.count, 0);
   assert.equal(report.checks[0].detail.includes('recorded='), true);
   assert.deepEqual(report.binaryRecord, { versions: [], updatedAt: null });
   assert.equal(report.logPath, deps.paths.logPath);

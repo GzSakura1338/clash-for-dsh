@@ -4,6 +4,7 @@ import { ENHANCE_STEPS } from '../../enhance/pipeline.js';
 import { getVersion } from '../../control/version.js';
 import { getDelay, getProxies } from '../../control/proxies.js';
 import { binaryRecordSummary } from '../../kernel/binary/record.js';
+import { backupStatus } from './backup.js';
 
 export function logsOf(deps, { level = '', limit = 100 } = {}) {
   const lines = deps.log.tail(limit);
@@ -56,6 +57,8 @@ export async function diagnose(deps, engine, { limit = 100 } = {}) {
 
   push('egress', !engine.egressDrift, engine.egressDrift ? 'drifted' : 'aligned');
   push('enhance', true, ENHANCE_STEPS.join(' > '));
+  const backups = await backupStatus(deps);
+  push('backup', backups.writable, `${backups.count} files${backups.lastAt ? ` last=${backups.lastAt}` : ''} auto=${backups.autoBackupHours}h`);
   const label = state.health.kernel === 'external' ? 'external' : state.health.kernel === 'running' ? 'running' : 'stopped';
   return {
     checks,
@@ -66,6 +69,7 @@ export async function diagnose(deps, engine, { limit = 100 } = {}) {
     logs: deps.log.tail(limit),
     logPath: deps.paths.logPath,
     binaryRecord,
+    backups,
   };
 }
 

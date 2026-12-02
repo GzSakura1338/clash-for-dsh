@@ -1388,3 +1388,64 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   }
   fs.writeFileSync(file, text);
 }
+
+// Settings page: path copying uses the real paths from /config (the legacy
+// version guessed `logs/` and `../cache` and bypassed the clipboard helper).
+{
+  const file = path.join(SRC, 'tabs/settings.js');
+  let text = fs.readFileSync(file, 'utf8');
+  const legacy = `export function copyPath(props, config, kind, t) {
+  var dir = '';
+  if (config) {
+    if (kind === 'config') dir = config.dataDir || '';
+    else if (kind === 'logs') dir = (config.dataDir || '') + '/logs';
+    else if (kind === 'core') dir = (config.dataDir || '') + '/../cache/clash-proxy';
+  }
+  if (!dir) { if (props.notice) props.notice('warning', t('configure')); return; }
+  try {
+    if (navigator && navigator.clipboard) navigator.clipboard.writeText(dir);
+  } catch (error) {}
+  if (props.notice) props.notice('success', dir);
+}`;
+  const fixed = `export function copyPath(props, config, kind, t) {
+  var dir = '';
+  if (config) {
+    if (kind === 'config') dir = config.dataDir || '';
+    else if (kind === 'logs') dir = dirOfFile(config.logPath || '') || (config.dataDir || '');
+    else if (kind === 'core') dir = config.cacheDir || '';
+    else if (kind === 'backup') dir = config.dataDir ? config.dataDir + '/backups' : '';
+  }
+  if (!dir) { if (props.notice) props.notice('warning', t('configure')); return; }
+  copyText(dir).then(function (okay) {
+    if (props.notice) props.notice(okay ? 'success' : 'warning', okay ? dir : t('copyFailed') + ' ' + dir);
+  });
+}`;
+  if (text.includes(legacy)) text = text.replace(legacy, fixed);
+  if (!text.includes("from '../lib/paths.js'")) {
+    text = text.replace("import { exportJson } from '../lib/download.js';",
+      "import { exportJson } from '../lib/download.js';\nimport { copyText } from '../lib/clipboard.js';\nimport { dirOfFile } from '../lib/paths.js';");
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Settings page: a backup directory row sits next to the backup actions.
+{
+  const file = path.join(SRC, 'tabs/settings.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes("'backup'")) {
+    text = text.replace("          createElement(Row, { key: 'backupNow', settings: true, label: t('backupNow'),",
+      "          createElement(Row, { key: 'backupDir', settings: true, label: t('backupDir'),\n            control: createElement(Button, { variant: 'ghost', icon: 'folder', label: t('copy'),\n              onClick: function () { copyPath(props, config, 'backup', t); } }) }),\n          createElement(Row, { key: 'backupNow', settings: true, label: t('backupNow'),",1);
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Copy for the backup directory row.
+{
+  const file = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('backupDir')) {
+    text = text.replace('"backupNow": "立即备份",', '"backupDir": "备份目录",\n    "copyFailed": "复制失败：",\n    "backupNow": "立即备份",');
+    text = text.replace('"backupNow": "Backup now",', '"backupDir": "Backup folder",\n    "copyFailed": "copy failed: ",\n    "backupNow": "Backup now",');
+  }
+  fs.writeFileSync(file, text);
+}

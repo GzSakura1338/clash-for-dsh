@@ -14,6 +14,8 @@ import { TestSitesEditor } from './test-sites-editor.js';
 import { formatMemory, formatTime, plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
 import { exportJson } from '../lib/download.js';
+import { copyText } from '../lib/clipboard.js';
+import { dirOfFile } from '../lib/paths.js';
 export function formFromConfig(config) {
   if (!config) return null;
   return {
@@ -50,14 +52,14 @@ export function copyPath(props, config, kind, t) {
   var dir = '';
   if (config) {
     if (kind === 'config') dir = config.dataDir || '';
-    else if (kind === 'logs') dir = (config.dataDir || '') + '/logs';
-    else if (kind === 'core') dir = (config.dataDir || '') + '/../cache/clash-proxy';
+    else if (kind === 'logs') dir = dirOfFile(config.logPath || '') || (config.dataDir || '');
+    else if (kind === 'core') dir = config.cacheDir || '';
+    else if (kind === 'backup') dir = config.dataDir ? config.dataDir + '/backups' : '';
   }
   if (!dir) { if (props.notice) props.notice('warning', t('configure')); return; }
-  try {
-    if (navigator && navigator.clipboard) navigator.clipboard.writeText(dir);
-  } catch (error) {}
-  if (props.notice) props.notice('success', dir);
+  copyText(dir).then(function (okay) {
+    if (props.notice) props.notice(okay ? 'success' : 'warning', okay ? dir : t('copyFailed') + ' ' + dir);
+  });
 }
 
 export function copyEndpoint(props, t, port, lang) {
