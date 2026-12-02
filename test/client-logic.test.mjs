@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { filterConnections, mergeGroupDelays, orderConnections, sortConnections, sortNodes } from '../client/src/lib/ordering.js';
 import { usageText } from '../client/src/lib/usage.js';
+import { copyText } from '../client/src/lib/clipboard.js';
 
 const nodes = [
   { name: 'HK-01', delay: 90 },
@@ -56,4 +57,21 @@ test('delay merging keeps untouched groups and overwrites the tested one', () =>
   const merged = mergeGroupDelays({ A: { 'JP-01': 10 }, B: {} }, 'B', { 'US-01': 88 });
   assert.deepEqual(merged.A, { 'JP-01': 10 });
   assert.deepEqual(merged.B, { 'US-01': 88 });
+});
+
+test('copyText falls back to execCommand when the clipboard API rejects', async () => {
+  const calls = [];
+  Object.defineProperty(globalThis, 'navigator', {
+    value: { clipboard: { writeText: async () => { throw new Error('denied'); } } },
+    configurable: true
+  });
+  globalThis.document = {
+    body: { appendChild: (node) => calls.push('append'), removeChild: () => calls.push('remove') },
+    createElement: () => ({ style: {}, setAttribute() {}, select() {} }),
+    execCommand: (name) => { calls.push(name); return true; }
+  };
+  assert.equal(await copyText('hello'), true);
+  assert.deepEqual(calls, ['append', 'copy', 'remove']);
+  Reflect.deleteProperty(globalThis, 'navigator');
+  Reflect.deleteProperty(globalThis, 'document');
 });

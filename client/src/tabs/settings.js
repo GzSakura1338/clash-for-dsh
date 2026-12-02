@@ -3,6 +3,7 @@
 
 import { CONFIG_LOG_LEVEL_OPTIONS } from '../core.js';
 import { Glyph } from '../glyphs.js';
+import { copyText } from '../lib/clipboard.js';
 import { includesText } from '../groups.js';
 import { cx, noop, useResource } from '../hooks.js';
 import { checkLabelKey, normalizeConfig, normalizeDiagnose, normalizeError, normalizeTraffic } from '../normalize.js';
@@ -38,7 +39,7 @@ export function splitNoProxyList(text) {
   return String(text || '').split(/[\s,]+/).map(function (item) { return item.trim(); }).filter(Boolean);
 }
 
-export function copyPath(props, config, kind, t) {
+export function copyPath(props, config, kind, t, lang) {
   var dir = '';
   if (config) {
     if (kind === 'config') dir = config.dataDir || '';
@@ -46,20 +47,19 @@ export function copyPath(props, config, kind, t) {
     else if (kind === 'core') dir = (config.dataDir || '') + '/../cache/clash-proxy';
   }
   if (!dir) { if (props.notice) props.notice('warning', t('configure')); return; }
-  try {
-    if (navigator && navigator.clipboard) navigator.clipboard.writeText(dir);
-  } catch (error) {}
-  if (props.notice) props.notice('success', dir);
+  copyText(dir).then(function (okay) {
+    if (props.notice) props.notice(okay ? 'success' : 'warning', okay ? dir : (lang === 'zh' ? '复制失败，请手动复制：' + dir : 'copy failed, copy manually: ' + dir));
+  });
 }
 
 export function copyEndpoint(props, t, port, lang) {
   var url = port ? 'http://127.0.0.1:' + port : '';
   if (!url) { if (props.notice) props.notice('warning', lang === 'zh' ? '端口尚未分配' : 'port not assigned'); return; }
   var label = lang === 'zh' ? '已复制 ' + url : 'copied ' + url;
-  try {
-    if (navigator && navigator.clipboard) navigator.clipboard.writeText(url);
-  } catch (error) {}
-  if (props.notice) props.notice('success', label);
+  copyText(url).then(function (okay) {
+    if (!props.notice) return;
+    props.notice(okay ? 'success' : 'warning', okay ? label : (lang === 'zh' ? '复制失败，请手动复制：' + url : 'copy failed, copy manually: ' + url));
+  });
 }
 
 export function SettingsPage(props) {
@@ -440,9 +440,9 @@ export function SettingsPage(props) {
         settingsCard('advancedSettings', [
           createElement(Row, { key: 'backup', settings: true, label: t('backupSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('open'), onClick: function () { if (props.navigate) props.navigate('subscription'); } }) }),
           createElement(Row, { key: 'config', settings: true, label: t('currentConfig'), control: createElement('span', { className: 'clash-proxy-settings-value' }, t('settingsRuntimePath')) }),
-          createElement(Row, { key: 'configDir', settings: true, label: t('configDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'config', t); } }) }),
-          createElement(Row, { key: 'coreDir', settings: true, label: t('coreDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'core', t); } }) }),
-          createElement(Row, { key: 'logsDir', settings: true, label: t('logsDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'logs', t); } }) }),
+          createElement(Row, { key: 'configDir', settings: true, label: t('configDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'config', t, props.lang); } }) }),
+          createElement(Row, { key: 'coreDir', settings: true, label: t('coreDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'core', t, props.lang); } }) }),
+          createElement(Row, { key: 'logsDir', settings: true, label: t('logsDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'logs', t, props.lang); } }) }),
           createElement(Row, { key: 'updates', settings: true, label: t('checkUpdates'), control: createElement(Button, {
             variant: 'ghost',
             label: coreBehind ? (coreRecorded ? t('coreReady') : t('coreAvailable')) : t('coreLatest'),
