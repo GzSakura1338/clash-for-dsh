@@ -3,6 +3,7 @@
 
 import { MODE_LABEL_KEYS, MODE_VALUES } from '../core.js';
 import { Glyph, failedGroupIcons } from '../glyphs.js';
+import { TunnelsCard } from './tunnels-card.js';
 import { groupChildren, groupPlainNodes, groupsByName, includesText, nodeChips } from '../groups.js';
 import { cx, scrollToRef, useResource } from '../hooks.js';
 import { normalizeDelays, normalizeError, normalizeProxies, statusIsOn } from '../normalize.js';
@@ -302,6 +303,7 @@ export function ProxiesPage(props) {
   return createElement(Fragment, null,
     createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),
     createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),
+    createElement(TunnelsCard, { t: t, refreshToken: props.refreshToken }),
     createElement('div', { className: 'clash-proxy-page-tools clash-proxy-page-actions' },
       createElement(Segmented, {
         small: true,

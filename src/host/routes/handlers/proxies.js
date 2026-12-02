@@ -78,3 +78,7 @@ export const proxyRoutes = [
 export const geoRoutes = [
   { method: 'POST', path: 'geo/update', timeoutMs: 60000, handler: ({ service }) => service.updateGeo() }
 ];
+
+export const tunnelRoutes = [
+  { method: 'GET', path: 'tunnels', timeoutMs: 10000, handler: ({ service }) => service.getTunnels() }
+];

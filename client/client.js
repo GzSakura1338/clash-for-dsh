@@ -2412,6 +2412,14 @@ let MESSAGES = {
     "settingsMemory": "内存占用",
     "settingsMemoryHint": "刷新页面或点击刷新时更新",
     "cardProxies": "节点组",
+    "cardTunnels": "隧道",
+    "cardTunnelsHint": "运行配置中的 tunnels 条目",
+    "tunnelValid": "有效",
+    "tunnelInvalid": "不可用",
+    "cardTunnels": "Tunnels",
+    "cardTunnelsHint": "Tunnel entries of the running config",
+    "tunnelValid": "valid",
+    "tunnelInvalid": "unusable",
     "cardProxiesHint": "点击节点即可切换；可对每个分组单独测速"
   },
   "en": {
@@ -5467,6 +5475,7 @@ return __exports(["SubscriptionPage"]);
 
 var { MODE_LABEL_KEYS, MODE_VALUES } = __req("core.js");
 var { Glyph, failedGroupIcons } = __req("glyphs.js");
+var { TunnelsCard } = __req("tabs/tunnels-card.js");
 var { groupChildren, groupPlainNodes, groupsByName, includesText, nodeChips } = __req("groups.js");
 var { cx, scrollToRef, useResource } = __req("hooks.js");
 var { normalizeDelays, normalizeError, normalizeProxies, statusIsOn } = __req("normalize.js");
@@ -5766,6 +5775,7 @@ function ProxiesPage(props) {
   return createElement(Fragment, null,
     createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),
     createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),
+    createElement(TunnelsCard, { t: t, refreshToken: props.refreshToken }),
     createElement('div', { className: 'clash-proxy-page-tools clash-proxy-page-actions' },
       createElement(Segmented, {
         small: true,
@@ -6919,6 +6929,58 @@ function TestPage(props) {
 // ------------------------------------------------------------- settings page
 
 return __exports(["TestPage"]);
+  };
+  __defs["tabs/tunnels-card.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+var { Card, Chip, MonoPath } = __req("primitives.js");
+var { createElement, useCallback, useEffect, useState } = __req("react.js");
+var { apiGet } = __req("transport.js");
+
+function TunnelsCard(props) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const load = useCallback(function () {
+    apiGet('/tunnels').then(function (result) { setData(result); setError(null); })
+      .catch(function (err) { setError(err); });
+  }, []);
+  useEffect(function () { load(); }, [load, props.refreshToken]);
+  if (!data || !data.total) return null;
+  const t = props.t;
+  return createElement(Card, {
+    title: t('cardTunnels'),
+    subtitle: t('cardTunnelsHint'),
+    icon: 'info',
+    className: 'clash-proxy-tunnels-card',
+    actions: createElement(Chip, {
+      label: data.valid + ' / ' + data.total,
+      tone: data.valid === data.total ? 'success' : 'warning'
+    })
+  },
+    error ? createElement('div', { className: 'clash-proxy-card-body' }, error.message) : null,
+    createElement('div', { className: 'clash-proxy-tunnels' },
+      data.tunnels.map(function (tunnel, index) {
+        return createElement('div', {
+          key: String(index),
+          className: 'clash-proxy-tunnel-row',
+          'data-clash-tunnel': tunnel.proxy + ':' + tunnel.port
+        },
+          createElement('div', { className: 'clash-proxy-tunnel-main' },
+            createElement('span', { className: 'clash-proxy-tunnel-name' }, tunnel.proxy || '—'),
+            createElement(Chip, {
+              label: tunnel.valid ? t('tunnelValid') : t('tunnelInvalid'),
+              tone: tunnel.valid ? 'success' : 'error'
+            })
+          ),
+          createElement('div', { className: 'clash-proxy-tunnel-sub' },
+            createElement(MonoPath, { text: (tunnel.address || '—') + ':' + tunnel.port + ' → ' + (tunnel.target || '—') })
+          )
+        );
+      })
+    )
+  );
+}
+
+return __exports(["TunnelsCard"]);
   };
   __defs["tabs/unlock.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };

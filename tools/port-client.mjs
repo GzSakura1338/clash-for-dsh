@@ -1203,3 +1203,31 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   }
   fs.writeFileSync(settingsFile, rows);
 }
+
+// Proxies page: the tunnels the running config ships with.
+{
+  const file = path.join(SRC, 'tabs/proxies.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('TunnelsCard')) {
+    text = text.replace(
+      "import { Glyph, failedGroupIcons } from '../glyphs.js';",
+      "import { Glyph, failedGroupIcons } from '../glyphs.js';\nimport { TunnelsCard } from './tunnels-card.js';",
+    );
+    text = text.replace(
+      "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),",
+      "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),\n    createElement(TunnelsCard, { t: t, refreshToken: props.refreshToken }),",
+    );
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Copy for the tunnels card.
+{
+  const file = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('cardTunnels')) {
+    text = text.replace('"cardProxiesHint": "', '"cardTunnels": "隧道",\n    "cardTunnelsHint": "运行配置中的 tunnels 条目",\n    "tunnelValid": "有效",\n    "tunnelInvalid": "不可用",\n    "cardProxiesHint": "');
+    text = text.replace('"cardProxiesHint": "', '"cardTunnels": "Tunnels",\n    "cardTunnelsHint": "Tunnel entries of the running config",\n    "tunnelValid": "valid",\n    "tunnelInvalid": "unusable",\n    "cardProxiesHint": "');
+  }
+  fs.writeFileSync(file, text);
+}

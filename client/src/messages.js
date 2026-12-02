@@ -429,6 +429,14 @@ export let MESSAGES = {
     "settingsMemory": "内存占用",
     "settingsMemoryHint": "刷新页面或点击刷新时更新",
     "cardProxies": "节点组",
+    "cardTunnels": "隧道",
+    "cardTunnelsHint": "运行配置中的 tunnels 条目",
+    "tunnelValid": "有效",
+    "tunnelInvalid": "不可用",
+    "cardTunnels": "Tunnels",
+    "cardTunnelsHint": "Tunnel entries of the running config",
+    "tunnelValid": "valid",
+    "tunnelInvalid": "unusable",
     "cardProxiesHint": "点击节点即可切换；可对每个分组单独测速"
   },
   "en": {
