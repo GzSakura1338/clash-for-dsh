@@ -2133,6 +2133,7 @@ let MESSAGES = {
     "themeSystem": "系统",
     "searchSettings": "搜索设置",
     "systemSettings": "系统设置",
+    "runningMode": "运行模式",
     "basicSettings": "Verge 基础设置",
     "advancedSettings": "Verge 高级设置",
     "clashSettings": "Clash 设置",
@@ -2539,6 +2540,7 @@ let MESSAGES = {
     "themeSystem": "System",
     "searchSettings": "Search settings",
     "systemSettings": "System settings",
+    "runningMode": "Running mode",
     "basicSettings": "Verge basic settings",
     "advancedSettings": "Verge advanced settings",
     "clashSettings": "Clash settings",
@@ -5864,6 +5866,9 @@ function copyEndpoint(props, t, port, lang) {
 
 function SettingsPage(props) {
   var t = props.t;
+  var status = props.status;
+  var systemResource = useResource(useCallback(function () { return apiGet('/system'); }, [props.refreshToken]), [props.refreshToken]);
+  var system = systemResource.data || null;
   var [settingsQuery, setSettingsQuery] = useState('');
   var showNotice = props.notice || noop;
   var [busy, setBusy] = useState('');
@@ -6199,6 +6204,8 @@ function SettingsPage(props) {
     createElement('div', { className: cx('clash-proxy-settings', settingsQuery.trim() ? 'is-filtered' : null) },
       createElement('div', { className: 'clash-proxy-settings-column' },
         settingsCard('systemSettings', [
+          createElement(Row, { key: 'runningMode', settings: true, label: t('runningMode'), control: createElement('span', { className: 'clash-proxy-settings-value' }, status ? (status.state === 'running' ? 'Sidecar' : status.state === 'external' ? 'External' : t('disabled')) : t('noneDash')) }),
+          createElement(Row, { key: 'platform', settings: true, label: t('fieldSystem'), control: createElement('span', { className: 'clash-proxy-settings-value' }, system ? system.platform + ' ' + system.arch : t('noneDash')) }),
           readonlySwitch('tunMode'), readonlySwitch('systemProxy'),
           switchRow('autoStart', 'settingsAutoStart'), readonlySwitch('silentLaunch')
         ]),

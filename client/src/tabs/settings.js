@@ -64,6 +64,9 @@ export function copyEndpoint(props, t, port, lang) {
 
 export function SettingsPage(props) {
   var t = props.t;
+  var status = props.status;
+  var systemResource = useResource(useCallback(function () { return apiGet('/system'); }, [props.refreshToken]), [props.refreshToken]);
+  var system = systemResource.data || null;
   var [settingsQuery, setSettingsQuery] = useState('');
   var showNotice = props.notice || noop;
   var [busy, setBusy] = useState('');
@@ -399,6 +402,8 @@ export function SettingsPage(props) {
     createElement('div', { className: cx('clash-proxy-settings', settingsQuery.trim() ? 'is-filtered' : null) },
       createElement('div', { className: 'clash-proxy-settings-column' },
         settingsCard('systemSettings', [
+          createElement(Row, { key: 'runningMode', settings: true, label: t('runningMode'), control: createElement('span', { className: 'clash-proxy-settings-value' }, status ? (status.state === 'running' ? 'Sidecar' : status.state === 'external' ? 'External' : t('disabled')) : t('noneDash')) }),
+          createElement(Row, { key: 'platform', settings: true, label: t('fieldSystem'), control: createElement('span', { className: 'clash-proxy-settings-value' }, system ? system.platform + ' ' + system.arch : t('noneDash')) }),
           readonlySwitch('tunMode'), readonlySwitch('systemProxy'),
           switchRow('autoStart', 'settingsAutoStart'), readonlySwitch('silentLaunch')
         ]),

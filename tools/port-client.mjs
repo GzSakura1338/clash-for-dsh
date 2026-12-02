@@ -918,3 +918,28 @@ systemMessages = systemMessages.replace('    "fieldEgress": "出口策略",',
 systemMessages = systemMessages.replace('    "fieldEgress": "Egress policy",',
   '    "fieldEgress": "Egress policy",\n    "fieldSystem": "System",\n    "fieldMemory": "Memory",');
 fs.writeFileSync(messagesPath, systemMessages);
+
+// Settings page: report the running mode and host platform like Clash Verge.
+let settingsExtra = fs.readFileSync(path.join(SRC, 'tabs/settings.js'), 'utf8');
+settingsExtra = settingsExtra.replace(
+  "        settingsCard('systemSettings', [",
+  "        settingsCard('systemSettings', [",
+);
+settingsExtra = settingsExtra.replace(
+  "          readonlySwitch('tunMode'), readonlySwitch('systemProxy'),",
+  `          createElement(Row, { key: 'runningMode', settings: true, label: t('runningMode'), control: createElement('span', { className: 'clash-proxy-settings-value' }, status ? (status.state === 'running' ? 'Sidecar' : status.state === 'external' ? 'External' : t('disabled')) : t('noneDash')) }),
+          createElement(Row, { key: 'platform', settings: true, label: t('fieldSystem'), control: createElement('span', { className: 'clash-proxy-settings-value' }, system ? system.platform + ' ' + system.arch : t('noneDash')) }),
+          readonlySwitch('tunMode'), readonlySwitch('systemProxy'),`,
+);
+settingsExtra = settingsExtra.replace(
+  "  var t = props.t;",
+  "  var t = props.t;\n  var status = props.status;\n  var systemResource = useResource(useCallback(function () { return apiGet('/system'); }, [props.refreshToken]), [props.refreshToken]);\n  var system = systemResource.data || null;",
+);
+fs.writeFileSync(path.join(SRC, 'tabs/settings.js'), settingsExtra);
+
+let settingsMessages = fs.readFileSync(messagesPath, 'utf8');
+settingsMessages = settingsMessages.replace('    "systemSettings": "系统设置",',
+  '    "systemSettings": "系统设置",\n    "runningMode": "运行模式",');
+settingsMessages = settingsMessages.replace('    "systemSettings": "System settings",',
+  '    "systemSettings": "System settings",\n    "runningMode": "Running mode",');
+fs.writeFileSync(messagesPath, settingsMessages);
