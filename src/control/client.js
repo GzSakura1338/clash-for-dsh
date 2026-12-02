@@ -25,6 +25,10 @@ export class ControllerClient {
     return this.request('PUT', path, body);
   }
 
+  post(path, body) {
+    return this.request('POST', path, body);
+  }
+
   patch(path, body) {
     return this.request('PATCH', path, body);
   }

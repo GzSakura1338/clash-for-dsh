@@ -2268,6 +2268,8 @@ let MESSAGES = {
     "webInterface": "网页界面",
     "clashCore": "Clash 内核",
     "updateGeoData": "更新 GeoData",
+    "geoUpdated": "已请求更新 GeoData",
+    "geoUpdateFailed": "GeoData 更新失败",
     "trafficTunnels": "流量隧道管理",
     "copyEnvType": "复制环境变量",
     "copyEnvHint": "选择 shell 后把 http(s)_proxy 复制到剪贴板",
@@ -2699,6 +2701,8 @@ let MESSAGES = {
     "webInterface": "Web interface",
     "clashCore": "Clash core",
     "updateGeoData": "Update GeoData",
+    "geoUpdated": "GeoData update requested",
+    "geoUpdateFailed": "GeoData update failed",
     "trafficTunnels": "Traffic tunnels",
     "copyEnvType": "Copy env vars",
     "copyEnvHint": "Pick a shell to copy the proxy variables to the clipboard",
@@ -6441,7 +6445,12 @@ function SettingsPage(props) {
           createElement(Row, { key: 'external', settings: true, label: t('externalController'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: props.status && props.status.controllerPort ? 'http://127.0.0.1:' + props.status.controllerPort : t('configure'), onClick: function () { copyEndpoint(props, t, props.status && props.status.controllerPort, props.lang); } }) }),
           createElement(Row, { key: 'webui', settings: true, label: t('webInterface'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: 'http://127.0.0.1:' + ((props.status && props.status.mixedPort) || 0), onClick: function () { copyEndpoint(props, t, (props.status && props.status.mixedPort) || 0, props.lang); } }) }),
           createElement(CoreRow, { key: 'core', t: t, lang: props.lang, status: props.status, refresh: props.refresh }),
-          createElement(Row, { key: 'geo', settings: true, label: t('updateGeoData'), control: createElement(Button, { variant: 'ghost', label: t('update'), onClick: function () { props.refresh(); } }) }),
+          createElement(Row, { key: 'geo', settings: true, label: t('updateGeoData'), control: createElement(Button, { variant: 'ghost', label: t('update'),
+            onClick: function () {
+              apiPost('/geo/update', {}).then(function (result) {
+                if (props.notice) props.notice(result && result.ok ? 'success' : 'error', result && result.ok ? t('geoUpdated') : t('geoUpdateFailed'));
+              });
+            } }), }),
           createElement(Row, { key: 'tunnels', settings: true, label: t('trafficTunnels'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: function () {} }) })
         ])
       ),

@@ -8,3 +8,8 @@ export async function patchConfigs(client, patch) {
   await client.patch('/configs', body);
   return body;
 }
+
+export async function updateGeo(client) {
+  await client.post('/configs/geo', {});
+  return { updated: true, requestedAt: new Date().toISOString() };
+}

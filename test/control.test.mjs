@@ -9,7 +9,7 @@ import { getRules, setMode } from '../src/control/rules.js';
 import { getRuleProviders, updateRuleProvider } from '../src/control/providers.js';
 import { getConnections, closeConnection, closeConnections } from '../src/control/connections.js';
 import { getTraffic } from '../src/control/traffic.js';
-import { getConfigs, patchConfigs } from '../src/control/configs.js';
+import { getConfigs, patchConfigs, updateGeo } from '../src/control/configs.js';
 import { isPortFree, pickFreePort } from '../src/control/ports.js';
 
 async function startFakeController(handler) {
@@ -245,4 +245,18 @@ test('closeConnections closes the matching ids only', async () => {
   } finally {
     await fake.close();
   }
+});
+
+test('updateGeo posts to the controller geo endpoint', async () => {
+  const seen = [];
+  const client = new ControllerClient({
+    baseUrl: 'http://127.0.0.1:9',
+    fetchImpl: async (url, init) => {
+      seen.push([init.method, new URL(url).pathname]);
+      return new Response(null, { status: 204 });
+    }
+  });
+  const result = await updateGeo(client);
+  assert.equal(result.updated, true);
+  assert.deepEqual(seen, [['POST', '/configs/geo']]);
 });

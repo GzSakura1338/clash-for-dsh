@@ -6,6 +6,7 @@ import * as profileEdit from './ops/profile-edit.js';
 import * as control from './ops/control.js';
 import * as controlWrite from './ops/control-write.js';
 import { logsOf, testProxy, diagnose } from './ops/diagnose.js';
+import { geoUpdate } from './ops/maintenance.js';
 import * as diagnoseOps from './ops/diagnose.js';
 import { unlockOf, networkOf } from './ops/media.js';
 import { exportBundle, restoreBundle } from './ops/backup.js';
@@ -193,6 +194,10 @@ export class ClashProxyService {
 
   systemInfo() {
     return systemInfo();
+  }
+
+  async updateGeo() {
+    return this.#deps.locks.run(['kernel'], () => geoUpdate(this.#deps, this.#engine));
   }
 
   async testProxy(body) {

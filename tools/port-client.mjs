@@ -1135,3 +1135,28 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   }
   fs.writeFileSync(file, text);
 }
+
+// Settings page: "update geo data" asks the controller to refresh its geo
+// databases instead of just reloading the panel.
+{
+  const file = path.join(SRC, 'tabs/settings.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes("'/geo/update'")) {
+    text = text.replace(
+      "          createElement(Row, { key: 'geo', settings: true, label: t('updateGeoData'), control: createElement(Button, { variant: 'ghost', label: t('update'), onClick: function () { props.refresh(); } }) }),",
+      "          createElement(Row, { key: 'geo', settings: true, label: t('updateGeoData'), control: createElement(Button, { variant: 'ghost', label: t('update'),\n            onClick: function () {\n              apiPost('/geo/update', {}).then(function (result) {\n                if (props.notice) props.notice(result && result.ok ? 'success' : 'error', result && result.ok ? t('geoUpdated') : t('geoUpdateFailed'));\n              });\n            } }), }),",
+    );
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Copy for the geo update row.
+{
+  const file = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('geoUpdated')) {
+    text = text.replace('"updateGeoData": "更新 GeoData"', '"updateGeoData": "更新 GeoData",\n    "geoUpdated": "已请求更新 GeoData",\n    "geoUpdateFailed": "GeoData 更新失败"');
+    text = text.replace('"updateGeoData": "Update GeoData"', '"updateGeoData": "Update GeoData",\n    "geoUpdated": "GeoData update requested",\n    "geoUpdateFailed": "GeoData update failed"');
+  }
+  fs.writeFileSync(file, text);
+}

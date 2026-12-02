@@ -2,7 +2,7 @@
 
 任何实现改动必须先改本文件，再改代码；契约与代码不一致视为缺陷。
 
-## 5.1 HTTP 路由（目标态 29 条 + 重构后增量 8 条，实现共 37 条）
+## 5.1 HTTP 路由（目标态 29 条 + 重构后增量 8 条，实现共 38 条）
 
 前缀 `/dsh-clash-proxy/api`，全部返回 `{ok:true,data}` / `{ok:false,error:{code,message}}`，头固定 `cache-control:no-store`、`x-content-type-options:nosniff`、`x-dsh-clash-rev:<state rev>`。
 
@@ -57,6 +57,7 @@
 | 30 | GET | `rules/providers` | – | 30s | – | 规则提供者清单（`/providers/rules` 映射，`name/type/behavior/format/count/updatedAt`） |
 | 31 | PUT | `rules/providers/:name` | ✓ | 30s | – | 触发单个提供者更新（名做 `encodeURIComponent`，空名 `E_CONFIG_VALUE`） |
 | 32 | POST | `core/update` | ✓ | 120s | – | 按 `config.binaryVersion` 下载内核并写 `binary.json` |
+| 33 | POST | `geo/update` | ✓ | 60s | – | 调控制器 `POST /configs/geo` 让 mihomo 重新下载 geo 数据库 |
 | 33 | GET | `system` | – | 5s | – | 宿主信息（`platform/arch/release/hostname/cpuModel/cpuCount/memoryBytes/uptimeSeconds/nodeVersion`） |
 | 34 | GET | `network/ip` | – | 20s | – | 经 Cloudflare trace 取出口 IP/国家/接入点/WARP |
 | 35 | POST | `media/unlock` | ✓ | 60s | `{only?}` | 13 站解锁检测（并发 4、单站 15s） |
