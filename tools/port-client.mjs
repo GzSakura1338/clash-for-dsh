@@ -1470,6 +1470,26 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   fs.writeFileSync(messages, mtext);
 }
 
+// Search box: clear the query and its flags in one click, everywhere the
+// filter is used (connections, rules, logs).
+{
+  const file = path.join(SRC, 'tabs/connections.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('data-clash-filter-clear')) {
+    text = text.replace("        }, flag[0]);\n      })\n    )",
+      "        }, flag[0]);\n      })\n    ),\n    props.value || Object.keys(props.flags || {}).some(function (key) { return props.flags[key]; })\n      ? createElement('button', { type: 'button', className: 'clash-proxy-filter-clear', 'data-clash-filter-clear': '1',\n        title: props.t('clearFilter'), 'aria-label': props.t('clearFilter'),\n        onClick: function () { props.onChange(''); props.onFlags({}); } },\n        createElement(Glyph, { name: 'close', size: 13 }))\n      : null", 1);
+  }
+  fs.writeFileSync(file, text);
+
+  const messages = path.join(SRC, 'messages.js');
+  let mtext = fs.readFileSync(messages, 'utf8');
+  if (!mtext.includes('clearFilter')) {
+    mtext = mtext.replace('"filterRegex": "正则表达式",', '"clearFilter": "清空筛选",\n    "filterRegex": "正则表达式",');
+    mtext = mtext.replace('"filterRegex": "Regular expression",', '"clearFilter": "Clear filter",\n    "filterRegex": "Regular expression",');
+  }
+  fs.writeFileSync(messages, mtext);
+}
+
 // Log lines: our logger writes "<time> <LEVEL> [scope] message"; parse that
 // shape so the panel knows the real level and scope.
 {
@@ -1677,6 +1697,10 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
 {
   const file = path.join(SRC, 'css.js');
   let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('clash-proxy-filter-clear')) {
+    text = text.replace("export let PANEL_CSS = [\n",
+      "export let PANEL_CSS = [\n  '.clash-proxy-filter-clear { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--background-color); color: var(--clash-text-3); cursor: pointer; }',\n  '.clash-proxy-filter-clear:hover { color: var(--clash-text-1); border-color: var(--primary-main); }',\n", 1);
+  }
   if (!text.includes('clash-proxy-rule-count')) {
     text = text.replace("export let PANEL_CSS = [\n",
       "export let PANEL_CSS = [\n  '.clash-proxy-rule-count { margin-left: auto; font-size: 12px; color: var(--clash-text-3); font-variant-numeric: tabular-nums; }',\n", 1);

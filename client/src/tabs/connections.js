@@ -332,7 +332,13 @@ export function SearchFilter(props) {
           }
         }, flag[0]);
       })
-    )
+    ),
+    props.value || Object.keys(props.flags || {}).some(function (key) { return props.flags[key]; })
+      ? createElement('button', { type: 'button', className: 'clash-proxy-filter-clear', 'data-clash-filter-clear': '1',
+        title: props.t('clearFilter'), 'aria-label': props.t('clearFilter'),
+        onClick: function () { props.onChange(''); props.onFlags({}); } },
+        createElement(Glyph, { name: 'close', size: 13 }))
+      : null
   );
 }
 
