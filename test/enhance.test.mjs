@@ -202,3 +202,31 @@ test('useSort moves control-plane keys first and collection keys last', () => {
   assert.equal(useSort(null), null);
   assert.deepEqual(useSort({}), {});
 });
+
+test('profile option merge and script run through applyMerge and the sandbox', async () => {
+  const paths = await tmpPaths();
+  const store = new ProfileStore({ paths, log: quietLog() });
+  await store.load();
+  const base = await store.create({ type: 'local', name: 'base', file: 'base.yaml' });
+  await store.writeFile(base.uid, 'proxies:\n  - {name: node, type: ss, server: 1.2.3.4, port: 8388, cipher: aes-128-gcm, password: p}\n');
+  const overlay = await store.create({ type: 'merge', name: 'extra' });
+  await store.writeFile(overlay.uid, 'Mixed-Port: 9999\ndns:\n  fake-ip-range: 198.18.0.1/16\n');
+  const script = await store.create({ type: 'script', name: 'tag' });
+  await store.writeFile(script.uid, 'function main(config) { config.tagged = true; return config; }\n');
+  await store.setCurrent(base.uid);
+  await store.patch(base.uid, { option: { merge: overlay.uid, script: script.uid } });
+
+  const result = await enhance({
+    base: { proxies: [] },
+    store,
+    settings: { clashMode: 'rule', logLevel: 'info' },
+    ports: { mixed: 7890, controller: 9090, controllerSecret: 's3cret' },
+  });
+
+  assert.equal(result.errors.length, 0);
+  assert.ok(result.notes.some((note) => note === `merge(profile) <- ${overlay.uid}`));
+  assert.ok(result.notes.some((note) => note === `script(profile) <- ${script.uid}`));
+  assert.equal(result.config.tagged, true);
+  assert.equal(result.config.dns['fake-ip-range'], '198.18.0.1/16');
+  assert.equal(result.config['mixed-port'], 7890);
+});

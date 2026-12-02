@@ -81,3 +81,5 @@
 | 特权服务进程 | 无 init 系统与提权模型；DSH 插件本身就跑在用户态 | 只保留子进程 supervisor；不实现 IPC 协议 |
 | `verge://` 事件推送 | DSH 客户端走 HTTP 轮询，无宿主事件总线 | 用 `x-dsh-clash-refresh` 响应头 + ETag 语义替代（`05-contracts.md §5.6`） |
 | 系统级恢复兜底（GuardMonitor） | 依赖桌面 OS 代理守卫 | 以"进程内期望值校验 + 失败时清理 env"替代（`06-runtime.md §6.7`） |
+
+- G12（重构期回归，已修）：`enhance/pipeline.js` 的 profile overlay 段在 round 95 切到 `applyMerge` 时仍调用已删除的 `mergeDeep`，只要当前 profile 带 `option.merge` 就会 `ReferenceError`；现有用例未覆盖该路径故一直为绿。现状：改为 `applyMerge`，并由 `test/enhance.test.mjs` 的「profile option merge and script run through applyMerge and the sandbox」锁定（含 `notes` 文案与 `option.script` 沙箱结果）。
