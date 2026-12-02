@@ -1,10 +1,12 @@
+import { compareDelay } from './node-filter.js';
+
 export const SORT_MODES = ['default', 'delay', 'name'];
 
 export function sortNodes(nodes, mode, delayOf) {
   const list = Array.isArray(nodes) ? nodes.slice() : [];
   if (mode === 'delay') {
     const read = typeof delayOf === 'function' ? delayOf : () => Infinity;
-    return list.sort((a, b) => (read(a) || Infinity) - (read(b) || Infinity));
+    return list.sort((a, b) => compareDelay(read(a), read(b), 10000));
   }
   if (mode === 'name') return list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
   return list;
@@ -48,7 +50,9 @@ export function visibleNodeChips(nodes, options) {
   const opts = options || {};
   const delayOf = typeof opts.delayOf === 'function' ? opts.delayOf : () => 0;
   let next = list;
-  if (opts.query && typeof opts.matches === 'function') {
+  if (typeof opts.matcher === 'function') {
+    next = next.filter((node) => opts.matcher(node));
+  } else if (opts.query && typeof opts.matches === 'function') {
     next = next.filter((node) => opts.matches(node.name, opts.query));
   }
   if (opts.hideUnavailable) {

@@ -14,6 +14,8 @@ const MARKERS = [
   ['railPinned', 'client/src/panel.js', '侧栏窄栏固定'],
   ['accentStyle', 'client/src/panel.js', '主题色变量'],
   ['hideUnavailable', 'client/src/tabs/proxies.js', '隐藏不可用节点'],
+  ['matchNode', 'client/src/tabs/proxies.js', '节点查询语法（delay/type）'],
+  ['nodeQueryHint', 'client/src/tabs/proxies.js', '查询语法提示'],
   ['kvTitle', 'client/src/primitives.js', 'hover title on a key value row'],
   ['data-clash-egress-check', 'client/src/tabs/home.js', 'manual egress re-check button'],
   ['openNodeMenu', 'client/src/tabs/proxies.js', '节点右键菜单'],

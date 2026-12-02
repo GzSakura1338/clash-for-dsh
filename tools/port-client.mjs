@@ -1820,10 +1820,10 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   const messages = path.join(SRC, 'messages.js');
   let mtext = fs.readFileSync(messages, 'utf8');
   if (!mtext.includes('"kernelSettings": "内核设置"')) {
-    mtext = mtext.replace('"hintKernel": "控制 mihomo 内核进程",', '"egressGeneration": "代数", "egressCheck": "校验出口",\n    "egressCheckDone": "出口策略已对齐",\n    "kernelSettings": "内核设置",\n    "hintKernel": "控制 mihomo 内核进程",');
+    mtext = mtext.replace('"hintKernel": "控制 mihomo 内核进程",', '"egressGeneration": "代数", "egressCheck": "校验出口", "nodeQueryHint": "支持 delay>500、delay=timeout、delay=error、type=trojan",\n    "egressCheckDone": "出口策略已对齐",\n    "kernelSettings": "内核设置",\n    "hintKernel": "控制 mihomo 内核进程",');
   }
   if (!mtext.includes('"kernelSettings": "Core settings"')) {
-    mtext = mtext.replace('"hintKernel": "Control the mihomo kernel process",', '"egressGeneration": "generation", "egressCheck": "Check egress",\n    "egressCheckDone": "Egress policy is aligned",\n    "kernelSettings": "Core settings",\n    "hintKernel": "Control the mihomo kernel process",');
+    mtext = mtext.replace('"hintKernel": "Control the mihomo kernel process",', '"egressGeneration": "generation", "egressCheck": "Check egress", "nodeQueryHint": "Accepts delay>500, delay=timeout, delay=error and type=trojan",\n    "egressCheckDone": "Egress policy is aligned",\n    "kernelSettings": "Core settings",\n    "hintKernel": "Control the mihomo kernel process",');
   }
   fs.writeFileSync(messages, mtext);
 }
@@ -2046,7 +2046,7 @@ export function Button(props) {
   const file = path.join(SRC, 'tabs/proxies.js');
   let text = fs.readFileSync(file, 'utf8');
   if (!text.includes('visibleNodeChips')) {
-    text = text.replace("import { sortNodes } from '../lib/ordering.js';", "import { sortNodes, visibleNodeChips } from '../lib/ordering.js';");
+    text = text.replace("import { sortNodes } from '../lib/ordering.js';", "import { sortNodes, visibleNodeChips } from '../lib/ordering.js';\nimport { matchNode } from '../lib/node-filter.js';");
     text = text.replace(`    if (searchGroup === group.name && nodeQuery) {
       nodes = nodes.filter(function (node) { return includesText(node.name, nodeQuery); });
     }
@@ -2055,12 +2055,17 @@ export function Button(props) {
     }`,
 `    if ((searchGroup === group.name && nodeQuery) || hideUnavailable[group.name]) {
       nodes = visibleNodeChips(nodes, {
+        matcher: searchGroup === group.name && nodeQuery
+          ? function (node) { return matchNode(node, nodeQuery, { delayOf: function (entry) { return groupNodeDelay(overlay, group.name, entry); } }); }
+          : undefined,
         query: searchGroup === group.name ? nodeQuery : '',
         matches: includesText,
         hideUnavailable: !!hideUnavailable[group.name],
         delayOf: function (node) { return groupNodeDelay(overlay, group.name, node); }
       });
     }`);
+    text = text.replace("value: nodeQuery, placeholder: t('findNode'), ariaLabel: t('findNode'),",
+      "value: nodeQuery, placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'),");
   }
   fs.writeFileSync(file, text);
 }

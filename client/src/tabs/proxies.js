@@ -13,6 +13,7 @@ import { Fragment, createElement, useCallback, useEffect, useRef, useState } fro
 import { plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
 import { sortNodes, visibleNodeChips } from '../lib/ordering.js';
+import { matchNode } from '../lib/node-filter.js';
 import { ProxyHead } from './proxy-head.js';
 export function groupNodeDelay(overlay, groupName, node) {
   var bucket = overlay[groupName];
@@ -270,6 +271,9 @@ export function ProxiesPage(props) {
     });
     if ((searchGroup === group.name && nodeQuery) || hideUnavailable[group.name]) {
       nodes = visibleNodeChips(nodes, {
+        matcher: searchGroup === group.name && nodeQuery
+          ? function (node) { return matchNode(node, nodeQuery, { delayOf: function (entry) { return groupNodeDelay(overlay, group.name, entry); } }); }
+          : undefined,
         query: searchGroup === group.name ? nodeQuery : '',
         matches: includesText,
         hideUnavailable: !!hideUnavailable[group.name],
@@ -326,7 +330,7 @@ export function ProxiesPage(props) {
         )
       ),
       expanded && searchGroup === group.name ? createElement(Input, {
-        value: nodeQuery, placeholder: t('findNode'), ariaLabel: t('findNode'),
+        value: nodeQuery, placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'),
         onChange: function (event) { setNodeQuery(event.target.value); }
       }) : null,
       expanded && children.length ? createElement('div', { className: 'clash-proxy-subgrid' },
