@@ -895,3 +895,26 @@ exportMessages = exportMessages.replace('    "connTotals": "累计流量",',
 exportMessages = exportMessages.replace('    "connTotals": "Traffic totals",',
   '    "connTotals": "Traffic totals",\n    "exportConnections": "Export connections",');
 fs.writeFileSync(messagesPath, exportMessages);
+
+// Home system card: Clash Verge reports the host OS and architecture, which the
+// container host answers from node:os through GET /system.
+home = fs.readFileSync(homePath, 'utf8');
+home = home.replace(
+  " var subscription = status && status.subscription;",
+  " var systemResource = useResource(useCallback(function () { return apiGet('/system'); }, [props.refreshToken]), [props.refreshToken]);\n  var system = systemResource.data || null;\n  var subscription = status && status.subscription;",
+);
+home = home.replace(
+  "        createElement(KV, {\n          k: t('settingsDataDir'),",
+  `        createElement(KV, { k: t('fieldSystem'), v: system ? system.platform + ' ' + system.release + ' / ' + system.arch : t('noneDash') }),
+        createElement(KV, { k: t('fieldMemory'), v: system ? formatBytes(system.memoryBytes) : t('noneDash') }),
+        createElement(KV, {
+          k: t('settingsDataDir'),`,
+);
+fs.writeFileSync(homePath, home);
+
+let systemMessages = fs.readFileSync(messagesPath, 'utf8');
+systemMessages = systemMessages.replace('    "fieldEgress": "出口策略",',
+  '    "fieldEgress": "出口策略",\n    "fieldSystem": "系统",\n    "fieldMemory": "内存",');
+systemMessages = systemMessages.replace('    "fieldEgress": "Egress policy",',
+  '    "fieldEgress": "Egress policy",\n    "fieldSystem": "System",\n    "fieldMemory": "Memory",');
+fs.writeFileSync(messagesPath, systemMessages);

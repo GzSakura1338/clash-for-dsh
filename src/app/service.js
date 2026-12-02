@@ -9,6 +9,7 @@ import { logsOf, testProxy, diagnose } from './ops/diagnose.js';
 import * as diagnoseOps from './ops/diagnose.js';
 import { unlockOf, networkOf } from './ops/media.js';
 import { exportBundle, restoreBundle } from './ops/backup.js';
+import { systemInfo } from './ops/system.js';
 
 export class ClashProxyService {
   #deps;
@@ -182,6 +183,10 @@ export class ClashProxyService {
 
   networkIp() {
     return networkOf(this.#deps);
+  }
+
+  systemInfo() {
+    return systemInfo();
   }
 
   async testProxy(body) {

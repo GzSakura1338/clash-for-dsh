@@ -108,6 +108,8 @@ export function HomePage(props) {
   var selected = current && current.node;
   var delay = selected && currentDelay && currentDelay.name === selected.name && currentDelay.group === current.group.name
     ? currentDelay.delay : selected && selected.delay;
+  var systemResource = useResource(useCallback(function () { return apiGet('/system'); }, [props.refreshToken]), [props.refreshToken]);
+  var system = systemResource.data || null;
   var subscription = status && status.subscription;
   var subExtra = (subscription && subscription.extra) || {};
   var subUsed = (subExtra.upload || 0) + (subExtra.download || 0);
@@ -424,6 +426,8 @@ export function HomePage(props) {
         subtitle: t('hintSystem'),
         icon: 'nav-settings'
       },
+        createElement(KV, { k: t('fieldSystem'), v: system ? system.platform + ' ' + system.release + ' / ' + system.arch : t('noneDash') }),
+        createElement(KV, { k: t('fieldMemory'), v: system ? formatBytes(system.memoryBytes) : t('noneDash') }),
         createElement(KV, {
           k: t('settingsDataDir'),
           v: (config && config.dataDir) || t('noneDash'),

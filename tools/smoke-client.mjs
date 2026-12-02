@@ -203,6 +203,7 @@ if (!bundle.includes('exportJson')) failures.push('diagnostics export missing');
 if (!bundle.includes('exportText')) failures.push('log export missing');
 if (!bundle.includes('exportCsv')) failures.push('connections export missing');
 if (!bundle.includes('effectAllowed')) failures.push('profile drag reorder missing');
+if (!bundle.includes('/system')) failures.push('system info probe missing');
 if (!bundle.includes('data-clash-provider')) failures.push('rule providers card missing');
 if (!view.classes.has('clash-proxy-rail') || !view.classes.has('clash-proxy-main')) failures.push('shell layout classes missing');
 if (view.text.indexOf('Clash Verge') < 0) failures.push('brand text missing');
