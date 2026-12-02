@@ -12,7 +12,7 @@ export function resolveBinary({ version, cacheDir, overridePath }) {
     return overridePath;
   }
   if (!version) throw new ClashProxyError('E_BINARY_RESOLVE', 'binary version is empty');
-  const candidate = path.join(cacheDir, `mihomo-${version}`, binaryName());
+  const candidate = path.join(cacheDir, 'mihomo', version, binaryName());
   if (!fs.existsSync(candidate)) {
     throw new ClashProxyError('E_BINARY_RESOLVE', `binary ${version} is not installed at ${candidate}`);
   }

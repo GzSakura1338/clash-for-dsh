@@ -190,6 +190,8 @@
 
 ## 实现证据（重构落地后回填）
 
+- 端到端：`test/engine-integration.test.mjs`（`DSH_ITEST=1`）在临时 home 建 profile → 组合/增强 → 落 `runtime.yaml` → 用真实 mihomo 二进制拉起内核 → 控制器 `GET /version` → `stop()` 清理。该用例发现并修正了二进制缓存布局漂移（`mihomo-<version>` → `mihomo/<version>`，与旧实现一致，避免重复下载 57 MB）。
+
 `node --test test/*.test.mjs` → 76 tests / 76 pass / 0 fail；`node tools/check-structure.mjs src` → no violations（69 文件、3913 行、注释 0.1%、全部 ≤250 行、最大 `app/startup.js` 222 行）；`node tools/xref-check.mjs` → 58 码与 58 条 HTTP 映射一一对齐。
 
 | 测试文件 | 覆盖验收组 |

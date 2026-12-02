@@ -45,6 +45,7 @@
     "check": "node tools/check-structure.mjs src --strict && node tools/xref-check.mjs && node tools/smoke-client.mjs",
     "check:client": "node tools/smoke-client.mjs",
     "build:client": "node tools/assemble-client.mjs",
-    "port:client": "node tools/port-client.mjs"
+    "port:client": "node tools/port-client.mjs",
+    "test:integration": "DSH_ITEST=1 node --test test/engine-integration.test.mjs"
   }
 }

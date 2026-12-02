@@ -161,7 +161,7 @@ test('binary resolve and verify honour cache layout, override and sha256', async
   );
   assert.throws(() => resolveBinary({ cacheDir: paths.cacheDir }), (err) => err.code === 'E_BINARY_RESOLVE');
 
-  const binDir = path.join(paths.cacheDir, 'mihomo-v1.19.34');
+  const binDir = path.join(paths.cacheDir, 'mihomo', 'v1.19.34');
   await fs.mkdir(binDir, { recursive: true });
   const binary = path.join(binDir, binaryName('linux'));
   await fs.writeFile(binary, '#!/bin/sh\nexit 0\n', { mode: 0o700 });

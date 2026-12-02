@@ -36,7 +36,7 @@ export async function ensureBinary({ version, cacheDir, fetchImpl = fetch, platf
   }
   if (!response.ok) throw new ClashProxyError('E_BINARY_DOWNLOAD', `binary download responded ${response.status}`);
 
-  const dir = path.join(cacheDir, `mihomo-${version}`);
+  const dir = path.join(cacheDir, 'mihomo', version);
   await fs.mkdir(dir, { recursive: true, mode: 0o700 });
   const target = path.join(dir, binaryName(platform));
   const gz = Buffer.from(await response.arrayBuffer());
