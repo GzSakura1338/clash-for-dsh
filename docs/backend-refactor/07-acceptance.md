@@ -157,23 +157,30 @@
 
 退出码：`0` 全通过 / `1` 有违反（stdout 打印 `AC-101 lines=412 file=src/app/service.js` 形式）。
 
-### 测试文件与验收映射
+### 测试文件与验收映射（实测存在的 18 份）
 
-| 测试文件 | 覆盖 |
-|---|---|
-| `test/structure.test.mjs` | 调 `tools/check-structure.mjs`，把 A0 全部转成断言 |
-| `test/contract.test.mjs` | AC-201…210、AC-1002、AC-1003 |
-| `test/config.test.mjs` | AC-301…304、AC-313 |
-| `test/profiles.test.mjs` | AC-305…312 |
-| `test/enhance.test.mjs` | AC-401…408、AC-1001 |
-| `test/kernel.test.mjs` | AC-501…509（假二进制夹具 `test/fixtures/fake-mihomo.sh`） |
-| `test/control.test.mjs` | AC-601…608（假控制面夹具 `test/fixtures/fake-controller.mjs`，可返回挂起/500/坏 JSON/慢响应） |
-| `test/concurrency.test.mjs` | AC-701…705 |
-| `test/observability.test.mjs` | AC-801…805 |
-| `test/security.test.mjs` | AC-901…906 |
-| `test/compat.test.mjs` | AC-1004…1006 |
+| 测试文件 | 例数 | 覆盖 |
+|---|---|---|
+| `test/infra.test.mjs` | 12 | AC-201…210 的配置/路径/原子写/凭据（AC-101/102/111 由 `tools/check-structure.mjs` 覆盖） |
+| `test/profile.test.mjs` | 10 | AC-305…312（profile 库、UID、只读、YAML、订阅缓存、`subscription-userinfo`） |
+| `test/enhance.test.mjs` | 9 | AC-401…408、AC-1001（seq/merge/script/builtin/dns/capture/enforce/12 步管线） |
+| `test/kernel.test.mjs` | 8 | AC-501…509（args、readiness、健康退避、supervisor 真进程、resolve/record/verify） |
+| `test/control.test.mjs` | 9 | AC-601…608（真 http 假控制器：Bearer、超时、错误映射、分组/节点/规则/连接/流量、端口探测） |
+| `test/service.test.mjs` | 16 | AC-201…210、AC-301…304、AC-601、AC-801…805（facade、锁序、诊断、漂移、字段枚举） |
+| `test/host.test.mjs` | 15 | AC-901…906、AC-1002（路由门、同源、坏 JSON、405/allow、参数解析、码表） |
+| `test/plugin.test.mjs` | 4 | AC-1006（cordis effect/inject 接线、槽与工具注册） |
+| `test/profiles-api.test.mjs` | 8 | AC-305…312 的 HTTP 面（列表/创建/改名/写读文件/select/reorder/删除/option） |
+| `test/api-surface.test.mjs` | 5 | AC-1002（37 条路由、无内核读端点、内核端点 409/503、写端点校验） |
+| `test/tool-contract.test.mjs` | 3 | AC-1003（12 个 action、schema/render、非法 action 不触达 service） |
+| `test/backup.test.mjs` | 3 | AC-1004 扩展（导出/恢复/拒绝异种 bundle） |
+| `test/media.test.mjs` | 7 | 媒体解锁 13 站与 `network/ip`（AC-801 扩展） |
+| `test/egress.test.mjs` | 4 | AC-801…805（期望值比对、Dispatcher 快照、策略安装/还原） |
+| `test/system.test.mjs` | 2 | `GET system` 字段面 |
+| `test/client-logic.test.mjs` | 4 | 前端排序/过滤纯函数（`client/src/lib/ordering.js`） |
+| `test/engine-integration.test.mjs` | 2 | 端到端（`DSH_ITEST=1`）：干净 home → 真 mihomo → 控制器 → 停止 |
+| `test/helpers.mjs` | — | 共享夹具（`tmpPaths`/`quietLog`/`stubEngine`） |
 
-运行：`node --test test/`（全部离线；真内核联调用例以 `CLASH_TEST_LIVE=1` 跳过开关包住）。
+运行：`node --test test/*.test.mjs`（全离线；真内核联调用 `DSH_ITEST=1 node --test test/engine-integration.test.mjs`）。
 
 ## 7.2 里程碑门禁
 
