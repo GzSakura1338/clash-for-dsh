@@ -1827,6 +1827,48 @@ function legacyCopy(value) {
 
 return __exports(["copyText"]);
   };
+  __defs["lib/conn-view.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+var { formatBytes } = __req("text.js");
+
+const CONN_CHAIN_EMPTY = '\u2014';
+
+function chainParts(entry) {
+  if (!entry) return [];
+  const chains = Array.isArray(entry.chains) ? entry.chains : [];
+  const parts = chains.map((item) => String(item || '').trim()).filter(Boolean);
+  return parts;
+}
+
+function chainText(entry, separator, mapper) {
+  const parts = chainParts(entry);
+  if (!parts.length) return CONN_CHAIN_EMPTY;
+  const labels = typeof mapper === 'function' ? parts.map((name) => mapper(name)) : parts;
+  return labels.join(separator === undefined ? ' \u2192 ' : separator);
+}
+
+function ruleText(entry, dash) {
+  const rule = entry && typeof entry.rule === 'string' ? entry.rule.trim() : '';
+  return rule ? rule : dash === undefined ? CONN_CHAIN_EMPTY : dash;
+}
+
+function rateText(rate, dash) {
+  if (rate === null || rate === undefined || !Number.isFinite(Number(rate))) return dash === undefined ? CONN_CHAIN_EMPTY : dash;
+  return formatBytes(Number(rate)) + '/s';
+}
+
+function totalText(total, dash) {
+  if (total === null || total === undefined) return dash === undefined ? CONN_CHAIN_EMPTY : dash;
+  return formatBytes(total) || (dash === undefined ? CONN_CHAIN_EMPTY : dash);
+}
+
+function rateTotal(entry, key) {
+  if (!entry) return 0;
+  return key === 'upSpeed' ? entry.upload || 0 : entry.download || 0;
+}
+
+return __exports(["CONN_CHAIN_EMPTY","chainParts","chainText","ruleText","rateText","totalText","rateTotal"]);
+  };
   __defs["lib/download.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 // Browser side download helper: the panel runs in the DSH web shell, so it can
@@ -3968,6 +4010,7 @@ var { Fragment, createElement, useCallback, useState } = __req("react.js");
 var { formatBytes, formatDuration, plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
 var { orderConnections } = __req("lib/ordering.js");
+var { CONN_CHAIN_EMPTY, chainText, rateText, rateTotal, totalText } = __req("lib/conn-view.js");
 var { exportCsv } = __req("lib/download.js");
 function connectionChainText(entry) {
   var chains = entry && entry.chains ? entry.chains : [];
@@ -4268,11 +4311,9 @@ function ConnectionsPage(props) {
 // ------------------------------------------------------------- rules page
 
 function speedCell(entry, key, t) {
-  var rate = entry[key];
-  var total = key === 'upSpeed' ? entry.upload : entry.download;
   return createElement(Fragment, null,
-    createElement('span', { className: 'clash-proxy-conn-rate-now' }, rate === null || rate === undefined ? t('noneDash') : formatBytes(rate) + '/s'),
-    createElement('span', { className: 'clash-proxy-conn-rate-total' }, formatBytes(total) || t('noneDash')));
+    createElement('span', { className: 'clash-proxy-conn-rate-now' }, rateText(entry[key], t('noneDash'))),
+    createElement('span', { className: 'clash-proxy-conn-rate-total' }, totalText(rateTotal(entry, key), t('noneDash'))));
 }
 
 function SearchFilter(props) {

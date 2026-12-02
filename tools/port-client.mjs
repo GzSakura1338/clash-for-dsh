@@ -2025,3 +2025,63 @@ export function Button(props) {
   }
   fs.writeFileSync(file, text);
 }
+
+// Connection rate cells delegate to lib/conn-view.js so they stay unit tested.
+{
+  const file = path.join(SRC, 'tabs', 'connections.js');
+  let text = fs.readFileSync(file, 'utf8');
+  const stale = `export function speedCell(entry, key, t) {
+  var rate = entry[key];
+  var total = key === 'upSpeed' ? entry.upload : entry.download;
+  return createElement(Fragment, null,
+    createElement('span', { className: 'clash-proxy-conn-rate-now' }, rate === null || rate === undefined ? t('noneDash') : formatBytes(rate) + '/s'),
+    createElement('span', { className: 'clash-proxy-conn-rate-total' }, formatBytes(total) || t('noneDash')));
+}`;
+  const fresh = `export function speedCell(entry, key, t) {
+  return createElement(Fragment, null,
+    createElement('span', { className: 'clash-proxy-conn-rate-now' }, rateText(entry[key], t('noneDash'))),
+    createElement('span', { className: 'clash-proxy-conn-rate-total' }, totalText(rateTotal(entry, key), t('noneDash'))));
+}`;
+  if (text.includes(stale)) text = text.replace(stale, fresh);
+  if (!text.includes("from '../lib/conn-view.js'")) {
+    text = text.replace("import { orderConnections } from '../lib/ordering.js';",
+      "import { orderConnections } from '../lib/ordering.js';\nimport { rateText, rateTotal, totalText } from '../lib/conn-view.js';");
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Connection rate cells and chain labels delegate to lib/conn-view.js.
+{
+  const file = path.join(SRC, 'tabs', 'connections.js');
+  let text = fs.readFileSync(file, 'utf8');
+  const stale = `export function speedCell(entry, key, t) {
+  var rate = entry[key];
+  var total = key === 'upSpeed' ? entry.upload : entry.download;
+  return createElement(Fragment, null,
+    createElement('span', { className: 'clash-proxy-conn-rate-now' }, rate === null || rate === undefined ? t('noneDash') : formatBytes(rate) + '/s'),
+    createElement('span', { className: 'clash-proxy-conn-rate-total' }, formatBytes(total) || t('noneDash')));
+}`;
+  const fresh = `export function speedCell(entry, key, t) {
+  return createElement(Fragment, null,
+    createElement('span', { className: 'clash-proxy-conn-rate-now' }, rateText(entry[key], t('noneDash'))),
+    createElement('span', { className: 'clash-proxy-conn-rate-total' }, totalText(rateTotal(entry, key), t('noneDash'))));
+}`;
+  const staleChain = `export function connectionChainText(entry) {
+  var chains = entry && entry.chains ? entry.chains : [];
+  if (!chains.length) return '';
+  var labels = [];
+  for (var i = 0; i < chains.length; i += 1) labels.push(plainLabel(chains[i]));
+  return labels.join(' \u203A ');
+}`;
+  const freshChain = `export function connectionChainText(entry) {
+  var text = chainText(entry, ' \u203A ', plainLabel);
+  return text === CONN_CHAIN_EMPTY ? '' : text;
+}`;
+  if (text.includes(stale)) text = text.replace(stale, fresh);
+  if (text.includes(staleChain)) text = text.replace(staleChain, freshChain);
+  const importLine = "import { CONN_CHAIN_EMPTY, chainText, rateText, rateTotal, totalText } from '../lib/conn-view.js';";
+  text = text.split('\n').filter((line) => !line.includes("from '../lib/conn-view.js'")).join('\n');
+  text = text.replace("import { orderConnections } from '../lib/ordering.js';",
+    "import { orderConnections } from '../lib/ordering.js';\n" + importLine);
+  fs.writeFileSync(file, text);
+}

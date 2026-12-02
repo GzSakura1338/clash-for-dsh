@@ -10,6 +10,7 @@ import { Fragment, createElement, useCallback, useState } from '../react.js';
 import { formatBytes, formatDuration, plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
 import { orderConnections } from '../lib/ordering.js';
+import { CONN_CHAIN_EMPTY, chainText, rateText, rateTotal, totalText } from '../lib/conn-view.js';
 import { exportCsv } from '../lib/download.js';
 export function connectionChainText(entry) {
   var chains = entry && entry.chains ? entry.chains : [];
@@ -310,11 +311,9 @@ export function ConnectionsPage(props) {
 // ------------------------------------------------------------- rules page
 
 export function speedCell(entry, key, t) {
-  var rate = entry[key];
-  var total = key === 'upSpeed' ? entry.upload : entry.download;
   return createElement(Fragment, null,
-    createElement('span', { className: 'clash-proxy-conn-rate-now' }, rate === null || rate === undefined ? t('noneDash') : formatBytes(rate) + '/s'),
-    createElement('span', { className: 'clash-proxy-conn-rate-total' }, formatBytes(total) || t('noneDash')));
+    createElement('span', { className: 'clash-proxy-conn-rate-now' }, rateText(entry[key], t('noneDash'))),
+    createElement('span', { className: 'clash-proxy-conn-rate-total' }, totalText(rateTotal(entry, key), t('noneDash'))));
 }
 
 export function SearchFilter(props) {

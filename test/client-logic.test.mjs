@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { filterConnections, mergeGroupDelays, orderConnections, sortConnections, sortNodes, visibleNodeChips } from '../client/src/lib/ordering.js';
+import { chainParts, chainText, rateText, rateTotal, ruleText, totalText } from '../client/src/lib/conn-view.js';
 import { sayExpire, usageText } from '../client/src/lib/usage.js';
 import { copyText } from '../client/src/lib/clipboard.js';
 import { dirOfFile } from '../client/src/lib/paths.js';
@@ -155,4 +156,19 @@ test('visibleNodeChips filters blank delays and query matches', () => {
   assert.deepEqual(visibleNodeChips(nodes, { query: 'jp', matches, hideUnavailable: true, delayOf }), []);
   assert.deepEqual(visibleNodeChips(null, {}), []);
   assert.deepEqual(visibleNodeChips(nodes, {}).length, 3);
+});
+
+test('connection rate and chain text render dash instead of noise', () => {
+  assert.equal(rateText(null, '—'), '—');
+  assert.equal(rateText(undefined, '—'), '—');
+  assert.equal(rateText(1024), '1.0 KB/s');
+  assert.equal(totalText(0), '0 B');
+  assert.equal(rateTotal({ upload: 10, download: 20 }, 'upSpeed'), 10);
+  assert.equal(rateTotal({ upload: 10, download: 20 }, 'downSpeed'), 20);
+  assert.equal(rateTotal(null, 'upSpeed'), 0);
+  assert.deepEqual(chainParts({ chains: ['G', ' A ', ''] }), ['G', 'A']);
+  assert.equal(chainText({ chains: ['G', 'A'] }), 'G → A');
+  assert.equal(chainText({}), '—');
+  assert.equal(ruleText({ rule: 'MATCH' }), 'MATCH');
+  assert.equal(ruleText({ rule: '   ' }, 'dash'), 'dash');
 });
