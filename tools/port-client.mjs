@@ -1104,3 +1104,34 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   }
   fs.writeFileSync(file, text);
 }
+
+// Settings page: copying the proxy environment variables is a real action, not
+// a disabled placeholder.
+{
+  const file = path.join(SRC, 'tabs/settings.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('envShells()')) {
+    text = text.replace(
+      "          createElement(Row, { key: 'copyEnvType', settings: true, label: t('copyEnvType'), control: createElement(Select, { value: '', ariaLabel: t('copyEnvType'), disabled: true, options: [{ value: '', label: '' }], onChange: noop }) }),",
+      "          createElement(Row, { key: 'copyEnvType', settings: true, label: t('copyEnvType'), hint: t('copyEnvHint'), control: createElement(Select, {\n            value: 'none', ariaLabel: t('copyEnvType'),\n            options: envShells().map(function (shell) { return { value: shell, label: shell === 'none' ? t('copyEnvNone') : shell }; }),\n            onChange: function (event) {\n              var shell = event.target.value;\n              if (shell === 'none') return;\n              var port = (props.status && props.status.mixedPort) || 0;\n              if (!port) { if (props.notice) props.notice('warning', t('configure')); return; }\n              copyText(envExports(port, shell)).then(function (okay) {\n                if (props.notice) props.notice(okay ? 'success' : 'warning', okay ? t('copyEnvDone') : t('copyEnvFailed'));\n              });\n            }\n          }) }),",
+    );
+    text = text.replace(
+      "import { copyText } from '../lib/clipboard.js';",
+      "import { copyText } from '../lib/clipboard.js';\nimport { envExports, envShells } from '../lib/env-export.js';",
+    );
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Copy for the environment export rows.
+{
+  const file = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('copyEnvDone')) {
+    text = text.replace('"copyEnvType": "复制环境变量类型"',
+      '"copyEnvType": "复制环境变量",\n    "copyEnvHint": "选择 shell 后把 http(s)_proxy 复制到剪贴板",\n    "copyEnvNone": "不复制",\n    "copyEnvDone": "已复制环境变量",\n    "copyEnvFailed": "复制失败，请手动复制"');
+    text = text.replace('"copyEnvType": "Copy environment variable type"',
+      '"copyEnvType": "Copy env vars",\n    "copyEnvHint": "Pick a shell to copy the proxy variables to the clipboard",\n    "copyEnvNone": "none",\n    "copyEnvDone": "proxy variables copied",\n    "copyEnvFailed": "copy failed, copy manually"');
+  }
+  fs.writeFileSync(file, text);
+}

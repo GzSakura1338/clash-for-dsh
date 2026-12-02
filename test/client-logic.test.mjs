@@ -5,6 +5,7 @@ import { usageText } from '../client/src/lib/usage.js';
 import { copyText } from '../client/src/lib/clipboard.js';
 import { dirOfFile } from '../client/src/lib/paths.js';
 import { effectiveFilter } from '../client/src/lib/ordering.js';
+import { envExports, envShells } from '../client/src/lib/env-export.js';
 
 const nodes = [
   { name: 'HK-01', delay: 90 },
@@ -89,4 +90,17 @@ test('effectiveFilter drops a choice that is gone', () => {
   assert.equal(effectiveFilter(['DOMAIN', 'GEO'], 'GEO'), 'GEO');
   assert.equal(effectiveFilter(['DOMAIN', 'GEO'], 'IPCIDR'), '');
   assert.equal(effectiveFilter([], 'GEO'), '');
+});
+
+test('envExports renders each shell flavour', () => {
+  const shells = envShells();
+  assert.deepEqual(shells, ['none', 'shell', 'cmd', 'powershell', 'fish', 'nushell']);
+  const shell = envExports(7897, 'shell');
+  assert.match(shell, /export http_proxy=http:\/\/127\.0\.0\.1:7897/);
+  assert.match(shell, /export no_proxy=""/);
+  const cmd = envExports(7897, 'cmd');
+  assert.match(cmd, /set https_proxy=http:\/\/127\.0\.0\.1:7897/);
+  const ps = envExports(7897, 'powershell');
+  assert.match(ps, /\$env:all_proxy="http:\/\/127\.0\.0\.1:7897"/);
+  assert.equal(envExports(7897, 'none'), '');
 });

@@ -438,7 +438,19 @@ export function SettingsPage(props) {
           createElement(Row, { key: 'theme', settings: true, label: t('theme'),
             control: createElement(Segmented, { value: props.theme === 'system' ? 'light' : props.theme, ariaLabel: t('theme'), onChange: props.changeTheme,
               options: [{ value: 'light', label: t('themeLight') }, { value: 'dark', label: t('themeDark') }, { value: 'system', label: t('themeSystem') }] }) }),
-          createElement(Row, { key: 'copyEnvType', settings: true, label: t('copyEnvType'), control: createElement(Select, { value: '', ariaLabel: t('copyEnvType'), disabled: true, options: [{ value: '', label: '' }], onChange: noop }) }),
+          createElement(Row, { key: 'copyEnvType', settings: true, label: t('copyEnvType'), hint: t('copyEnvHint'), control: createElement(Select, {
+            value: 'none', ariaLabel: t('copyEnvType'),
+            options: envShells().map(function (shell) { return { value: shell, label: shell === 'none' ? t('copyEnvNone') : shell }; }),
+            onChange: function (event) {
+              var shell = event.target.value;
+              if (shell === 'none') return;
+              var port = (props.status && props.status.mixedPort) || 0;
+              if (!port) { if (props.notice) props.notice('warning', t('configure')); return; }
+              copyText(envExports(port, shell)).then(function (okay) {
+                if (props.notice) props.notice(okay ? 'success' : 'warning', okay ? t('copyEnvDone') : t('copyEnvFailed'));
+              });
+            }
+          }) }),
           createElement(Row, { key: 'startPage', settings: true, label: t('startPage'), control: createElement(Select, { value: '/', ariaLabel: t('startPage'), options: [{ value: '/', label: t('titleHome') }], onChange: noop }) }),
           createElement(Row, { key: 'startupScript', settings: true, label: t('startupScript'), control: createElement('button', { type: 'button', className: 'clash-proxy-linklike' }, t('browse')) }),
           createElement(Row, { key: 'themeSettings', settings: true, label: t('themeSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),

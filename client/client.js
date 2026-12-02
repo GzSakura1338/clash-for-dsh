@@ -222,7 +222,6 @@ return __exports(["NS","PANEL_ID","API_BASE","NARROW_WIDTH","STATUS_POLL_MS","LO
 
 var { createElement } = __req("react.js");
 let PANEL_CSS = [
-  '.clash-proxy-home-profile-select{flex:1;min-width:0;display:flex;} .clash-proxy-home-profile-select .clash-proxy-select{width:100%;}',
   '  .clash-proxy-profile-progress-fill { height: 100%; border-radius: inherit; background: var(--clash-primary); }',
   // tokens ---------------------------------------------------------------
   '.clash-proxy-panel{--clash-primary:#0A84FF;--clash-primary-hover:#409CFF;--clash-primary-fill:#0A84FF;--clash-success:var(--dsw-alias-state-success-primary,#30D158);--clash-warn:var(--dsw-alias-state-warn-primary,#FF9F0A);--clash-error:var(--dsw-alias-state-error-primary,#FF453A);--clash-delay-fast:#0A84FF;--clash-bg-app:var(--dsw-alias-bg-layer-1,#24252F);--clash-bg-card:var(--dsw-alias-bg-layer-2,#2E303D);--clash-bg-sunken:var(--dsw-alias-bg-layer-3,#242632);--clash-bg-hover:var(--dsw-alias-interactive-bg-hover,rgba(255,255,255,0.06));--clash-bg-active:var(--dsw-alias-interactive-bg-active,rgba(255,255,255,0.1));--clash-text:var(--dsw-alias-label-primary,#FFFFFF);--clash-text-2:var(--dsw-alias-label-secondary,#EBEBF5);--clash-text-3:var(--dsw-alias-label-tertiary,rgba(235,235,245,0.6));--clash-border:var(--dsw-alias-border-l2,rgba(255,255,255,0.14));--clash-border-soft:var(--dsw-alias-border-l1,rgba(255,255,255,0.07));--clash-border-strong:var(--dsw-alias-border-l3,rgba(255,255,255,0.22));--clash-radius:var(--dsw-radius-md,10px);--clash-radius-sm:var(--dsw-radius-sm,6px);--clash-ring:var(--dsw-focus-ring-primary,#0A84FF);--clash-font:var(--dsw-font-family-base,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif);--clash-mono:var(--dsw-font-family-mono,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);display:flex;align-items:stretch;height:100%;min-height:0;background:var(--clash-bg-app);color:var(--clash-text);font-family:var(--clash-font);font-size:13px;-webkit-font-smoothing:antialiased;}',
@@ -1867,6 +1866,33 @@ function exportCsv(header, rows, prefix) {
 
 return __exports(["stamp","exportJson","exportText","exportCsv"]);
   };
+  __defs["lib/env-export.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+const PROXY_VARS = ['http_proxy', 'https_proxy', 'all_proxy'];
+
+function envExports(port, type) {
+  const url = 'http://127.0.0.1:' + String(port || 0);
+  const lines = PROXY_VARS.map((name) => assignment(type, name, url));
+  if (type === 'powershell') lines.push('$env:no_proxy=""');
+  else if (type === 'shell') lines.push('export no_proxy=""');
+  return lines.filter(Boolean).join('\n');
+}
+
+function assignment(type, name, url) {
+  if (type === 'shell') return 'export ' + name + '=' + url;
+  if (type === 'cmd') return 'set ' + name + '=' + url;
+  if (type === 'powershell') return '$env:' + name + '="' + url + '"';
+  if (type === 'fish') return 'set -x ' + name + ' ' + url;
+  if (type === 'nushell') return '$env.' + name + ' = "' + url + '"';
+  return '';
+}
+
+function envShells() {
+  return ['none', 'shell', 'cmd', 'powershell', 'fish', 'nushell'];
+}
+
+return __exports(["envExports","envShells"]);
+  };
   __defs["lib/ordering.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 const SORT_MODES = ['default', 'delay', 'name'];
@@ -2243,7 +2269,11 @@ let MESSAGES = {
     "clashCore": "Clash 内核",
     "updateGeoData": "更新 GeoData",
     "trafficTunnels": "流量隧道管理",
-    "copyEnvType": "复制环境变量类型",
+    "copyEnvType": "复制环境变量",
+    "copyEnvHint": "选择 shell 后把 http(s)_proxy 复制到剪贴板",
+    "copyEnvNone": "不复制",
+    "copyEnvDone": "已复制环境变量",
+    "copyEnvFailed": "复制失败，请手动复制",
     "startPage": "启动页面",
     "startupScript": "启动脚本",
     "themeSettings": "主题设置",
@@ -2670,7 +2700,11 @@ let MESSAGES = {
     "clashCore": "Clash core",
     "updateGeoData": "Update GeoData",
     "trafficTunnels": "Traffic tunnels",
-    "copyEnvType": "Copy environment variable type",
+    "copyEnvType": "Copy env vars",
+    "copyEnvHint": "Pick a shell to copy the proxy variables to the clipboard",
+    "copyEnvNone": "none",
+    "copyEnvDone": "proxy variables copied",
+    "copyEnvFailed": "copy failed, copy manually",
     "startPage": "Startup page",
     "startupScript": "Startup script",
     "themeSettings": "Theme settings",
@@ -6420,7 +6454,19 @@ function SettingsPage(props) {
           createElement(Row, { key: 'theme', settings: true, label: t('theme'),
             control: createElement(Segmented, { value: props.theme === 'system' ? 'light' : props.theme, ariaLabel: t('theme'), onChange: props.changeTheme,
               options: [{ value: 'light', label: t('themeLight') }, { value: 'dark', label: t('themeDark') }, { value: 'system', label: t('themeSystem') }] }) }),
-          createElement(Row, { key: 'copyEnvType', settings: true, label: t('copyEnvType'), control: createElement(Select, { value: '', ariaLabel: t('copyEnvType'), disabled: true, options: [{ value: '', label: '' }], onChange: noop }) }),
+          createElement(Row, { key: 'copyEnvType', settings: true, label: t('copyEnvType'), hint: t('copyEnvHint'), control: createElement(Select, {
+            value: 'none', ariaLabel: t('copyEnvType'),
+            options: envShells().map(function (shell) { return { value: shell, label: shell === 'none' ? t('copyEnvNone') : shell }; }),
+            onChange: function (event) {
+              var shell = event.target.value;
+              if (shell === 'none') return;
+              var port = (props.status && props.status.mixedPort) || 0;
+              if (!port) { if (props.notice) props.notice('warning', t('configure')); return; }
+              copyText(envExports(port, shell)).then(function (okay) {
+                if (props.notice) props.notice(okay ? 'success' : 'warning', okay ? t('copyEnvDone') : t('copyEnvFailed'));
+              });
+            }
+          }) }),
           createElement(Row, { key: 'startPage', settings: true, label: t('startPage'), control: createElement(Select, { value: '/', ariaLabel: t('startPage'), options: [{ value: '/', label: t('titleHome') }], onChange: noop }) }),
           createElement(Row, { key: 'startupScript', settings: true, label: t('startupScript'), control: createElement('button', { type: 'button', className: 'clash-proxy-linklike' }, t('browse')) }),
           createElement(Row, { key: 'themeSettings', settings: true, label: t('themeSettings'), control: createElement(Button, { variant: 'ghost', icon: 'chevronRight', label: t('configure'), onClick: noop }) }),
