@@ -13,6 +13,8 @@ import { Fragment, createElement, useCallback, useEffect, useRef, useState } fro
 import { plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
 import { sortNodes, visibleNodeChips } from '../lib/ordering.js';
+import { activeFilter, headStateOf, nextSortType, patchHeadState } from '../lib/head-state.js';
+import { compileMatcher } from '../lib/filter.js';
 import { matchNode } from '../lib/node-filter.js';
 import { ProxyHead } from './proxy-head.js';
 export function groupNodeDelay(overlay, groupName, node) {
@@ -70,11 +72,14 @@ export function ProxiesPage(props) {
   var [focusGroup, setFocusGroup] = useState(null);
   var [actionError, setActionError] = useState(null);
   var [modeBusy, setModeBusy] = useState(false);
-  var [sortGroups, setSortGroups] = useState({});
+
   var [globalSort, setGlobalSort] = useState(0);
+  var [headStates, setHeadStates] = useState({});
+  var headOf = function (name) { return headStateOf(headStates, name); };
+  var patchHead = function (name, patch) { setHeadStates(function (prev) { return patchHeadState(prev, name, patch); }); };
   var [hideUnavailable, setHideUnavailable] = useState({});
-  var [searchGroup, setSearchGroup] = useState('');
-  var [nodeQuery, setNodeQuery] = useState('');
+
+
   var sectionRefs = useRef({});
 
   var resource = useResource(useCallback(function () {
@@ -263,19 +268,20 @@ export function ProxiesPage(props) {
     var expanded = !!expandedGroups[group.name];
     var children = groupChildren(group, map);
     var nodes = groupPlainNodes(group, map);
-    if (globalSort === 1) nodes = sortNodes(nodes, 'delay', function (node) { return groupNodeDelay(overlay, group.name, node); });
-    if (globalSort === 2) nodes = sortNodes(nodes, 'name');
+    var head = headOf(group.name);
+    var sortType = head.sortType || globalSort;
+    if (sortType === 1) nodes = sortNodes(nodes, 'delay', function (node) { return groupNodeDelay(overlay, group.name, node); });
+    if (sortType === 2) nodes = sortNodes(nodes, 'name');
     var nodeCount = group.nodes.length;
-    if (sortGroups[group.name]) nodes = nodes.slice().sort(function (a, b) {
-      return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);
-    });
-    if ((searchGroup === group.name && nodeQuery) || hideUnavailable[group.name]) {
+    var applied = activeFilter(head);
+    if (applied || hideUnavailable[group.name]) {
       nodes = visibleNodeChips(nodes, {
-        matcher: searchGroup === group.name && nodeQuery
-          ? function (node) { return matchNode(node, nodeQuery, { delayOf: function (entry) { return groupNodeDelay(overlay, group.name, entry); } }); }
+        matcher: applied
+          ? function (node) { return matchNode(node, applied.query, {
+              delayOf: function (entry) { return groupNodeDelay(overlay, group.name, entry); },
+              matches: function (line, needle) { return compileMatcher(needle, applied.flags)(String(line)); }
+            }); }
           : undefined,
-        query: searchGroup === group.name ? nodeQuery : '',
-        matches: includesText,
         hideUnavailable: !!hideUnavailable[group.name],
         delayOf: function (node) { return groupNodeDelay(overlay, group.name, node); }
       });
@@ -306,7 +312,7 @@ export function ProxiesPage(props) {
             onClick: function () { testGroup(group.name); } }),
           createElement(Button, { icon: 'sort', iconOnly: true, label: t('sortNodes'),
             onClick: function () {
-              setSortGroups(Object.assign({}, sortGroups, { [group.name]: !sortGroups[group.name] }));
+              patchHead(group.name, { sortType: nextSortType(headOf(group.name).sortType) });
               if (!expanded) toggleGroup(group.name);
             } }),
           createElement(Button, { icon: 'eyeOff', iconOnly: true, label: t('hideUnavailable'),
@@ -321,17 +327,16 @@ export function ProxiesPage(props) {
           createElement(Button, { icon: 'search', iconOnly: true, label: t('findNode'),
             onClick: function () {
               if (!expanded) toggleGroup(group.name);
-              setSearchGroup(searchGroup === group.name ? '' : group.name);
-              setNodeQuery('');
+              patchHead(group.name, { textState: headOf(group.name).textState === 'filter' ? null : 'filter' });
             } }),
           createElement('span', { className: 'clash-proxy-group-badge' }, nodes.length === nodeCount ? String(nodeCount) : nodes.length + ' / ' + nodeCount),
           createElement(Button, { icon: expanded ? 'chevronUp' : 'chevronDown', iconOnly: true,
             label: expanded ? t('groupCollapse') : t('groupExpand'), onClick: function () { toggleGroup(group.name); } })
         )
       ),
-      expanded && searchGroup === group.name ? createElement(Input, {
-        value: nodeQuery, placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'),
-        onChange: function (event) { setNodeQuery(event.target.value); }
+      expanded && head.textState === 'filter' ? createElement(Input, {
+        value: head.filterText, placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'),
+        onChange: function (event) { patchHead(group.name, { filterText: event.target.value }); }
       }) : null,
       expanded && children.length ? createElement('div', { className: 'clash-proxy-subgrid' },
         children.map(function (child) { return renderMini(child.name, child); })

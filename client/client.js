@@ -1984,6 +1984,75 @@ function filterRules(rules, options) {
 
 return __exports(["compileMatcher","ruleFields","filterRules"]);
   };
+  __defs["lib/head-state.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+// Per-group proxy head state, aligned with the reference implementation
+// (skid/src/components/proxy/use-head-state.ts).
+//
+// The reference keeps one HeadState record per group, keyed by profile name, and
+// persists it under `proxy-head-state` in localStorage. Three things follow from
+// that shape and are worth spelling out, because our earlier single global
+// sort/search got them wrong:
+//
+//   * sorting is per group (one group can be sorted by delay while another stays
+//     in the subscription's own order),
+//   * filtering is per group and carries its own case / whole-word / regex
+//     flags,
+//   * the filter box is a transient UI mode (`textState`), not a permanent
+//     input, so closing it must not silently drop the applied filter.
+
+const DEFAULT_HEAD_STATE = {
+  open: false,
+  showType: true,
+  sortType: 0,
+  filterText: '',
+  matchCase: false,
+  matchWholeWord: false,
+  useRegularExpression: false,
+  textState: null,
+};
+
+const SORT_TYPES = [0, 1, 2];
+
+function headStateOf(map, groupName) {
+  const entry = map && Object.prototype.hasOwnProperty.call(map, groupName) ? map[groupName] : null;
+  if (!entry) return { ...DEFAULT_HEAD_STATE };
+  return { ...DEFAULT_HEAD_STATE, ...entry };
+}
+
+function patchHeadState(map, groupName, patch, defaults) {
+  const base = defaults || DEFAULT_HEAD_STATE;
+  const next = Object.assign({}, map || {});
+  const current = map && map[groupName] ? map[groupName] : {};
+  const merged = { ...base, ...current, ...(patch || {}) };
+  if (SORT_TYPES.indexOf(merged.sortType) < 0) merged.sortType = base.sortType;
+  if (typeof merged.filterText !== 'string') merged.filterText = '';
+  next[groupName] = merged;
+  return next;
+}
+
+function nextSortType(current) {
+  const index = SORT_TYPES.indexOf(current);
+  const step = index < 0 ? 1 : (index + 1) % SORT_TYPES.length;
+  return SORT_TYPES[step];
+}
+
+function activeFilter(head) {
+  const state = head || DEFAULT_HEAD_STATE;
+  const text = String(state.filterText || '').trim();
+  if (!text) return null;
+  return {
+    query: text,
+    flags: {
+      sensitive: !!state.matchCase,
+      whole: !!state.matchWholeWord,
+      regex: !!state.useRegularExpression,
+    },
+  };
+}
+
+return __exports(["DEFAULT_HEAD_STATE","headStateOf","patchHeadState","nextSortType","activeFilter"]);
+  };
   __defs["lib/log-filter.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 const LEVEL_ALIAS = { warning: 'warn' };
@@ -6137,6 +6206,8 @@ var { Fragment, createElement, useCallback, useEffect, useRef, useState } = __re
 var { plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
 var { sortNodes, visibleNodeChips } = __req("lib/ordering.js");
+var { activeFilter, headStateOf, nextSortType, patchHeadState } = __req("lib/head-state.js");
+var { compileMatcher } = __req("lib/filter.js");
 var { matchNode } = __req("lib/node-filter.js");
 var { ProxyHead } = __req("tabs/proxy-head.js");
 function groupNodeDelay(overlay, groupName, node) {
@@ -6194,11 +6265,14 @@ function ProxiesPage(props) {
   var [focusGroup, setFocusGroup] = useState(null);
   var [actionError, setActionError] = useState(null);
   var [modeBusy, setModeBusy] = useState(false);
-  var [sortGroups, setSortGroups] = useState({});
+
   var [globalSort, setGlobalSort] = useState(0);
+  var [headStates, setHeadStates] = useState({});
+  var headOf = function (name) { return headStateOf(headStates, name); };
+  var patchHead = function (name, patch) { setHeadStates(function (prev) { return patchHeadState(prev, name, patch); }); };
   var [hideUnavailable, setHideUnavailable] = useState({});
-  var [searchGroup, setSearchGroup] = useState('');
-  var [nodeQuery, setNodeQuery] = useState('');
+
+
   var sectionRefs = useRef({});
 
   var resource = useResource(useCallback(function () {
@@ -6387,19 +6461,20 @@ function ProxiesPage(props) {
     var expanded = !!expandedGroups[group.name];
     var children = groupChildren(group, map);
     var nodes = groupPlainNodes(group, map);
-    if (globalSort === 1) nodes = sortNodes(nodes, 'delay', function (node) { return groupNodeDelay(overlay, group.name, node); });
-    if (globalSort === 2) nodes = sortNodes(nodes, 'name');
+    var head = headOf(group.name);
+    var sortType = head.sortType || globalSort;
+    if (sortType === 1) nodes = sortNodes(nodes, 'delay', function (node) { return groupNodeDelay(overlay, group.name, node); });
+    if (sortType === 2) nodes = sortNodes(nodes, 'name');
     var nodeCount = group.nodes.length;
-    if (sortGroups[group.name]) nodes = nodes.slice().sort(function (a, b) {
-      return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);
-    });
-    if ((searchGroup === group.name && nodeQuery) || hideUnavailable[group.name]) {
+    var applied = activeFilter(head);
+    if (applied || hideUnavailable[group.name]) {
       nodes = visibleNodeChips(nodes, {
-        matcher: searchGroup === group.name && nodeQuery
-          ? function (node) { return matchNode(node, nodeQuery, { delayOf: function (entry) { return groupNodeDelay(overlay, group.name, entry); } }); }
+        matcher: applied
+          ? function (node) { return matchNode(node, applied.query, {
+              delayOf: function (entry) { return groupNodeDelay(overlay, group.name, entry); },
+              matches: function (line, needle) { return compileMatcher(needle, applied.flags)(String(line)); }
+            }); }
           : undefined,
-        query: searchGroup === group.name ? nodeQuery : '',
-        matches: includesText,
         hideUnavailable: !!hideUnavailable[group.name],
         delayOf: function (node) { return groupNodeDelay(overlay, group.name, node); }
       });
@@ -6430,7 +6505,7 @@ function ProxiesPage(props) {
             onClick: function () { testGroup(group.name); } }),
           createElement(Button, { icon: 'sort', iconOnly: true, label: t('sortNodes'),
             onClick: function () {
-              setSortGroups(Object.assign({}, sortGroups, { [group.name]: !sortGroups[group.name] }));
+              patchHead(group.name, { sortType: nextSortType(headOf(group.name).sortType) });
               if (!expanded) toggleGroup(group.name);
             } }),
           createElement(Button, { icon: 'eyeOff', iconOnly: true, label: t('hideUnavailable'),
@@ -6445,17 +6520,16 @@ function ProxiesPage(props) {
           createElement(Button, { icon: 'search', iconOnly: true, label: t('findNode'),
             onClick: function () {
               if (!expanded) toggleGroup(group.name);
-              setSearchGroup(searchGroup === group.name ? '' : group.name);
-              setNodeQuery('');
+              patchHead(group.name, { textState: headOf(group.name).textState === 'filter' ? null : 'filter' });
             } }),
           createElement('span', { className: 'clash-proxy-group-badge' }, nodes.length === nodeCount ? String(nodeCount) : nodes.length + ' / ' + nodeCount),
           createElement(Button, { icon: expanded ? 'chevronUp' : 'chevronDown', iconOnly: true,
             label: expanded ? t('groupCollapse') : t('groupExpand'), onClick: function () { toggleGroup(group.name); } })
         )
       ),
-      expanded && searchGroup === group.name ? createElement(Input, {
-        value: nodeQuery, placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'),
-        onChange: function (event) { setNodeQuery(event.target.value); }
+      expanded && head.textState === 'filter' ? createElement(Input, {
+        value: head.filterText, placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'),
+        onChange: function (event) { patchHead(group.name, { filterText: event.target.value }); }
       }) : null,
       expanded && children.length ? createElement('div', { className: 'clash-proxy-subgrid' },
         children.map(function (child) { return renderMini(child.name, child); })

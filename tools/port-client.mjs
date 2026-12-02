@@ -2070,6 +2070,86 @@ export function Button(props) {
   fs.writeFileSync(file, text);
 }
 
+// Per-group head state: sorting and filtering follow the reference implementation,
+// where each group carries its own sort type and search text.
+{
+  const file = path.join(SRC, 'tabs', 'proxies.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('headStates')) {
+    text = text.replace("import { sortNodes, visibleNodeChips } from '../lib/ordering.js';",
+      "import { sortNodes, visibleNodeChips } from '../lib/ordering.js';\nimport { activeFilter, headStateOf, nextSortType, patchHeadState } from '../lib/head-state.js';\nimport { compileMatcher } from '../lib/filter.js';");
+    text = text.replace("  var [globalSort, setGlobalSort] = useState(0);",
+`  var [globalSort, setGlobalSort] = useState(0);
+  var [headStates, setHeadStates] = useState({});
+  var headOf = function (name) { return headStateOf(headStates, name); };
+  var patchHead = function (name, patch) { setHeadStates(function (prev) { return patchHeadState(prev, name, patch); }); };`);
+    text = text.replace(`    if (globalSort === 1) nodes = sortNodes(nodes, 'delay', function (node) { return groupNodeDelay(overlay, group.name, node); });
+    if (globalSort === 2) nodes = sortNodes(nodes, 'name');
+    var nodeCount = group.nodes.length;
+    if (sortGroups[group.name]) nodes = nodes.slice().sort(function (a, b) {
+      return (groupNodeDelay(overlay, group.name, a) || Infinity) - (groupNodeDelay(overlay, group.name, b) || Infinity);
+    });`,
+`    var head = headOf(group.name);
+    var sortType = head.sortType || globalSort;
+    if (sortType === 1) nodes = sortNodes(nodes, 'delay', function (node) { return groupNodeDelay(overlay, group.name, node); });
+    if (sortType === 2) nodes = sortNodes(nodes, 'name');
+    var nodeCount = group.nodes.length;
+    var applied = activeFilter(head);`);
+    text = text.replace(`    if ((searchGroup === group.name && nodeQuery) || hideUnavailable[group.name]) {
+      nodes = visibleNodeChips(nodes, {
+        matcher: searchGroup === group.name && nodeQuery
+          ? function (node) { return matchNode(node, nodeQuery, { delayOf: function (entry) { return groupNodeDelay(overlay, group.name, entry); } }); }
+          : undefined,
+        query: searchGroup === group.name ? nodeQuery : '',
+        matches: includesText,
+        hideUnavailable: !!hideUnavailable[group.name],
+        delayOf: function (node) { return groupNodeDelay(overlay, group.name, node); }
+      });
+    }`,
+`    if (applied || hideUnavailable[group.name]) {
+      nodes = visibleNodeChips(nodes, {
+        matcher: applied
+          ? function (node) { return matchNode(node, applied.query, {
+              delayOf: function (entry) { return groupNodeDelay(overlay, group.name, entry); },
+              matches: function (line, needle) { return compileMatcher(needle, applied.flags)(String(line)); }
+            }); }
+          : undefined,
+        hideUnavailable: !!hideUnavailable[group.name],
+        delayOf: function (node) { return groupNodeDelay(overlay, group.name, node); }
+      });
+    }`);
+    text = text.replace(`            onClick: function () {
+              setSortGroups(Object.assign({}, sortGroups, { [group.name]: !sortGroups[group.name] }));
+              if (!expanded) toggleGroup(group.name);
+            } }),`,
+`            onClick: function () {
+              patchHead(group.name, { sortType: nextSortType(headOf(group.name).sortType) });
+              if (!expanded) toggleGroup(group.name);
+            } }),`);
+    text = text.replace(`      expanded && searchGroup === group.name ? createElement(Input, {
+        value: nodeQuery, placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'),
+        onChange: function (event) { setNodeQuery(event.target.value); }
+      }) : null,`,
+`      expanded && head.textState === 'filter' ? createElement(Input, {
+        value: head.filterText, placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'),
+        onChange: function (event) { patchHead(group.name, { filterText: event.target.value }); }
+      }) : null,`);
+    text = text.replace(`            onClick: function () {
+              if (!expanded) toggleGroup(group.name);
+              setSearchGroup(searchGroup === group.name ? '' : group.name);
+              setNodeQuery('');
+            } }),`,
+`            onClick: function () {
+              if (!expanded) toggleGroup(group.name);
+              patchHead(group.name, { textState: headOf(group.name).textState === 'filter' ? null : 'filter' });
+            } }),`);
+    text = text.replace("  var [sortGroups, setSortGroups] = useState({});", "");
+    text = text.replace("  var [searchGroup, setSearchGroup] = useState('');", "");
+    text = text.replace("  var [nodeQuery, setNodeQuery] = useState('');", "");
+  }
+  fs.writeFileSync(file, text);
+}
+
 // Connection rate cells delegate to lib/conn-view.js so they stay unit tested.
 {
   const file = path.join(SRC, 'tabs', 'connections.js');
