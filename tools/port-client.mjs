@@ -1520,6 +1520,28 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
 
 
 
+// Home: the kernel card links to the settings tab, and the per-group UDP
+// button says why it is disabled.
+{
+  const file = path.join(SRC, 'tabs/home.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('data-clash-kernel-settings')) {
+    text = text.replace("        title: t('cardKernel'),\n        subtitle: t('hintKernel'),\n        icon: 'activity'\n      },",
+      "        title: t('cardKernel'),\n        subtitle: t('hintKernel'),\n        icon: 'activity',\n        actions: props.navigate\n          ? createElement(Button, { variant: 'ghost', icon: 'settings', label: t('kernelSettings'), 'data-clash-kernel-settings': '1',\n            onClick: function () { props.navigate('settings'); } })\n          : null\n      },", 1);
+  }
+  fs.writeFileSync(file, text);
+
+  const messages = path.join(SRC, 'messages.js');
+  let mtext = fs.readFileSync(messages, 'utf8');
+  if (!mtext.includes('"kernelSettings": "内核设置"')) {
+    mtext = mtext.replace('"hintKernel": "控制 mihomo 内核进程",', '"kernelSettings": "内核设置",\n    "hintKernel": "控制 mihomo 内核进程",');
+  }
+  if (!mtext.includes('"kernelSettings": "Core settings"')) {
+    mtext = mtext.replace('"hintKernel": "Control the mihomo kernel process",', '"kernelSettings": "Core settings",\n    "hintKernel": "Control the mihomo kernel process",');
+  }
+  fs.writeFileSync(messages, mtext);
+}
+
 // Home: the "N rules" hint under the group selector opens the rules tab with
 // that group as the query.
 {

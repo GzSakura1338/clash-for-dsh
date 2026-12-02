@@ -2353,6 +2353,7 @@ let MESSAGES = {
     "trafficHint": "每 2 秒采样",
     "memoryLabel": "内存",
     "cardSystem": "系统",
+    "kernelSettings": "内核设置",
     "hintKernel": "控制 mihomo 内核进程",
     "hintMode": "切换 mihomo 的分流模式",
     "hintTest": "通过当前出口访问测试地址",
@@ -2816,6 +2817,7 @@ let MESSAGES = {
     "trafficHint": "sampled every 2 s",
     "memoryLabel": "Memory",
     "cardSystem": "System",
+    "kernelSettings": "Core settings",
     "hintKernel": "Control the mihomo kernel process",
     "hintMode": "Switch the mihomo routing mode",
     "hintTest": "Request the test URL through the current egress",
@@ -4653,7 +4655,11 @@ function HomePage(props) {
         className: 'clash-proxy-home-kernel',
         title: t('cardKernel'),
         subtitle: t('hintKernel'),
-        icon: 'activity'
+        icon: 'activity',
+        actions: props.navigate
+          ? createElement(Button, { variant: 'ghost', icon: 'settings', label: t('kernelSettings'), 'data-clash-kernel-settings': '1',
+            onClick: function () { props.navigate('settings'); } })
+          : null
       },
         createElement('div', { className: 'clash-proxy-state-line' },
           createElement(StatusDot, { tone: status ? stateTone(status.state) : 'muted' }),

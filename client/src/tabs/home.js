@@ -395,7 +395,11 @@ export function HomePage(props) {
         className: 'clash-proxy-home-kernel',
         title: t('cardKernel'),
         subtitle: t('hintKernel'),
-        icon: 'activity'
+        icon: 'activity',
+        actions: props.navigate
+          ? createElement(Button, { variant: 'ghost', icon: 'settings', label: t('kernelSettings'), 'data-clash-kernel-settings': '1',
+            onClick: function () { props.navigate('settings'); } })
+          : null
       },
         createElement('div', { className: 'clash-proxy-state-line' },
           createElement(StatusDot, { tone: status ? stateTone(status.state) : 'muted' }),
