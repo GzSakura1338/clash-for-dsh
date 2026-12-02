@@ -9,7 +9,7 @@ import { cx, scrollToRef, useResource } from '../hooks.js';
 import { normalizeDelays, normalizeError, normalizeProxies, statusIsOn } from '../normalize.js';
 import { Button, Card, CardError, Chip, DelayPill, EmptyState, Input, LabelText, Loading, Segmented } from '../primitives.js';
 import { copyText } from '../lib/clipboard.js';
-import { Fragment, createElement, useCallback, useRef, useState } from '../react.js';
+import { Fragment, createElement, useCallback, useEffect, useRef, useState } from '../react.js';
 import { plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
 import { sortNodes } from '../lib/ordering.js';
@@ -49,6 +49,23 @@ export function ProxiesPage(props) {
   var [overlay, setOverlay] = useState({});
   var [selecting, setSelecting] = useState(null);
   var [nodeMenu, setNodeMenu] = useState(null);
+  var menuTimer = useRef(null);
+  useEffect(function () {
+    if (!nodeMenu) return;
+    function onKey(event) { if (event.key === 'Escape') setNodeMenu(null); }
+    function onDown(event) {
+      var target = event && event.target;
+      if (target && target.closest && target.closest('.clash-proxy-node-menu')) return;
+      setNodeMenu(null);
+    }
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onDown);
+    return function () {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onDown);
+    };
+  }, [nodeMenu]);
+  function openNodeMenu(group, node, x, y) { setNodeMenu({ group: group, node: node, x: x, y: y }); }
   var [focusGroup, setFocusGroup] = useState(null);
   var [actionError, setActionError] = useState(null);
   var [modeBusy, setModeBusy] = useState(false);
@@ -209,8 +226,17 @@ export function ProxiesPage(props) {
       onClick: function () { selectNode(group.name, node.name, group.now); },
       onContextMenu: function (event) {
         event.preventDefault();
-        setNodeMenu({ group: group.name, node: node.name, x: event.clientX, y: event.clientY });
-      }
+        openNodeMenu(group.name, node.name, event.clientX, event.clientY);
+      },
+      onTouchStart: function (event) {
+        var touch = event.touches && event.touches[0];
+        if (!touch) return;
+        menuTimer.current = setTimeout(function () {
+          openNodeMenu(group.name, node.name, touch.clientX, touch.clientY);
+        }, 450);
+      },
+      onTouchEnd: function () { if (menuTimer.current) { clearTimeout(menuTimer.current); menuTimer.current = null; } },
+      onTouchMove: function () { if (menuTimer.current) { clearTimeout(menuTimer.current); menuTimer.current = null; } }
     },
       createElement('div', { className: 'clash-proxy-node-row' },
         createElement(LabelText, { value: node.name, className: 'clash-proxy-node-name', title: plainLabel(node.name) }),
