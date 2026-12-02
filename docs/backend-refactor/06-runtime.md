@@ -112,11 +112,16 @@ profile  →  config  →  kernel  →  egress
 
 | 失败点 | 回滚动作 | 对外状态 |
 |---|---|---|
+| 任一阶段失败（尚未装策略） | `restorePolicy`（空操作）、`supervisor.stop()`、清 pid、`setLastError` | `health.kernel=failed`/`controller=down` + 原错误码（裸错误包装成 `E_KERNEL_START`） |
+| 任一阶段失败（已装策略） | `restorePolicy(policy)`、`supervisor.stop()`、`policyHandle` 复位、`setLastError` | 同上 |
+| `stop()` 时策略还原失败 | 记 `E_POLICY_RESTORE` 到 `lastError`，**仍继续停内核** | `stopped` + `lastError` |
 | 8 写配置失败 | 删临时文件，保留旧 `config.generated.yaml` | `stopped` + 原错误码 |
 | 10 spawn 失败 | 不装策略，清 pid | `stopped` + `E_KERNEL_SPAWN` |
 | 11 探活超时 | 杀进程、还原策略、删新配置、恢复上一份配置、`generation++` | `error` + `E_KERNEL_TIMEOUT` |
 | 11 通过但策略安装失败 | 不杀内核（内核可用），记 `E_POLICY_INSTALL` 到 `lastError`，状态仍 `running` | `running` + `lastError` |
 | 运行期内核退出 | 按 §6.7 退避重启；耗尽置 `failed` | `failed` |
+
+证据：`test/rollback.test.mjs` 覆盖「拉起失败不装策略」「策略已装后失败必还原并停内核」「`stop()` 还原失败仍停机且记 `lastError`」三条；错误码透传语义与 `05-contracts.md §5.1` 的 `start` 一行一致。
 
 "启动失败必须回到启动前状态"是硬要求：不允许留下跑着的孤儿内核、也不允许留下半新配置（AC-503 用假二进制返回非零码验证）。
 

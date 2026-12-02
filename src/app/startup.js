@@ -238,13 +238,18 @@ export class Engine {
   }
 
   async stop() {
-    const { timers, runtime } = this.#deps;
+    const { timers, runtime, log } = this.#deps;
     this.#starting = undefined;
     this.#observed = undefined;
     this.#drifted = false;
     this.#health?.stop();
     timers.stopAll();
-    await this.#seams.restorePolicy(this.#policy).catch(() => {});
+    try {
+      await this.#seams.restorePolicy(this.#policy);
+    } catch (err) {
+      log.warn('egress', `policy restore failed: ${err && err.message ? err.message : err}`);
+      runtime.setLastError(new ClashProxyError('E_POLICY_RESTORE', 'policy restore failed', err));
+    }
     this.#policy = undefined;
     if (this.#supervisor) {
       runtime.setHealth({ kernel: 'stopping' });

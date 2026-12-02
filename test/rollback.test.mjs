@@ -114,3 +114,14 @@ test('a failure after the policy is installed restores it and stops the kernel',
   assert.equal(deps.runtime.snapshot().health.kernel, 'failed');
   assert.equal(deps.runtime.snapshot().lastError.message, 'mode rejected');
 });
+
+test('a failing policy restore still stops the kernel and is recorded', async () => {
+  const { engine, deps } = await harness({
+    restorePolicy: async () => { throw new ClashProxyError('E_POLICY_RESTORE', 'restore failed'); }
+  });
+  await engine.start();
+  const result = await engine.stop();
+  assert.equal(result.stopped, true);
+  assert.equal(deps.runtime.snapshot().health.kernel, 'stopped');
+  assert.equal(deps.runtime.snapshot().lastError.code, 'E_POLICY_RESTORE');
+});
