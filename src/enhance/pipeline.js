@@ -6,6 +6,7 @@ import { applyMerge, isMapping } from './merge.js';
 import { runScript } from './script.js';
 import { applyBuiltins } from './builtin.js';
 import { normalizeDns } from './dns.js';
+import { cleanupProxyGroups } from './cleanup.js';
 
 export const ENHANCE_STEPS = Object.freeze([
   'seq:rules',
@@ -19,6 +20,7 @@ export const ENHANCE_STEPS = Object.freeze([
   'merge:profile',
   'script:profile',
   'enforce',
+  'cleanup',
   'tail',
 ]);
 
@@ -58,7 +60,10 @@ export async function enhance({ base, settings = {}, store, ports = {}, scripts 
   const finalConfig = enforce(config, captured);
   applied.push('enforce');
 
-  const tailed = tail(finalConfig, notes);
+  const cleaned = cleanupProxyGroups(finalConfig);
+  applied.push('cleanup');
+
+  const tailed = tail(cleaned, notes);
   applied.push('tail');
 
   return { config: tailed, notes, errors, applied, captured };
@@ -141,7 +146,7 @@ async function applyProfileOverlays(config, store, notes, errors, scripts, timeo
     try {
       const overlay = parseYaml(await store.readFile(ref));
       if (!isMapping(overlay)) throw new ClashProxyError('E_PROFILE_ENHANCE', `overlay ${ref} is not a mapping`);
-      next = mergeDeep(next, overlay);
+      next = applyMerge(next, overlay);
       notes.push(`merge(profile) <- ${ref}`);
     } catch (err) {
       errors.push({ step: 'merge:profile', uid: ref, message: err.message });

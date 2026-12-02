@@ -41,7 +41,7 @@ unconfigured ──配置完整──▶ stopped ◀──stop── running
 | 1 | 取 `profile` 锁，读 `profiles.yaml` 与当前 profile | `profile/store.js` | `E_PROFILE_INDEX`/`E_PROFILE_NOT_FOUND` |
 | 2 | 拉取/复用订阅（`SUB_REUSE` 内不重下） | `profile/fetch.js` | `E_SUBSCRIPTION_FETCH` |
 | 3 | 结构归一（删监听面、`port/socks-port/...` 置 0） | `profile/compose.js` | `E_PROFILE_YAML` |
-| 4 | 跑增强管线 12 步 | `enhance/pipeline.js` | `E_PROFILE_ENHANCE`（脚本错误不致命，记录 notes） |
+| 4 | 跑增强管线 13 步 | `enhance/pipeline.js` | `E_PROFILE_ENHANCE`（脚本错误不致命，记录 notes） |
 | 5 | 定端口：`mixed`/`controller` 取已持久化值，被占用则 +1 探到可用 | `control/ports.js` | `E_CONTROLLER_PORT` |
 | 6 | 注入控制面 15 键（`mixed-port`/`external-controller`/`secret`/`mode`/`log-level`/`allow-lan`/`bind-address`/`ipv6`/`unified-delay`/四个端口/`tun`/`profile`，见 `CONTROL_PLANE`） | `enhance/authoritative.js` | `E_PROFILE_ENHANCE` |
 | 7 | 校验生成的 YAML 可解析、控制面键与 `state.runtime` 一致 | `enhance/pipeline.js` | `E_RUNTIME_WRITE` |
@@ -87,7 +87,7 @@ profile  →  config  →  kernel  →  egress
 - 锁粒度是"资源"不是"请求"：`getRules` 之类读接口不取锁，直接读 `state` 快照。
 - 任何 `await` 跨锁边界必须显式重取，禁止"拿锁 → await → 继续用旧句柄"（AC-703 用 `grep` 检查 `state/locks.js` 之外的 `await withLock` 嵌套）。
 
-## 6.5 增强管线 12 步（`enhance/pipeline.js`）
+## 6.5 增强管线 13 步（`enhance/pipeline.js`）
 
 `base` 由调用方经 `profile/compose.js` 产出（删监听面、端口置 0、`allow-lan:false`、`bind-address 127.0.0.1`、`proxyGroups → proxy-groups`）；管线自身只接收 `{base, settings, store, ports}`。
 
@@ -98,13 +98,14 @@ profile  →  config  →  kernel  →  egress
 | 3 | `seq:groups` | 同上 | 同上 | 同上 |
 | 4 | `capture` 控制面权威值 | `enhance/authoritative.js` | settings + 端口 | 致命 |
 | 5 | `builtin` 脚本（`lowercase`/`hy_alpn`） | `enhance/builtin.js` | config | 非致命 |
-| 6 | `dns` 归一（`enable:true`、`listen:''`、nameserver 兜底） | `enhance/dns.js` | config | 致命 |
+| 6 | `dns` 归一（`enable:true`、`listen:''`、nameserver 兜底；ipv6 + fake-ip 时补 `fake-ip-range6: 2001:2::0/64`） | `enhance/dns.js` | config | 致命 |
 | 7 | `merge:global`（全局 merge） | `enhance/merge.js` | config | 致命（YAML 错） |
 | 8 | `script:global`（全局 script） | `enhance/script.js` | config | 非致命（保留上一步结果） |
 | 9 | `merge:profile`（当前 profile 的 `option.merge` 链） | `enhance/merge.js` | config | 非致命 |
 | 10 | `script:profile`（`option.script` 链） | `enhance/script.js` | config | 非致命 |
 | 11 | `enforce`：把 capture 的控制面键写回；`external-controller` 为空时写空串 | `enhance/authoritative.js` | config | 致命 |
-| 12 | `tail`：清掉空 `proxies` 组 | `enhance/pipeline.js` | config | 非致命 |
+| 12 | `cleanup`：把组内 `proxies`/`use` 里已不存在或已失效的名字剔掉（内置策略与 `proxy-providers` 豁免） | `enhance/cleanup.js` | config | 非致命 |
+| 13 | `tail`：清掉空 `proxies` 组 | `enhance/pipeline.js` | config | 非致命 |
 
 不变量（AC-405 校验）：
 

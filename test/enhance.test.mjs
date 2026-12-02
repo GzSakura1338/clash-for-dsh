@@ -5,6 +5,7 @@ import { mergeDeep, isMapping } from '../src/enhance/merge.js';
 import { runScript } from '../src/enhance/script.js';
 import { applyBuiltins } from '../src/enhance/builtin.js';
 import { normalizeDns } from '../src/enhance/dns.js';
+import { cleanupProxyGroups } from '../src/enhance/cleanup.js';
 import { capture, enforce, CONTROL_PLANE } from '../src/enhance/authoritative.js';
 import { enhance, ENHANCE_STEPS } from '../src/enhance/pipeline.js';
 import fs from 'node:fs/promises';
@@ -159,4 +160,34 @@ test('pipeline rejects non-mapping base config', async () => {
   const result = await enhance({ base: { proxies: [] } });
   assert.equal(result.config.dns.enable, true);
   assert.equal(result.config['external-controller'], '');
+});
+
+test('cleanup drops group references that no longer resolve', () => {
+  const config = {
+    proxies: [{ name: 'node-a' }],
+    'proxy-providers': { prov: { type: 'http', url: 'http://x' } },
+    'proxy-groups': [
+      { name: 'g1', type: 'select', proxies: ['node-a', 'gone', 'DIRECT'] },
+      { name: 'g2', type: 'select', use: ['prov', 'missing'], proxies: ['unknown-a', 'unknown-b'] },
+      { name: 'g3', type: 'select', proxies: ['g1'] },
+    ],
+  };
+  const next = cleanupProxyGroups(config);
+  assert.deepEqual(next['proxy-groups'][0].proxies, ['node-a', 'DIRECT']);
+  assert.deepEqual(next['proxy-groups'][1].use, ['prov']);
+  assert.deepEqual(next['proxy-groups'][1].proxies, ['unknown-a', 'unknown-b']);
+  assert.deepEqual(next['proxy-groups'][2].proxies, ['g1']);
+  assert.deepEqual(config['proxy-groups'][0].proxies, ['node-a', 'gone', 'DIRECT']);
+  assert.deepEqual(cleanupProxyGroups({ proxies: [] }), { proxies: [] });
+});
+
+test('dns fills fake-ip-range6 only for ipv6 fake-ip mode', () => {
+  const enabled = normalizeDns({ dns: { ipv6: true, 'enhanced-mode': 'fake-ip', 'fake-ip-range6': '  ' } });
+  assert.equal(enabled.dns['fake-ip-range6'], '2001:2::0/64');
+  const kept = normalizeDns({ dns: { ipv6: true, 'enhanced-mode': 'fake-ip', 'fake-ip-range6': '10.0.0.0/8' } });
+  assert.equal(kept.dns['fake-ip-range6'], '10.0.0.0/8');
+  const off = normalizeDns({ dns: { ipv6: true, 'enhanced-mode': 'redir-host' } });
+  assert.equal(off.dns['fake-ip-range6'], undefined);
+  const noV6 = normalizeDns({ dns: { 'enhanced-mode': 'fake-ip' } });
+  assert.equal(noV6.dns['fake-ip-range6'], undefined);
 });
