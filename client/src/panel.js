@@ -33,6 +33,7 @@ export function ClashProxyPage(props) {
     }).catch(function () {});
   }, [startPageApplied]);
 
+  var [accent, setAccent] = useState('');
   var [lang, setLang] = useState(LANG);
   var [theme, setTheme] = useState(function () {
     try {
@@ -112,6 +113,7 @@ export function ClashProxyPage(props) {
     apiGet('/config').then(function (result) {
       if (!result || !result.ok || !result.data) return;
       var config = result.data;
+      if (typeof config.accentColor === 'string' && /^#[0-9a-f]{3,6}$/i.test(config.accentColor)) setAccent(config.accentColor);
       if (config.language === 'zh' || config.language === 'en') setLang(config.language);
       if (config.theme === 'light' || config.theme === 'dark') setTheme(config.theme);
       else if (config.theme === 'auto') setTheme('system');
@@ -178,7 +180,8 @@ export function ClashProxyPage(props) {
   else if (page === 'unlock') pageNode = createElement(UnlockPage, pageProps);
   else pageNode = createElement(HomePage, pageProps);
 
-  return createElement('div', { className: 'clash-proxy-panel', lang: lang, 'data-clash-theme': theme, ref: panelRef },
+  var accentStyle = accent ? { '--clash-primary': accent, '--clash-primary-fill': accent, '--clash-primary-hover': accent, '--clash-ring': accent } : null;
+  return createElement('div', { className: 'clash-proxy-panel', lang: lang, 'data-clash-theme': theme, ref: panelRef, style: accentStyle },
     createElement('aside', {
       className: cx('clash-proxy-rail', narrow ? 'is-narrow' : null),
       'data-clash-rail': '1'

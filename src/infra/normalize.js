@@ -32,6 +32,12 @@ function pickString(key, value) {
   return typeof value === 'string' ? value.trim() : DEFAULTS[key];
 }
 
+const ACCENT_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+function pickAccent(value) {
+  return typeof value === 'string' && ACCENT_RE.test(value.trim()) ? value.trim().toLowerCase() : '';
+}
+
 function pickBoolean(value, fallback) {
   return typeof value === 'boolean' ? value : fallback;
 }
@@ -75,6 +81,7 @@ export function normalizeConfig(input) {
     connectionsLayout: pickEnum('connectionsLayout', source.connectionsLayout),
     startPage: pickEnum('startPage', source.startPage),
     startupScript: pickString('startupScript', source.startupScript, ''),
+    accentColor: pickAccent(source.accentColor),
     healthIntervalMs: pickNumber(source.healthIntervalMs, DEFAULTS.healthIntervalMs, { min: 10000 }),
     autoUpdateProfileHours: pickNumber(source.autoUpdateProfileHours, DEFAULTS.autoUpdateProfileHours, { min: 0 }),
     ipv6: pickBoolean(source.ipv6, DEFAULTS.ipv6),
@@ -124,10 +131,13 @@ export function validatePatch(current, patch) {
   const unknown = Object.keys(patch).filter((key) => !EDITABLE_FIELDS.includes(key));
   if (unknown.length) throw new ClashProxyError('E_CONFIG_FIELD', `fields are not editable: ${unknown.join(', ')}`);
   if ('testSites' in patch) assertTestSites(patch.testSites);
+  if ('accentColor' in patch && typeof patch.accentColor === 'string' && patch.accentColor.trim() && !ACCENT_RE.test(patch.accentColor.trim())) {
+    throw new ClashProxyError('E_CONFIG_VALUE', 'accentColor must be a hex colour');
+  }
 
   const next = normalizeConfig({ ...current, ...patch });
   for (const key of Object.keys(patch)) {
-    if (key === 'profilePath' || key === 'externalProxyUrl' || key === 'testUrl' || key === 'subscriptionUserAgent' || key === 'startupScript') {
+    if (key === 'profilePath' || key === 'externalProxyUrl' || key === 'testUrl' || key === 'subscriptionUserAgent' || key === 'startupScript' || key === 'accentColor') {
       continue;
     }
     if (key === 'testSites') {

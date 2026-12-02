@@ -1281,3 +1281,42 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   }
   fs.writeFileSync(file, text);
 }
+
+// Panel: accent colour from the config overrides the primary tokens.
+{
+  const file = path.join(SRC, 'panel.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('accentStyle')) {
+    text = text.replace("  var [lang, setLang] = useState(LANG);",
+      "  var [accent, setAccent] = useState('');\n  var [lang, setLang] = useState(LANG);",1);
+    text = text.replace("      if (config.language === 'zh' || config.language === 'en') setLang(config.language);",
+      "      if (typeof config.accentColor === 'string' && /^#[0-9a-f]{3,6}$/i.test(config.accentColor)) setAccent(config.accentColor);\n      if (config.language === 'zh' || config.language === 'en') setLang(config.language);",1);
+    text = text.replace("  return createElement('div', { className: 'clash-proxy-panel', lang: lang, 'data-clash-theme': theme, ref: panelRef },",
+      "  var accentStyle = accent ? { '--clash-primary': accent, '--clash-primary-fill': accent, '--clash-primary-hover': accent, '--clash-ring': accent } : null;\n  return createElement('div', { className: 'clash-proxy-panel', lang: lang, 'data-clash-theme': theme, ref: panelRef, style: accentStyle },",1);
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Settings page: an accent colour picker replaces the dead theme dialog row.
+{
+  const file = path.join(SRC, 'tabs/settings.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('accentColor')) {
+    text = text.replace("          unsupportedRow('themeSettings'),",
+      "          createElement(Row, { key: 'accentColor', settings: true, label: t('fieldAccentColor'), hint: t('fieldAccentColorHint'),\n            control: createElement(Input, {\n              value: form.accentColor || '', placeholder: '#0A84FF', ariaLabel: t('fieldAccentColor'), mono: true,\n              onChange: function (event) { updateField('accentColor', event.target.value); }\n            }) }),",1);
+    text = text.replace("    startPage: config.startPage || 'home',", "    startPage: config.startPage || 'home',\n    startupScript: config.startupScript || '',\n    accentColor: config.accentColor || '',",1);
+    text = text.replace("    add('startPage', form.startPage);", "    add('startPage', form.startPage);\n    add('startupScript', form.startupScript.trim());\n    add('accentColor', form.accentColor.trim());",1);
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Copy for the accent colour row.
+{
+  const file = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('fieldAccentColor')) {
+    text = text.replace('"themeSettings": "主题设置"', '"fieldAccentColor": "主题色",\n    "fieldAccentColorHint": "十六进制颜色，留空用默认",\n    "themeSettings": "主题设置"');
+    text = text.replace('"themeSettings": "Theme settings"', '"fieldAccentColor": "Accent colour",\n    "fieldAccentColorHint": "hex colour, empty keeps the default",\n    "themeSettings": "Theme settings"');
+  }
+  fs.writeFileSync(file, text);
+}

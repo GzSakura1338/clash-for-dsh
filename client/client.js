@@ -2282,6 +2282,8 @@ let MESSAGES = {
     "fieldStartupScriptHint": "内核启动后执行的绝对路径（留空关闭）",
     "fieldStartupScript": "Startup script",
     "fieldStartupScriptHint": "absolute path run after the kernel starts (empty disables)",
+    "fieldAccentColor": "主题色",
+    "fieldAccentColorHint": "十六进制颜色，留空用默认",
     "themeSettings": "主题设置",
     "interfaceSettings": "界面设置",
     "miscSettings": "杂项设置",
@@ -2723,6 +2725,8 @@ let MESSAGES = {
     "copyEnvFailed": "copy failed, copy manually",
     "startPage": "Startup page",
     "startupScript": "Startup script",
+    "fieldAccentColor": "Accent colour",
+    "fieldAccentColorHint": "hex colour, empty keeps the default",
     "themeSettings": "Theme settings",
     "interfaceSettings": "Interface settings",
     "miscSettings": "Miscellaneous settings",
@@ -3262,6 +3266,7 @@ function ClashProxyPage(props) {
     }).catch(function () {});
   }, [startPageApplied]);
 
+  var [accent, setAccent] = useState('');
   var [lang, setLang] = useState(LANG);
   var [theme, setTheme] = useState(function () {
     try {
@@ -3341,6 +3346,7 @@ function ClashProxyPage(props) {
     apiGet('/config').then(function (result) {
       if (!result || !result.ok || !result.data) return;
       var config = result.data;
+      if (typeof config.accentColor === 'string' && /^#[0-9a-f]{3,6}$/i.test(config.accentColor)) setAccent(config.accentColor);
       if (config.language === 'zh' || config.language === 'en') setLang(config.language);
       if (config.theme === 'light' || config.theme === 'dark') setTheme(config.theme);
       else if (config.theme === 'auto') setTheme('system');
@@ -3407,7 +3413,8 @@ function ClashProxyPage(props) {
   else if (page === 'unlock') pageNode = createElement(UnlockPage, pageProps);
   else pageNode = createElement(HomePage, pageProps);
 
-  return createElement('div', { className: 'clash-proxy-panel', lang: lang, 'data-clash-theme': theme, ref: panelRef },
+  var accentStyle = accent ? { '--clash-primary': accent, '--clash-primary-fill': accent, '--clash-primary-hover': accent, '--clash-ring': accent } : null;
+  return createElement('div', { className: 'clash-proxy-panel', lang: lang, 'data-clash-theme': theme, ref: panelRef, style: accentStyle },
     createElement('aside', {
       className: cx('clash-proxy-rail', narrow ? 'is-narrow' : null),
       'data-clash-rail': '1'
@@ -6077,6 +6084,8 @@ function formFromConfig(config) {
     autoUpdateProfileHours: config.autoUpdateProfileHours === null || config.autoUpdateProfileHours === undefined ? '' : String(config.autoUpdateProfileHours),
     testUrl: config.testUrl || '',
     startPage: config.startPage || 'home',
+    startupScript: config.startupScript || '',
+    accentColor: config.accentColor || '',
     testSites: (config.testSites || []).map(function (site) { return { name: site.name, url: site.url }; }),
     ipv6: !!config.ipv6,
     unifiedDelay: !!config.unifiedDelay
@@ -6228,6 +6237,8 @@ function SettingsPage(props) {
     add('autoUpdateProfileHours', form.autoUpdateProfileHours.trim() === '' ? 0 : Number(form.autoUpdateProfileHours.trim()));
     add('testUrl', form.testUrl.trim());
     add('startPage', form.startPage);
+    add('startupScript', form.startupScript.trim());
+    add('accentColor', form.accentColor.trim());
     add('ipv6', !!form.ipv6);
     add('unifiedDelay', !!form.unifiedDelay);
     if (JSON.stringify(base.testSites) !== JSON.stringify(form.testSites)) payload.testSites = form.testSites;
@@ -6515,7 +6526,11 @@ function SettingsPage(props) {
             onChange: function (event) { updateField('startPage', event.target.value); }
           }) }),
           textRow('startupScript', 'fieldStartupScript', 'fieldStartupScriptHint', true),
-          unsupportedRow('themeSettings'),
+          createElement(Row, { key: 'accentColor', settings: true, label: t('fieldAccentColor'), hint: t('fieldAccentColorHint'),
+            control: createElement(Input, {
+              value: form.accentColor || '', placeholder: '#0A84FF', ariaLabel: t('fieldAccentColor'), mono: true,
+              onChange: function (event) { updateField('accentColor', event.target.value); }
+            }) }),
           unsupportedRow('interfaceSettings'),
           unsupportedRow('miscSettings'),
           unsupportedRow('hotkeySettings')

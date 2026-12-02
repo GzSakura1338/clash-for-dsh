@@ -32,6 +32,8 @@ export function formFromConfig(config) {
     autoUpdateProfileHours: config.autoUpdateProfileHours === null || config.autoUpdateProfileHours === undefined ? '' : String(config.autoUpdateProfileHours),
     testUrl: config.testUrl || '',
     startPage: config.startPage || 'home',
+    startupScript: config.startupScript || '',
+    accentColor: config.accentColor || '',
     testSites: (config.testSites || []).map(function (site) { return { name: site.name, url: site.url }; }),
     ipv6: !!config.ipv6,
     unifiedDelay: !!config.unifiedDelay
@@ -183,6 +185,8 @@ export function SettingsPage(props) {
     add('autoUpdateProfileHours', form.autoUpdateProfileHours.trim() === '' ? 0 : Number(form.autoUpdateProfileHours.trim()));
     add('testUrl', form.testUrl.trim());
     add('startPage', form.startPage);
+    add('startupScript', form.startupScript.trim());
+    add('accentColor', form.accentColor.trim());
     add('ipv6', !!form.ipv6);
     add('unifiedDelay', !!form.unifiedDelay);
     if (JSON.stringify(base.testSites) !== JSON.stringify(form.testSites)) payload.testSites = form.testSites;
@@ -470,7 +474,11 @@ export function SettingsPage(props) {
             onChange: function (event) { updateField('startPage', event.target.value); }
           }) }),
           textRow('startupScript', 'fieldStartupScript', 'fieldStartupScriptHint', true),
-          unsupportedRow('themeSettings'),
+          createElement(Row, { key: 'accentColor', settings: true, label: t('fieldAccentColor'), hint: t('fieldAccentColorHint'),
+            control: createElement(Input, {
+              value: form.accentColor || '', placeholder: '#0A84FF', ariaLabel: t('fieldAccentColor'), mono: true,
+              onChange: function (event) { updateField('accentColor', event.target.value); }
+            }) }),
           unsupportedRow('interfaceSettings'),
           unsupportedRow('miscSettings'),
           unsupportedRow('hotkeySettings')

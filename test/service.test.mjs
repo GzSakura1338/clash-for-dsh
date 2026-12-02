@@ -57,7 +57,7 @@ const YAML = 'proxies:\n  - name: node-a\n    type: ss\n    server: 1.1.1.1\n   
 test('readConfig exposes editable fields and paths without secrets', async () => {
   const deps = await buildDeps();
   const config = await readConfig(deps);
-  assert.equal(config.editableFields.length, 22);
+  assert.equal(config.editableFields.length, 23);
   assert.ok(config.restartFields.includes('mixedPort'));
   assert.equal(config.dataDir, deps.paths.dataDir);
   assert.equal(config.runtimeConfigPath, deps.paths.runtimePath);
@@ -367,4 +367,13 @@ test('startupScript round-trips and is trimmed', async () => {
   const after = await service.updateConfig({ startupScript: '  /usr/local/bin/warm.sh  ' });
   assert.equal(after.startupScript, '/usr/local/bin/warm.sh');
   assert.equal(after.startPage, 'home');
+});
+
+test('accentColor keeps only hex colours', async () => {
+  const engine = recordingEngine();
+  const deps = await buildDeps({ engine });
+  const service = new ClashProxyService(deps);
+  const after = await service.updateConfig({ accentColor: ' #FF9500 ' });
+  assert.equal(after.accentColor, '#ff9500');
+  await assert.rejects(() => service.updateConfig({ accentColor: 'red' }), (error) => error.code === 'E_CONFIG_VALUE');
 });
