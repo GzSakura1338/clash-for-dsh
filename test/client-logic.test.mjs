@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { filterConnections, mergeGroupDelays, orderConnections, sortConnections, sortNodes, visibleNodeChips } from '../client/src/lib/ordering.js';
+import { clearLines, filterLogEntries, levelMatch } from '../client/src/lib/log-filter.js';
 import { compileMatcher, filterRules } from '../client/src/lib/filter.js';
 import { chainParts, chainText, rateText, rateTotal, ruleText, totalText } from '../client/src/lib/conn-view.js';
 import { sayExpire, usageText } from '../client/src/lib/usage.js';
@@ -197,4 +198,24 @@ test('filterRules combines the type filter with the query', () => {
   assert.deepEqual(filterRules(rules, { query: 'hk' }).map((r) => r.proxy), ['HK']);
   assert.deepEqual(filterRules(rules, { query: 'example', type: 'DOMAIN-SUFFIX' }).length, 1);
   assert.deepEqual(filterRules(null, { query: 'x' }), []);
+});
+
+test('filterLogEntries applies cleared, level, scope and query together', () => {
+  const lines = [
+    '2026-01-01T00:00:00Z INFO [core] started',
+    '2026-01-01T00:00:01Z WARN [core] slow',
+    '2026-01-01T00:00:02Z ERROR [egress] policy restore failed',
+  ];
+  const parse = (line) => {
+    const parts = line.split(' ');
+    return { level: parts[1].toLowerCase(), scope: parts[2].replace(/[\[\]]/g, ''), message: parts.slice(3).join(' ') };
+  };
+  assert.equal(filterLogEntries(lines, { parse }).length, 3);
+  assert.deepEqual(clearLines(lines, [lines[1]]), [lines[0], lines[2]]);
+  assert.deepEqual(filterLogEntries(lines, { parse, level: 'warning' }).map((e) => e.message), ['slow']);
+  assert.deepEqual(filterLogEntries(lines, { parse, level: 'error' }).map((e) => e.scope), ['egress']);
+  assert.deepEqual(filterLogEntries(lines, { parse, scope: 'core' }).length, 2);
+  assert.deepEqual(filterLogEntries(lines, { parse, matches: (m) => m.includes('policy') }).length, 1);
+  assert.deepEqual(filterLogEntries(lines, { parse, newestFirst: true }).map((e) => e.scope), ['egress', 'core', 'core']);
+  assert.deepEqual(filterLogEntries(['x', 'x'], { cleared: ['x'], parse: (l) => ({ level: 'info', scope: '', message: l }) }).length, 1);
 });

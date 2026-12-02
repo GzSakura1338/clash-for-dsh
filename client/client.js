@@ -1988,6 +1988,54 @@ function filterRules(rules, options) {
 
 return __exports(["compileMatcher","ruleFields","filterRules"]);
   };
+  __defs["lib/log-filter.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+const LEVEL_ALIAS = { warning: 'warn' };
+
+function hiddenCounts(cleared) {
+  const map = new Map();
+  for (const line of Array.isArray(cleared) ? cleared : []) {
+    map.set(line, (map.get(line) || 0) + 1);
+  }
+  return map;
+}
+
+function clearLines(lines, cleared) {
+  const hidden = hiddenCounts(cleared);
+  const kept = [];
+  for (const line of Array.isArray(lines) ? lines : []) {
+    const count = hidden.get(line) || 0;
+    if (count > 0) {
+      hidden.set(line, count - 1);
+      continue;
+    }
+    kept.push(line);
+  }
+  return kept;
+}
+
+function levelMatch(entryLevel, selected) {
+  if (!selected || selected === 'all') return true;
+  return entryLevel === (LEVEL_ALIAS[selected] || selected);
+}
+
+function filterLogEntries(lines, options) {
+  const opts = options || {};
+  const matches = typeof opts.matches === 'function' ? opts.matches : () => true;
+  const kept = clearLines(lines, opts.cleared);
+  const parsed = typeof opts.parse === 'function' ? kept.map((line) => opts.parse(line)) : kept;
+  const scoped = opts.scope || '';
+  const entries = parsed.filter((entry) => {
+    if (!levelMatch(entry.level, opts.level)) return false;
+    if (!matches(entry.message)) return false;
+    if (scoped && entry.scope !== scoped) return false;
+    return true;
+  });
+  return opts.newestFirst ? entries.slice().reverse() : entries;
+}
+
+return __exports(["LEVEL_ALIAS","hiddenCounts","clearLines","levelMatch","filterLogEntries"]);
+  };
   __defs["lib/open-external.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 const PROJECT_REPO = 'https://github.com/GzSakura1338/clash-for-dsh';
@@ -4947,6 +4995,7 @@ var { cx, useInterval, useResource } = __req("hooks.js");
 var { normalizeLogs, statusIsOn } = __req("normalize.js");
 var { Button, Card, Select } = __req("primitives.js");
 var { exportText } = __req("lib/download.js");
+var { filterLogEntries } = __req("lib/log-filter.js");
 var { createElement, useCallback, useState } = __req("react.js");
 var { InboxState, SearchFilter, filterMatcher } = __req("tabs/connections.js");
 var { parseLogLine, plainLabel } = __req("text.js");
@@ -4975,20 +5024,10 @@ function LogsPage(props) {
   var [scope, setScope] = useState('');
   var activeScope = scopes.indexOf(scope) >= 0 ? scope : '';
   var lines = normalizeLogs(resource.data).lines;
-  var hidden = new Map();
-  cleared.forEach(function (line) { hidden.set(line, (hidden.get(line) || 0) + 1); });
-  var matchLevel = level === 'warning' ? 'warn' : level;
-  var matches = filterMatcher(query, flags);
-  var visible = lines.filter(function (line) {
-    var count = hidden.get(line);
-    if (!count) return true;
-    hidden.set(line, count - 1);
-    return false;
-  }).map(parseLogLine).filter(function (entry) {
-    return (level === 'all' || entry.level === matchLevel) && matches(entry.message);
+  var visible = filterLogEntries(lines, {
+    cleared: cleared, level: level, scope: activeScope, newestFirst: newestFirst,
+    matches: filterMatcher(query, flags), parse: parseLogLine
   });
-  if (activeScope) visible = visible.filter(function (entry) { return entry.scope === activeScope; });
-  if (newestFirst) visible.reverse();
 
   return createElement(Card, { flush: true, className: 'clash-proxy-logs-card' },
     createElement('div', { className: 'clash-proxy-page-actions' },

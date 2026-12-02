@@ -6,6 +6,7 @@ import { cx, useInterval, useResource } from '../hooks.js';
 import { normalizeLogs, statusIsOn } from '../normalize.js';
 import { Button, Card, Select } from '../primitives.js';
 import { exportText } from '../lib/download.js';
+import { filterLogEntries } from '../lib/log-filter.js';
 import { createElement, useCallback, useState } from '../react.js';
 import { InboxState, SearchFilter, filterMatcher } from './connections.js';
 import { parseLogLine, plainLabel } from '../text.js';
@@ -34,20 +35,10 @@ export function LogsPage(props) {
   var [scope, setScope] = useState('');
   var activeScope = scopes.indexOf(scope) >= 0 ? scope : '';
   var lines = normalizeLogs(resource.data).lines;
-  var hidden = new Map();
-  cleared.forEach(function (line) { hidden.set(line, (hidden.get(line) || 0) + 1); });
-  var matchLevel = level === 'warning' ? 'warn' : level;
-  var matches = filterMatcher(query, flags);
-  var visible = lines.filter(function (line) {
-    var count = hidden.get(line);
-    if (!count) return true;
-    hidden.set(line, count - 1);
-    return false;
-  }).map(parseLogLine).filter(function (entry) {
-    return (level === 'all' || entry.level === matchLevel) && matches(entry.message);
+  var visible = filterLogEntries(lines, {
+    cleared: cleared, level: level, scope: activeScope, newestFirst: newestFirst,
+    matches: filterMatcher(query, flags), parse: parseLogLine
   });
-  if (activeScope) visible = visible.filter(function (entry) { return entry.scope === activeScope; });
-  if (newestFirst) visible.reverse();
 
   return createElement(Card, { flush: true, className: 'clash-proxy-logs-card' },
     createElement('div', { className: 'clash-proxy-page-actions' },

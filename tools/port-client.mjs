@@ -2121,3 +2121,34 @@ export function Button(props) {
     "import { effectiveFilter } from '../lib/ordering.js';\nimport { filterRules } from '../lib/filter.js';");
   fs.writeFileSync(rulesFile, rules);
 }
+
+// Log filtering lives in lib/log-filter.js so the level/scope/query mix stays tested.
+{
+  const file = path.join(SRC, 'tabs', 'logs.js');
+  let text = fs.readFileSync(file, 'utf8');
+  const stale = `  var lines = normalizeLogs(resource.data).lines;
+  var hidden = new Map();
+  cleared.forEach(function (line) { hidden.set(line, (hidden.get(line) || 0) + 1); });
+  var matchLevel = level === 'warning' ? 'warn' : level;
+  var matches = filterMatcher(query, flags);
+  var visible = lines.filter(function (line) {
+    var count = hidden.get(line);
+    if (!count) return true;
+    hidden.set(line, count - 1);
+    return false;
+  }).map(parseLogLine).filter(function (entry) {
+    return (level === 'all' || entry.level === matchLevel) && matches(entry.message);
+  });
+  if (activeScope) visible = visible.filter(function (entry) { return entry.scope === activeScope; });
+  if (newestFirst) visible.reverse();`;
+  const fresh = `  var lines = normalizeLogs(resource.data).lines;
+  var visible = filterLogEntries(lines, {
+    cleared: cleared, level: level, scope: activeScope, newestFirst: newestFirst,
+    matches: filterMatcher(query, flags), parse: parseLogLine
+  });`;
+  if (text.includes(stale)) text = text.replace(stale, fresh);
+  text = text.split('\n').filter((line) => !line.includes("from '../lib/log-filter.js'")).join('\n');
+  text = text.replace("import { exportText } from '../lib/download.js';",
+    "import { exportText } from '../lib/download.js';\nimport { filterLogEntries } from '../lib/log-filter.js';");
+  fs.writeFileSync(file, text);
+}
