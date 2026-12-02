@@ -137,3 +137,24 @@ test('a readiness timeout stops the spawned kernel and keeps E_KERNEL_TIMEOUT', 
   assert.equal(deps.runtime.snapshot().health.kernel, 'failed');
   assert.equal(deps.runtime.snapshot().lastError.code, 'E_KERNEL_TIMEOUT');
 });
+
+test('a missing binary fails before any process is created', async () => {
+  const { engine, deps, calls } = await harness({
+    resolveBinary: async () => { throw new ClashProxyError('E_BINARY_RESOLVE', 'no binary'); }
+  });
+  await assert.rejects(engine.start(), (error) => error.code === 'E_BINARY_RESOLVE');
+  assert.equal(calls.spawn, 0, 'nothing to roll back when the binary is missing');
+  assert.equal(calls.stop, 0);
+  assert.equal(calls.restore, 1, 'restore still runs as a no-op');
+  assert.equal(deps.runtime.snapshot().health.kernel, 'failed');
+  assert.equal(deps.runtime.snapshot().lastError.code, 'E_BINARY_RESOLVE');
+});
+
+test('a corrupt binary fails verification before spawn', async () => {
+  const { engine, deps, calls } = await harness({
+    verifyBinary: async () => { throw new ClashProxyError('E_BINARY_VERIFY', 'checksum mismatch'); }
+  });
+  await assert.rejects(engine.start(), (error) => error.code === 'E_BINARY_VERIFY');
+  assert.equal(calls.spawn, 0);
+  assert.equal(deps.runtime.snapshot().lastError.code, 'E_BINARY_VERIFY');
+});
