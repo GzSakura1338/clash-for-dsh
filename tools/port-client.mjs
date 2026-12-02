@@ -686,6 +686,7 @@ let glyphs = fs.readFileSync(glyphPath, 'utf8');
 glyphs = glyphs.replace("  settings: ['", "  shield: ['M12 1 3 5v6c0 5.55 3.84 10.74 9 12 9-6.16 1.26-9 6.45-9 12zm0 19c-2.76 0-5-2.24-5-5V6.65c1.44 1.06 3.14 1.72 5 1.8 1.86-.08 3.56-.74 5-1.8V15c0 2.76-2.24 5-5 5z'][0],\n  settings: ['");
 fs.writeFileSync(glyphPath, glyphs);
 
+
 // Logs page: Clash Verge can dump the buffered log view to a file.
 const logsPath = path.join(SRC, 'tabs/logs.js');
 let logs = fs.readFileSync(logsPath, 'utf8');
@@ -867,3 +868,30 @@ const generated = [...written.keys()].map((file) => `${file}.js`).concat(['entry
 fs.writeFileSync(MANIFEST, JSON.stringify([...new Set(generated)].sort(), null, 2) + '\n');
 
 console.log(`ported ${units.length} units into ${written.size} modules (${fs.readdirSync(SRC).length} files)`);
+
+// Connections page: Clash Verge lets the table be exported for a bug report.
+connections = connections.replace(
+  "import { orderConnections } from '../lib/ordering.js';",
+  "import { orderConnections } from '../lib/ordering.js';\nimport { exportCsv } from '../lib/download.js';",
+);
+connections = connections.replace(
+  "        createElement('span', null, t('connDownload') + ' ' + (formatBytes(payload.downloadTotal) || '0 B')),",
+  `        createElement(Button, { small: true, icon: 'download', label: t('exportConnections'), onClick: function () {
+          exportCsv(
+            [t('connHost'), t('connRule'), t('connChain'), t('connNetwork'), t('connUpload'), t('connDownload'), t('connTime')],
+            visible.map(function (entry) {
+              return [entry.host, entry.rule, entry.chains.join(' > '), entry.network, entry.upload, entry.download, entry.start];
+            }),
+            'clash-for-dsh-connections'
+          );
+        } }),
+        createElement('span', null, t('connDownload') + ' ' + (formatBytes(payload.downloadTotal) || '0 B')),`,
+);
+fs.writeFileSync(connectionsPath, connections);
+
+let exportMessages = fs.readFileSync(messagesPath, 'utf8');
+exportMessages = exportMessages.replace('    "connTotals": "累计流量",',
+  '    "connTotals": "累计流量",\n    "exportConnections": "导出连接",');
+exportMessages = exportMessages.replace('    "connTotals": "Traffic totals",',
+  '    "connTotals": "Traffic totals",\n    "exportConnections": "Export connections",');
+fs.writeFileSync(messagesPath, exportMessages);

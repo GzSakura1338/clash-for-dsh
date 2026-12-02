@@ -40,3 +40,14 @@ export function exportText(text, prefix, extension) {
   setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   return true;
 }
+
+export function exportCsv(header, rows, prefix) {
+  if (typeof document === 'undefined' || !rows) return false;
+  function cell(value) {
+    var text = value == null ? '' : String(value);
+    return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  }
+  var lines = [header.map(cell).join(',')];
+  for (var i = 0; i < rows.length; i += 1) lines.push(rows[i].map(cell).join(','));
+  return exportText(lines.join('\n') + '\n', prefix, 'csv');
+}

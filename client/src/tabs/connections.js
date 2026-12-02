@@ -10,6 +10,7 @@ import { Fragment, createElement, useCallback, useState } from '../react.js';
 import { formatBytes, formatDuration, plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
 import { orderConnections } from '../lib/ordering.js';
+import { exportCsv } from '../lib/download.js';
 export function connectionChainText(entry) {
   var chains = entry && entry.chains ? entry.chains : [];
   if (!chains.length) return '';
@@ -129,6 +130,15 @@ export function ConnectionsPage(props) {
     createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),
     createElement(Card, { flush: true, tight: true, className: 'clash-proxy-connections-card' },
       createElement('div', { className: 'clash-proxy-page-actions clash-proxy-connection-actions' },
+        createElement(Button, { small: true, icon: 'download', label: t('exportConnections'), onClick: function () {
+          exportCsv(
+            [t('connHost'), t('connRule'), t('connChain'), t('connNetwork'), t('connUpload'), t('connDownload'), t('connTime')],
+            visible.map(function (entry) {
+              return [entry.host, entry.rule, entry.chains.join(' > '), entry.network, entry.upload, entry.download, entry.start];
+            }),
+            'clash-for-dsh-connections'
+          );
+        } }),
         createElement('span', null, t('connDownload') + ' ' + (formatBytes(payload.downloadTotal) || '0 B')),
         createElement('span', null, t('connUpload') + ' ' + (formatBytes(payload.uploadTotal) || '0 B')),
         createElement(Button, { variant: 'primary', small: true, label: t('connCloseAll'), busy: clearing,

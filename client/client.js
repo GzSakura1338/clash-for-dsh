@@ -1819,7 +1819,18 @@ function exportText(text, prefix, extension) {
   return true;
 }
 
-return __exports(["stamp","exportJson","exportText"]);
+function exportCsv(header, rows, prefix) {
+  if (typeof document === 'undefined' || !rows) return false;
+  function cell(value) {
+    var text = value == null ? '' : String(value);
+    return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  }
+  var lines = [header.map(cell).join(',')];
+  for (var i = 0; i < rows.length; i += 1) lines.push(rows[i].map(cell).join(','));
+  return exportText(lines.join('\n') + '\n', prefix, 'csv');
+}
+
+return __exports(["stamp","exportJson","exportText","exportCsv"]);
   };
   __defs["lib/ordering.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
@@ -2245,6 +2256,7 @@ let MESSAGES = {
     "sortDelay": "延迟排序",
     "sortName": "名称排序",
     "connTotals": "累计流量",
+    "exportConnections": "导出连接",
     "subUrlLabel": "订阅文件链接",
     "subImport": "导入",
     "subNew": "新建",
@@ -2648,6 +2660,7 @@ let MESSAGES = {
     "sortDelay": "Sort by delay",
     "sortName": "Sort by name",
     "connTotals": "Traffic totals",
+    "exportConnections": "Export connections",
     "subUrlLabel": "Subscription file URL",
     "subImport": "Import",
     "subNew": "New",
@@ -3616,6 +3629,7 @@ var { Fragment, createElement, useCallback, useState } = __req("react.js");
 var { formatBytes, formatDuration, plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
 var { orderConnections } = __req("lib/ordering.js");
+var { exportCsv } = __req("lib/download.js");
 function connectionChainText(entry) {
   var chains = entry && entry.chains ? entry.chains : [];
   if (!chains.length) return '';
@@ -3735,6 +3749,15 @@ function ConnectionsPage(props) {
     createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),
     createElement(Card, { flush: true, tight: true, className: 'clash-proxy-connections-card' },
       createElement('div', { className: 'clash-proxy-page-actions clash-proxy-connection-actions' },
+        createElement(Button, { small: true, icon: 'download', label: t('exportConnections'), onClick: function () {
+          exportCsv(
+            [t('connHost'), t('connRule'), t('connChain'), t('connNetwork'), t('connUpload'), t('connDownload'), t('connTime')],
+            visible.map(function (entry) {
+              return [entry.host, entry.rule, entry.chains.join(' > '), entry.network, entry.upload, entry.download, entry.start];
+            }),
+            'clash-for-dsh-connections'
+          );
+        } }),
         createElement('span', null, t('connDownload') + ' ' + (formatBytes(payload.downloadTotal) || '0 B')),
         createElement('span', null, t('connUpload') + ' ' + (formatBytes(payload.uploadTotal) || '0 B')),
         createElement(Button, { variant: 'primary', small: true, label: t('connCloseAll'), busy: clearing,
