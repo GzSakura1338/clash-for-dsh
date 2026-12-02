@@ -2,43 +2,73 @@
 
 任何实现改动必须先改本文件，再改代码；契约与代码不一致视为缺陷。
 
-## 5.1 HTTP 路由（目标态 29 条 + 重构后增量 8 条，实现共 39 条）
+## 5.1 HTTP 路由（实测 47 条）
 
-前缀 `/dsh-clash-proxy/api`，全部返回 `{ok:true,data}` / `{ok:false,error:{code,message}}`，头固定 `cache-control:no-store`、`x-content-type-options:nosniff`、`x-dsh-clash-rev:<state rev>`。
+前缀 `/dsh-clash-proxy/api`，全部返回 `{ok:true,data}` / `{ok:false,error:{code,message}}`，头固定 `cache-control:no-store`、`x-content-type-options:nosniff`、`x-dsh-clash-rev:<state rev>`。下表由 `src/host/routes/table.js` 导出，`ROUTES.length` 与行数一致（`test/api-surface.test.mjs` 断言）。
 
-| # | 方法 | 路径 | 写 | 超时 | 入参 | 成功码 | 主要失败码 |
-|---|---|---|---|---|---|---|---|
-| 1 | GET | `status` | – | 15s | – | 200 | `E_INTERNAL` |
-| 2 | POST | `start` | ✓ | 180s | – | 200 | `E_KERNEL_START`/`E_BINARY_*`/`E_STATE` |
-| 3 | POST | `stop` | ✓ | 30s | – | 200 | `E_KERNEL_STOP`/`E_STATE` |
-| 4 | POST | `restart` | ✓ | 180s | – | 200 | 同上 |
-| 5 | GET | `config` | – | 15s | – | 200 | `E_INTERNAL` |
-| 6 | POST | `config` | ✓ | 30s | patch（白名单键） | 200 | `E_CONFIG_FIELD`/`E_CONFIG_CONFLICT` |
-| 7 | GET | `profiles` | – | 15s | – | 200 | `E_PROFILE_INDEX` |
-| 8 | POST | `profiles` | ✓ | 30s | `{type,name,url?,file?}` | 201 | `E_PROFILE_TYPE`/`E_PROFILE_URL`/`E_PROFILE_YAML` |
-| 9 | GET | `profiles/:uid` | – | 15s | – | 200 | `E_PROFILE_NOT_FOUND` |
-| 10 | PATCH | `profiles/:uid` | ✓ | 20s | `{name?,option?}` | 200 | `E_PROFILE_NOT_FOUND`/`E_PROFILE_UID` |
-| 11 | DELETE | `profiles/:uid` | ✓ | 20s | – | 200 | `E_PROFILE_NOT_FOUND`/`E_PROFILE_CURRENT` |
-| 12 | PUT | `profiles/:uid/file` | ✓ | 20s | 原始 YAML（≤16MiB） | 200 | `E_PROFILE_YAML`/`E_PROFILE_READONLY` |
-| 13 | POST | `profiles/:uid/select` | ✓ | 60s | – | 200 | `E_PROFILE_NOT_FOUND`/`E_PROFILE_ENHANCE` |
-| 14 | POST | `profiles/:uid/refresh` | ✓ | 120s | – | 200 | `E_SUBSCRIPTION_FETCH`/`E_SUBSCRIPTION_EMPTY` |
-| 15 | POST | `profiles/reorder` | ✓ | 20s | `{uids:[…]}` | 200 | `E_PROFILE_REORDER` |
-| 16 | GET | `subscription` | – | 15s | – | 200 | – |
-| 17 | POST | `subscription` | ✓ | 15s | `{url}` | 200 | `E_SUBSCRIPTION_URL` |
-| 18 | POST | `subscription/refresh` | ✓ | 120s | – | 200 | `E_SUBSCRIPTION_FETCH` |
-| 19 | GET | `proxies` | – | 30s | – | 200 | `E_CONTROLLER_*` |
-| 20 | POST | `proxies/select` | ✓ | 20s | `{group,node}` | 200 | `E_PROXY_GROUP`/`E_STATE` |
-| 21 | POST | `proxies/delay` | ✓ | 30s | `{targets[],group?}` | 200 | `E_CONTROLLER_TIMEOUT` |
-| 22 | GET | `traffic` | – | 15s | – | 200 | `E_CONTROLLER_UNREACHABLE` |
-| 23 | GET | `connections` | – | 20s | – | 200 | `E_CONTROLLER_UNREACHABLE` |
-| 24 | POST | `connections/close` | ✓ | 20s | `{id}` | 200 | `E_CONNECTION_NOT_FOUND` |
-| 25 | GET | `rules` | – | 30s | – | 200 | `E_CONTROLLER_UNREACHABLE` |
-| 26 | POST | `rules/mode` | ✓ | 20s | `{mode}` | 200 | `E_MODE` |
-| 27 | GET | `logs` | – | 10s | `?lines=1..400` | 200 | `E_LINES_RANGE` |
-| 28 | POST | `test` | ✓ | 40s | `{group?,node?}` | 200 | `E_TEST_FAILED` |
-| 29 | GET | `diagnose` | – | 30s | `?lines` | 200 | – |
+| # | 方法 | 路径 | 写 | 超时 |
+|---|---|---|---|---|
+| 1 | GET | `status` | – | 15s |
+| 2 | POST | `start` | ✓ | 180s |
+| 3 | POST | `stop` | ✓ | 30s |
+| 4 | POST | `restart` | ✓ | 180s |
+| 5 | GET | `config` | – | 15s |
+| 6 | POST | `config` | ✓ | 30s |
+| 7 | GET | `subscription` | – | 15s |
+| 8 | POST | `subscription` | ✓ | 15s |
+| 9 | POST | `subscription/refresh` | ✓ | 120s |
+| 10 | GET | `logs` | – | 10s |
+| 11 | POST | `core/update` | ✓ | 120s |
+| 12 | GET | `diagnose` | – | 30s |
+| 13 | GET | `profiles` | – | 15s |
+| 14 | POST | `profiles` | ✓ | 20s |
+| 15 | PATCH | `profiles/:uid` | ✓ | 20s |
+| 16 | DELETE | `profiles/:uid` | ✓ | 20s |
+| 17 | POST | `profiles/:uid/select` | ✓ | 180s |
+| 18 | GET | `profiles/:uid/file` | – | 15s |
+| 19 | PUT | `profiles/:uid/file` | ✓ | 30s |
+| 20 | POST | `profiles/reorder` | ✓ | 20s |
+| 21 | POST | `profiles/:uid/refresh` | ✓ | 120s |
+| 22 | GET | `proxies` | – | 30s |
+| 23 | POST | `proxies/select` | ✓ | 20s |
+| 24 | POST | `proxies/delay` | ✓ | 60s |
+| 25 | GET | `traffic` | – | 15s |
+| 26 | GET | `connections` | – | 20s |
+| 27 | POST | `connections/close` | ✓ | 20s |
+| 28 | GET | `rules` | – | 30s |
+| 29 | GET | `rules/providers` | – | 30s |
+| 30 | PUT | `rules/providers/:name` | ✓ | 30s |
+| 31 | POST | `rules/mode` | ✓ | 20s |
+| 32 | POST | `test` | ✓ | 60s |
+| 33 | POST | `geo/update` | ✓ | 60s |
+| 34 | GET | `tunnels` | – | 10s |
+| 35 | GET | `system` | – | 5s |
+| 36 | GET | `network/ip` | – | 20s |
+| 37 | POST | `media/unlock` | ✓ | 60s |
+| 38 | POST | `backup` | ✓ | 30s |
+| 39 | GET | `backups` | – | 10s |
+| 40 | POST | `backups/restore` | ✓ | 30s |
+| 41 | GET | `backup` | – | 30s |
+| 42 | POST | `backup/restore` | ✓ | 60s |
+| 43 | GET | `webdav/auth` | – | 10s |
+| 44 | POST | `webdav/auth` | ✓ | 10s |
+| 45 | GET | `webdav/backups` | – | 30s |
+| 46 | POST | `backup/webdav` | ✓ | 60s |
+| 47 | POST | `backup/webdav/restore` | ✓ | 60s |
 
-> 29 条含 `profiles` 子资源；相对现状新增 9 条（7–15），其中 7、8、13 是把死代码接线的关键。`PUT profiles/:uid/file` 与 `PATCH profiles/:uid` 只对 `local|merge|script|rules|proxies|groups` 开放，`remote` 返回 `E_PROFILE_READONLY`。
+
+### 5.1.1 相对目标态的增量路由
+
+原始目标态 29 条（`status`…`diagnose`）之外的 18 条，随 UI 还原逐轮加入，语义如下：
+
+- `profiles` 子资源补齐：`POST profiles/reorder {uids}`（必须精确置换，`E_PROFILE_REORDER`）。
+- `rules/providers` 读 / `rules/providers/:name` 写：映射控制器 `/providers/rules`，名做 `encodeURIComponent`、空名 `E_CONFIG_VALUE`。
+- `core/update`：按 `config.binaryVersion` 下载内核并写 `binary.json`（120s）。
+- `geo/update`：控制器 `POST /configs/geo` 触发 geo 库重下。
+- `tunnels`：读运行时 config 的 `tunnels` 并校验 `proxy` 是否存在于 proxies/分组（`DIRECT`/`REJECT` 豁免）。
+- `system`：`node:os` 宿主信息；`network/ip`：Cloudflare trace 出口信息；`media/unlock`：13 站解锁检测。
+- 备份族：`GET backup` 导出 bundle（`format:'dsh-clash-proxy.backup'`, `version:1`）、`POST backup/restore` 逐条重建后重启、`POST backup` 落盘到 `backups/`（保留 10 份）、`GET backups` 列表、`POST backups/restore {name}` 按名回滚。
+- WebDAV 族：`GET|POST webdav/auth`（用户名/密码进 credentials，不落在配置）、`GET webdav/backups`（`PROPFIND` 列远端备份）、`POST backup/webdav` 上传、`POST backup/webdav/restore {name}` 下载并回滚。
 
 规则：
 
@@ -48,33 +78,13 @@
 - 超时统一由 `host/routes/http.js` 计时，超时码 `E_TIMEOUT`，HTTP 504。
 
 
-### 5.1.1 重构落地后新增的 8 条路由
-
-随 UI 还原一起加进 `src/host/routes/table.js`（`ROUTES.length === 37`，实测）：
-
-| # | 方法 | 路径 | 写 | 超时 | 入参 | 说明 |
-|---|---|---|---|---|---|---|
-| 30 | GET | `rules/providers` | – | 30s | – | 规则提供者清单（`/providers/rules` 映射，`name/type/behavior/format/count/updatedAt`） |
-| 31 | PUT | `rules/providers/:name` | ✓ | 30s | – | 触发单个提供者更新（名做 `encodeURIComponent`，空名 `E_CONFIG_VALUE`） |
-| 32 | POST | `core/update` | ✓ | 120s | – | 按 `config.binaryVersion` 下载内核并写 `binary.json` |
-| 33 | POST | `geo/update` | ✓ | 60s | – | 调控制器 `POST /configs/geo` 让 mihomo 重新下载 geo 数据库 |
-| 35 | GET | `backups` | ✓ | 10s | – | 列出 `backups/` 里的历史备份（名称/大小/时间） |
-| 36 | POST | `backups/restore` | ✓ | 30s | `{name}` | 按文件名回滚历史备份（名称需匹配 `backup-…json`） |
-| 37 | POST | `backup` | ✓ | 30s | – | 立即把设置与 profiles 写入 `backups/`（保留最近 10 份） |
-| 34 | GET | `tunnels` | ✓ | 10s | – | 读运行时 config 的 `tunnels`，校验 `proxy` 是否存在于 proxies/分组 |
-| 33 | GET | `system` | – | 5s | – | 宿主信息（`platform/arch/release/hostname/cpuModel/cpuCount/memoryBytes/uptimeSeconds/nodeVersion`） |
-| 34 | GET | `network/ip` | – | 20s | – | 经 Cloudflare trace 取出口 IP/国家/接入点/WARP |
-| 35 | POST | `media/unlock` | ✓ | 60s | `{only?}` | 13 站解锁检测（并发 4、单站 15s） |
-| 36 | GET | `backup` | – | 30s | – | 导出 `{settings, profiles:{current,items,files}}`（`format:'dsh-clash-proxy.backup'`, `version:1`） |
-| 37 | POST | `backup/restore` | ✓ | 120s | bundle JSON（≤16MiB） | 逐条重建 profile 后重启内核；`E_BACKUP_FORMAT`/`E_BACKUP_VERSION`/`E_BACKUP_EMPTY` |
-
 补充契约变化（同批落地）：
 
 - `POST connections/close` 的入参扩展为 `{id?}` / `{ids?: string[]}`（`ids` 非空即批量，返回 `{closed}`；空数组 `E_BAD_REQUEST`，全未命中 `E_CONNECTION_NOT_FOUND`）。
 - `GET config` 返回新增 `binaryRecord: {versions, updatedAt}`（读 `dataDir/binary.json`），供设置页区分「已下载待重启」与「需下载」。同时返回 `cacheDir`、`profilesDir`、`logPath`，前端复制目录时直接取值，不再用 `dataDir + '/../cache/clash-proxy'` 之类的字符串拼接。
 - `GET status` 返回新增 `egressDrift`（出口策略与运行时端口不一致时为 `true`）、`policyInstalled`、`kernelVersion`/`coreVersion`/`clashMode`/`failMode`/`uptime`/`subscription{configured,host,extra}`。
 - `GET diagnose` 返回新增 `checks[].name === 'egress'` 与 `binaryRecord`，`checks[].name` 取代旧的 `id`。
-- `EDITABLE_FIELDS` 由 14 扩到 **25**：新增 `ipv6`、`unifiedDelay`、`theme`、`language`、`connectionsLayout`（`table|list`，前端连接页视图持久化）、`testSites`（首页测速站点，`{name,url}[]`，上限 12 条、URL 必须 http(s)、不允许空表）、`startPage`（面板启动页，取九个页面 id 之一）、`startupScript`（内核启动后执行的绝对路径，空串关闭）、`accentColor`（主题色，`#rgb`/`#rrggbb` 或空串）、`railCollapsed`（侧栏固定窄栏显示）、`autoBackupHours`（自动备份间隔小时，0 关闭，上限 720）；`KEY_RESTART_FIELDS` 相应加 `ipv6`、`unifiedDelay`（外观类与 `testSites` 改后不重启内核）。
+- `EDITABLE_FIELDS` 由 14 扩到 **27**（末两项 `webdavUrl`/`webdavDir` 属 WebDAV 备份）：新增 `ipv6`、`unifiedDelay`、`theme`、`language`、`connectionsLayout`（`table|list`，前端连接页视图持久化）、`testSites`（首页测速站点，`{name,url}[]`，上限 12 条、URL 必须 http(s)、不允许空表）、`startPage`（面板启动页，取九个页面 id 之一）、`startupScript`（内核启动后执行的绝对路径，空串关闭）、`accentColor`（主题色，`#rgb`/`#rrggbb` 或空串）、`railCollapsed`（侧栏固定窄栏显示）、`autoBackupHours`（自动备份间隔小时，0 关闭，上限 720）；`KEY_RESTART_FIELDS` 相应加 `ipv6`、`unifiedDelay`（外观类与 `testSites` 改后不重启内核）。
 
 ## 5.2 service 方法（facade 契约）
 
