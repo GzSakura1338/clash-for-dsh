@@ -512,11 +512,13 @@ test('checkEgress reports the drift detail instead of a bare boolean', async () 
   const service = new ClashProxyService({ ...deps, engine });
   await service.init();
   const aligned = await service.checkEgress();
-  assert.deepEqual(aligned, { aligned: true, drift: false, detail: '' });
+  assert.deepEqual(aligned, { aligned: true, drift: false, detail: '', changes: [] });
   engine.egressDetail = 'egress expectation drifted (expected x, current y)';
+  engine.egressChanges = [{ field: 'mixed', from: 7890, to: 7892 }];
   engine.refreshEgress = async () => { engine.egressDrift = true; return false; };
   const drifted = await service.checkEgress();
   assert.equal(drifted.aligned, false);
   assert.equal(drifted.drift, true);
   assert.match(drifted.detail, /expected x, current y/);
+  assert.deepEqual(drifted.changes, [{ field: 'mixed', from: 7890, to: 7892 }]);
 });

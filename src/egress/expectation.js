@@ -26,3 +26,14 @@ function describe(value) {
   if (!value) return 'none';
   return `${value.mode}#${value.generation} mixed=${value.mixed} ctrl=${value.controller}`;
 }
+
+export function diffExpectation(expected, current) {
+  const keys = ['mode', 'generation', 'mixed', 'controller'];
+  const changes = [];
+  for (const key of keys) {
+    const from = expected ? expected[key] : undefined;
+    const to = current ? current[key] : undefined;
+    if (from !== to) changes.push({ field: key, from, to });
+  }
+  return changes;
+}

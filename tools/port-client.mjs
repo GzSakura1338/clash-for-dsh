@@ -1785,8 +1785,30 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   const file = path.join(SRC, 'tabs/home.js');
   let text = fs.readFileSync(file, 'utf8');
   if (!text.includes('data-clash-kernel-settings')) {
-    text = text.replace("        title: t('cardKernel'),\n        subtitle: t('hintKernel'),\n        icon: 'activity'\n      },",
-      "        title: t('cardKernel'),\n        subtitle: t('hintKernel'),\n        icon: 'activity',\n        actions: createElement(Fragment, null,\n          createElement(Button, { variant: 'ghost', icon: 'refresh', label: t('egressCheck'), 'data-clash-egress-check': '1',\n            onClick: function () {\n              apiPost('/egress/check').then(function (result) {\n                props.notice('success', result.aligned ? t('egressCheckDone') : (result.detail || t('egressDrift')));\n                props.refreshStatus();\n              }).catch(function (err) {\n                props.notice('error', normalizeError(err));\n              });\n            } }),\n          props.navigate\n            ? createElement(Button, { variant: 'ghost', icon: 'settings', label: t('kernelSettings'), 'data-clash-kernel-settings': '1',\n              onClick: function () { props.navigate('settings'); } })\n            : null\n        )\n      },", 1);
+    const onClick = [
+      "            onClick: function () {",
+      "              apiPost('/egress/check').then(function (result) {",
+      "                var changeText = result.changes && result.changes.length",
+      "                  ? result.changes.map(function (change) { return change.field + ' ' + change.from + ' ' + String.fromCharCode(8594) + ' ' + change.to; }).join('  ')",
+      "                  : (result.detail || t('egressDrift'));",
+      "                props.notice('success', result.aligned ? t('egressCheckDone') : changeText);",
+      "                props.refreshStatus();",
+      "              }).catch(function (err) {",
+      "                props.notice('error', normalizeError(err));",
+      "              });",
+      "            } }),",
+    ].join("\n");
+    const actions = [
+      "        actions: createElement(Fragment, null,",
+      "          createElement(Button, { variant: 'ghost', icon: 'refresh', label: t('egressCheck'), 'data-clash-egress-check': '1',",
+      onClick,
+      "          props.navigate",
+      "            ? createElement(Button, { variant: 'ghost', icon: 'settings', label: t('kernelSettings'), 'data-clash-kernel-settings': '1',",
+      "              onClick: function () { props.navigate('settings'); } })",
+      "            : null",
+      "        )",
+    ].join("\n");
+    text = text.replace("        icon: 'activity'\n      },", "        icon: 'activity',\n" + actions + "\n      },", 1);
   }
   fs.writeFileSync(file, text);
 

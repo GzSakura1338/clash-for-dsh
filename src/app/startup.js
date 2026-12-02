@@ -15,7 +15,7 @@ import { getVersion } from '../control/version.js';
 import { setMode } from '../control/rules.js';
 import { pickFreePort } from '../control/ports.js';
 import { installPolicy, restorePolicy } from '../egress/policy.js';
-import { expectation, matches, staleError } from '../egress/expectation.js';
+import { diffExpectation, expectation, matches, staleError } from '../egress/expectation.js';
 import { composeBase } from '../profile/compose.js';
 import { enhance } from '../enhance/pipeline.js';
 import { capture } from '../enhance/authoritative.js';
@@ -30,6 +30,7 @@ export class Engine {
   #policy;
   #observed;
   #lastDrift = '';
+  #lastDriftChanges = [];
   #disposed = false;
   #drifted = false;
   #health;
@@ -71,6 +72,10 @@ export class Engine {
     return this.#lastDrift || '';
   }
 
+  get egressChanges() {
+    return this.#lastDriftChanges.slice();
+  }
+
   get egressDrift() {
     return this.#drifted;
   }
@@ -93,9 +98,10 @@ export class Engine {
       this.#drifted = false;
       return true;
     }
-    if (matches(current, this.#observed)) { this.#drifted = false; this.#lastDrift = ''; return true; }
+    if (matches(current, this.#observed)) { this.#drifted = false; this.#lastDrift = ''; this.#lastDriftChanges = []; return true; }
     this.#drifted = true;
     this.#lastDrift = staleError(this.#observed, current).message;
+    this.#lastDriftChanges = diffExpectation(this.#observed, current);
     this.#deps.log.warn('egress', this.#lastDrift);
     this.#observed = current;
     if (current.mixed > 0 && current.mode !== 'external') {
@@ -253,6 +259,7 @@ export class Engine {
     );
     this.#observed = undefined;
     this.#lastDrift = '';
+    this.#lastDriftChanges = [];
     this.#dropEgress();
   }
 
@@ -269,6 +276,7 @@ export class Engine {
     this.#policy = undefined;
     this.#observed = undefined;
     this.#lastDrift = '';
+    this.#lastDriftChanges = [];
     if (handle) await this.#seams.restorePolicy(handle).catch(() => {});
     await this.#supervisor?.stop().catch(() => {});
     this.#supervisor = undefined;

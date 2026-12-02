@@ -222,7 +222,7 @@ export class ClashProxyService {
   async checkEgress() {
     this.#ensureLive();
     const aligned = await this.#engine.refreshEgress();
-    return { aligned, drift: Boolean(this.#engine.egressDrift), detail: this.#engine.egressDetail || '' };
+    return { aligned, drift: Boolean(this.#engine.egressDrift), detail: this.#engine.egressDetail || '', changes: this.#engine.egressChanges || [] };
   }
 
   async createBackup() {

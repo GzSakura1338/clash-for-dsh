@@ -400,7 +400,10 @@ export function HomePage(props) {
           createElement(Button, { variant: 'ghost', icon: 'refresh', label: t('egressCheck'), 'data-clash-egress-check': '1',
             onClick: function () {
               apiPost('/egress/check').then(function (result) {
-                props.notice('success', result.aligned ? t('egressCheckDone') : (result.detail || t('egressDrift')));
+                var changeText = result.changes && result.changes.length
+                  ? result.changes.map(function (change) { return change.field + ' ' + change.from + ' ' + String.fromCharCode(8594) + ' ' + change.to; }).join('  ')
+                  : (result.detail || t('egressDrift'));
+                props.notice('success', result.aligned ? t('egressCheckDone') : changeText);
                 props.refreshStatus();
               }).catch(function (err) {
                 props.notice('error', normalizeError(err));
