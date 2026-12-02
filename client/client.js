@@ -2035,6 +2035,7 @@ let MESSAGES = {
     "stateRunning": "运行中",
     "stateStopping": "停止中",
     "stateError": "异常",
+    "stateFailed": "已失败",
     "stateUnknown": "未知",
     "cardKernel": "内核状态",
     "fieldState": "状态",
@@ -2507,6 +2508,7 @@ let MESSAGES = {
     "stateRunning": "Running",
     "stateStopping": "Stopping",
     "stateError": "Error",
+    "stateFailed": "Failed",
     "stateUnknown": "Unknown",
     "cardKernel": "Kernel status",
     "fieldState": "State",
@@ -3200,6 +3202,7 @@ function stateLabelKey(state) {
   if (state === 'stopped') return 'stateStopped';
   if (state === 'unconfigured') return 'stateUnconfigured';
   if (state === 'error') return 'stateError';
+  if (state === 'failed') return 'stateFailed';
   return 'stateUnknown';
 }
 

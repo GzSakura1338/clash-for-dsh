@@ -227,6 +227,7 @@ export function stateLabelKey(state) {
   if (state === 'stopped') return 'stateStopped';
   if (state === 'unconfigured') return 'stateUnconfigured';
   if (state === 'error') return 'stateError';
+  if (state === 'failed') return 'stateFailed';
   return 'stateUnknown';
 }
 

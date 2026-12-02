@@ -1585,6 +1585,28 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   fs.writeFileSync(file, text);
 }
 
+// Failed state label: the engine has a distinct `failed` state after restarts run out.
+{
+  const file = path.join(SRC, 'normalize.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('stateFailed')) {
+    text = text.replace("  if (state === 'error') return 'stateError';",
+      "  if (state === 'error') return 'stateError';\n  if (state === 'failed') return 'stateFailed';", 1);
+    fs.writeFileSync(file, text);
+  }
+}
+
+// Failed state label: the engine has a distinct `failed` state after restarts run out.
+{
+  const messages = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(messages, 'utf8');
+  if (!text.includes('"stateFailed"')) {
+    text = text.replace('    "stateError": "异常",', '    "stateError": "异常",\n    "stateFailed": "已失败",', 1);
+    text = text.replace('    "stateError": "Error",', '    "stateError": "Error",\n    "stateFailed": "Failed",', 1);
+  }
+  fs.writeFileSync(messages, text);
+}
+
 // Logs page: filter by the module (scope) that wrote the line.
 {
   const file = path.join(SRC, 'tabs/logs.js');
