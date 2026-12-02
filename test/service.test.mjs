@@ -444,3 +444,21 @@ test('a disposed service rejects writes before touching the store', async () => 
   await assert.rejects(async () => service.start(), (error) => error.code === 'E_DISPOSED');
   assert.equal(deps.store.snapshot().items.length, before);
 });
+
+test('status refreshes the egress baseline when the engine is running', async () => {
+  const deps = await buildDeps();
+  let refreshed = 0;
+  const engine = {
+    client: undefined,
+    running: true,
+    policyHandle: { installed: true },
+    egressDrift: false,
+    get expectation() { return null; },
+    async refreshEgress() { refreshed += 1; return true; }
+  };
+  const status = await statusOf(deps, engine);
+  assert.equal(refreshed, 1);
+  assert.equal(status.policyInstalled, true);
+  const idle = await statusOf(deps, { client: undefined, running: false });
+  assert.equal(idle.policyInstalled, false);
+});

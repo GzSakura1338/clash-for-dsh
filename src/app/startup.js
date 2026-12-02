@@ -29,6 +29,7 @@ export class Engine {
   #client;
   #policy;
   #observed;
+  #disposed = false;
   #drifted = false;
   #health;
   #starting;
@@ -59,6 +60,10 @@ export class Engine {
 
   get policyHandle() {
     return this.#policy;
+  }
+
+  async refreshEgress() {
+    return this.verifyEgress().catch(() => false);
   }
 
   get egressDrift() {
@@ -114,6 +119,7 @@ export class Engine {
   }
 
   async start() {
+    this.#ensureLive();
     if (this.#starting) return this.#starting;
     this.#starting = this.#startOnce().finally(() => {
       this.#starting = undefined;
@@ -248,6 +254,7 @@ export class Engine {
   }
 
   async stop() {
+    this.#ensureLive();
     const { timers, runtime, log } = this.#deps;
     this.#starting = undefined;
     this.#observed = undefined;
@@ -273,6 +280,7 @@ export class Engine {
   }
 
   async restart() {
+    this.#ensureLive();
     await this.stop();
     return this.start();
   }
@@ -282,8 +290,13 @@ export class Engine {
     await savePersistedState(paths, { ...runtime.snapshot(), version: 2 });
   }
 
+  #ensureLive() {
+    if (this.#disposed) throw new ClashProxyError('E_DISPOSED', 'engine has been disposed');
+  }
+
   async dispose() {
     await this.stop().catch(() => {});
+    this.#disposed = true;
     this.#deps.timers.stopAll();
     await this.#deps.log.flush?.();
   }

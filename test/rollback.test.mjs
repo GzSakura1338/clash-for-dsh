@@ -158,3 +158,10 @@ test('a corrupt binary fails verification before spawn', async () => {
   assert.equal(calls.spawn, 0);
   assert.equal(deps.runtime.snapshot().lastError.code, 'E_BINARY_VERIFY');
 });
+
+test('an engine refuses to start once it has been disposed', async () => {
+  const { engine } = await harness();
+  await engine.dispose();
+  await assert.rejects(async () => engine.start(), (error) => error.code === 'E_DISPOSED');
+  await assert.rejects(async () => engine.stop(), (error) => error.code === 'E_DISPOSED');
+});

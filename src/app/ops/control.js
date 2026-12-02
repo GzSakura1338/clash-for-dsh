@@ -8,6 +8,9 @@ import { urlHost } from '../../infra/log.js';
 import { subscriptionSummary } from './config.js';
 
 export async function statusOf(deps, engine) {
+  if (engine?.running && typeof engine.refreshEgress === 'function') {
+    await engine.refreshEgress().catch(() => {});
+  }
   const state = deps.runtime.snapshot();
   let binaryVersion = state.kernel.version;
   if (engine.client && state.health.kernel === 'running') {
