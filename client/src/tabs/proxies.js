@@ -210,7 +210,8 @@ export function ProxiesPage(props) {
     });
     setActionError(null);
     props.notice('info', t('groupTesting'));
-    apiPost('/proxies/delay', { group: groupName }).then(function (result) {
+    var groupUrl = headOf(groupName).testUrl;
+    apiPost('/proxies/delay', groupUrl ? { group: groupName, url: groupUrl } : { group: groupName }).then(function (result) {
       setTesting(function (previous) {
         var next = {};
         for (var key in previous) {
@@ -384,6 +385,12 @@ export function ProxiesPage(props) {
             title: t('udpUnsupported'), 'data-clash-udp': 'unsupported' }),
           createElement(Button, { icon: 'eye', iconOnly: true, label: expanded ? t('groupCollapse') : t('groupExpand'),
             onClick: function () { toggleGroup(group.name); } }),
+          createElement(Button, { icon: head.textState === 'url' ? 'eyeOff' : 'wifiTest', iconOnly: true, label: t('groupTestUrl'), 'data-clash-test-url': head.textState === 'url' ? 'open' : 'closed',
+            title: t('groupTestUrlHint'),
+            onClick: function () {
+              if (!expanded) toggleGroup(group.name);
+              patchHead(group.name, { textState: headOf(group.name).textState === 'url' ? null : 'url' });
+            } }),
           createElement(Button, { icon: 'search', iconOnly: true, label: t('findNode'),
             onClick: function () {
               if (!expanded) toggleGroup(group.name);
@@ -399,6 +406,10 @@ export function ProxiesPage(props) {
         value: typeof filterDrafts[group.name] === 'string' ? filterDrafts[group.name] : head.filterText,
         placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'), 'data-clash-filter': group.name,
         onChange: function (event) { writeFilter(group.name, event.target.value); }
+      }) : null,
+      expanded && head.textState === 'url' ? createElement(Input, {
+        value: head.testUrl || '', placeholder: t('groupTestUrlPlaceholder'), ariaLabel: t('groupTestUrl'), title: t('groupTestUrlHint'),
+        onChange: function (event) { patchHead(group.name, { testUrl: event.target.value }); }
       }) : null,
       expanded && children.length ? createElement('div', { className: 'clash-proxy-subgrid' },
         children.map(function (child) { return renderMini(child.name, child); })

@@ -208,3 +208,18 @@ test('responses carry no-store json headers', async () => {
   assert.equal(result.headers['cache-control'], 'no-store');
   assert.equal(result.headers['x-content-type-options'], 'nosniff');
 });
+
+test('delay probes accept an optional per group url and reject others', async () => {
+  const seen = [];
+  const service = { delayNodes: async (body) => { seen.push(body); return { 'node-a': { delay: 92 } }; } };
+  const ok = await call(service, makeRequest({ method: 'POST', url: `${API_PREFIX}/proxies/delay`, headers: { host: '127.0.0.1:3080' }, body: '{"group":"GLOBAL","url":"https://cp.cloudflare.com/generate_204"}' }));
+  assert.equal(ok.status, 200);
+  assert.equal(seen[0].url, 'https://cp.cloudflare.com/generate_204');
+  const plain = await call(service, makeRequest({ method: 'POST', url: `${API_PREFIX}/proxies/delay`, headers: { host: '127.0.0.1:3080' }, body: '{"group":"GLOBAL"}' }));
+  assert.equal(plain.status, 200);
+  assert.equal(seen[1].url, undefined);
+  const bad = await call(service, makeRequest({ method: 'POST', url: `${API_PREFIX}/proxies/delay`, headers: { host: '127.0.0.1:3080' }, body: '{"group":"GLOBAL","url":"ftp://example.com"}' }));
+  assert.equal(bad.status, 400);
+  assert.equal(bad.payload.error.code, 'E_CONFIG_VALUE');
+  assert.equal(seen.length, 2);
+});

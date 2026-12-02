@@ -67,6 +67,7 @@
 - `core/update`：按 `config.binaryVersion` 下载内核并写 `binary.json`（120s）。
 - `geo/update`：控制器 `POST /configs/geo` 触发 geo 库重下。
 - `egress/check`：手动触发一次出口策略与运行时基线的比对，返回 `{aligned, drift, detail, changes}`；不持锁、不重启内核。
+- `proxies/delay`：额外接受可选的 `url`（必须是 http(s)，否则 `E_CONFIG_VALUE`），用于按分组覆盖延迟测试地址；留空沿用全局 `testUrl`。
 - `tunnels`：读运行时 config 的 `tunnels` 并校验 `proxy` 是否存在于 proxies/分组（`DIRECT`/`REJECT` 豁免）。
 - `system`：`node:os` 宿主信息；`network/ip`：Cloudflare trace 出口信息；`media/unlock`：13 站解锁检测。
 - 备份族：`GET backup` 导出 bundle（`format:'dsh-clash-proxy.backup'`, `version:1`）、`POST backup/restore` 逐条重建后重启、`POST backup` 落盘到 `backups/`（保留 10 份）、`GET backups` 列表、`POST backups/restore {name}` 按名回滚。

@@ -1820,10 +1820,10 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   const messages = path.join(SRC, 'messages.js');
   let mtext = fs.readFileSync(messages, 'utf8');
   if (!mtext.includes('"kernelSettings": "内核设置"')) {
-    mtext = mtext.replace('"hintKernel": "控制 mihomo 内核进程",', '"egressGeneration": "代数", "egressCheck": "校验出口", "nodeQueryHint": "支持 delay>500、delay=timeout、delay=error、type=trojan", "showType": "显示协议", "showTypeOn": "点击隐藏协议与能力标签", "showTypeOff": "点击显示协议与能力标签",\n    "egressCheckDone": "出口策略已对齐",\n    "kernelSettings": "内核设置",\n    "hintKernel": "控制 mihomo 内核进程",');
+    mtext = mtext.replace('"hintKernel": "控制 mihomo 内核进程",', '"egressGeneration": "代数", "egressCheck": "校验出口", "nodeQueryHint": "支持 delay>500、delay=timeout、delay=error、type=trojan", "showType": "显示协议", "showTypeOn": "点击隐藏协议与能力标签", "showTypeOff": "点击显示协议与能力标签", "groupTestUrl": "测速地址", "groupTestUrlHint": "为本组设置独立的延迟测试地址，留空则使用全局设置", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204",\n    "egressCheckDone": "出口策略已对齐",\n    "kernelSettings": "内核设置",\n    "hintKernel": "控制 mihomo 内核进程",');
   }
   if (!mtext.includes('"kernelSettings": "Core settings"')) {
-    mtext = mtext.replace('"hintKernel": "Control the mihomo kernel process",', '"egressGeneration": "generation", "egressCheck": "Check egress", "nodeQueryHint": "Accepts delay>500, delay=timeout, delay=error and type=trojan", "showType": "Show protocol", "showTypeOn": "Click to hide protocol and capability tags", "showTypeOff": "Click to show protocol and capability tags",\n    "egressCheckDone": "Egress policy is aligned",\n    "kernelSettings": "Core settings",\n    "hintKernel": "Control the mihomo kernel process",');
+    mtext = mtext.replace('"hintKernel": "Control the mihomo kernel process",', '"egressGeneration": "generation", "egressCheck": "Check egress", "nodeQueryHint": "Accepts delay>500, delay=timeout, delay=error and type=trojan", "showType": "Show protocol", "showTypeOn": "Click to hide protocol and capability tags", "showTypeOff": "Click to show protocol and capability tags", "groupTestUrl": "Test URL", "groupTestUrlHint": "Override the latency test URL for this group; empty uses the global setting", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204",\n    "egressCheckDone": "Egress policy is aligned",\n    "kernelSettings": "Core settings",\n    "hintKernel": "Control the mihomo kernel process",');
   }
   fs.writeFileSync(messages, mtext);
 }
@@ -2190,6 +2190,10 @@ export function Button(props) {
         value: typeof filterDrafts[group.name] === 'string' ? filterDrafts[group.name] : head.filterText,
         placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'), 'data-clash-filter': group.name,
         onChange: function (event) { writeFilter(group.name, event.target.value); }
+      }) : null,
+      expanded && head.textState === 'url' ? createElement(Input, {
+        value: head.testUrl || '', placeholder: t('groupTestUrlPlaceholder'), ariaLabel: t('groupTestUrl'), title: t('groupTestUrlHint'),
+        onChange: function (event) { patchHead(group.name, { testUrl: event.target.value }); }
       }) : null,`);
     text = text.replace(`            onClick: function () {
               if (!expanded) toggleGroup(group.name);
@@ -2201,6 +2205,14 @@ export function Button(props) {
               if (headOf(group.name).textState === 'filter') closeFilter(group.name);
               else patchHead(group.name, { textState: 'filter' });
             } }),`);
+    text = text.replace(`          createElement(Button, { icon: 'search', iconOnly: true, label: t('findNode'),`,
+`          createElement(Button, { icon: head.textState === 'url' ? 'eyeOff' : 'wifiTest', iconOnly: true, label: t('groupTestUrl'), 'data-clash-test-url': head.textState === 'url' ? 'open' : 'closed',
+            title: t('groupTestUrlHint'),
+            onClick: function () {
+              if (!expanded) toggleGroup(group.name);
+              patchHead(group.name, { textState: headOf(group.name).textState === 'url' ? null : 'url' });
+            } }),
+          createElement(Button, { icon: 'search', iconOnly: true, label: t('findNode'),`);
     text = text.replace(`        createElement(Chip, { label: (child && child.type) || t('groupChildren'), tone: 'primary' })`,
 `        headOf(groupName).showType === false ? null : createElement(Chip, { label: (child && child.type) || t('groupChildren'), tone: 'primary' })`);
     text = text.replace(`      createElement('div', { className: 'clash-proxy-mini-meta' },
@@ -2224,6 +2236,9 @@ export function Button(props) {
             title: t(head.showType === false ? 'showTypeOff' : 'showTypeOn'),
             onClick: function () { patchHead(group.name, { showType: headOf(group.name).showType === false }); } }),
           createElement(Button, { icon: 'eyeOff', iconOnly: true, label: t('hideUnavailable'),`);
+    text = text.replace("    apiPost('/proxies/delay', { group: groupName }).then(function (result) {",
+`    var groupUrl = headOf(groupName).testUrl;
+    apiPost('/proxies/delay', groupUrl ? { group: groupName, url: groupUrl } : { group: groupName }).then(function (result) {`);
     text = text.replace("  var [sortGroups, setSortGroups] = useState({});", "");
     text = text.replace("  var [searchGroup, setSearchGroup] = useState('');", "");
     text = text.replace("  var [nodeQuery, setNodeQuery] = useState('');", "");

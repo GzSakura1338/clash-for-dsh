@@ -22,6 +22,7 @@ export const DEFAULT_HEAD_STATE = {
   matchWholeWord: false,
   useRegularExpression: false,
   textState: null,
+  testUrl: '',
 };
 
 const SORT_TYPES = [0, 1, 2];

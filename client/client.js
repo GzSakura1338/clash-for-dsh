@@ -2064,6 +2064,7 @@ const DEFAULT_HEAD_STATE = {
   matchWholeWord: false,
   useRegularExpression: false,
   textState: null,
+  testUrl: '',
 };
 
 const SORT_TYPES = [0, 1, 2];
@@ -2890,7 +2891,7 @@ let MESSAGES = {
     "trafficHint": "每 2 秒采样",
     "memoryLabel": "内存",
     "cardSystem": "系统",
-    "egressGeneration": "代数", "egressCheck": "校验出口", "nodeQueryHint": "支持 delay>500、delay=timeout、delay=error、type=trojan", "showType": "显示协议", "showTypeOn": "点击隐藏协议与能力标签", "showTypeOff": "点击显示协议与能力标签",
+    "egressGeneration": "代数", "egressCheck": "校验出口", "nodeQueryHint": "支持 delay>500、delay=timeout、delay=error、type=trojan", "showType": "显示协议", "showTypeOn": "点击隐藏协议与能力标签", "showTypeOff": "点击显示协议与能力标签", "groupTestUrl": "测速地址", "groupTestUrlHint": "为本组设置独立的延迟测试地址，留空则使用全局设置", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204",
     "egressCheckDone": "出口策略已对齐",
     "kernelSettings": "内核设置",
     "hintKernel": "控制 mihomo 内核进程",
@@ -3373,7 +3374,7 @@ let MESSAGES = {
     "trafficHint": "sampled every 2 s",
     "memoryLabel": "Memory",
     "cardSystem": "System",
-    "egressGeneration": "generation", "egressCheck": "Check egress", "nodeQueryHint": "Accepts delay>500, delay=timeout, delay=error and type=trojan", "showType": "Show protocol", "showTypeOn": "Click to hide protocol and capability tags", "showTypeOff": "Click to show protocol and capability tags",
+    "egressGeneration": "generation", "egressCheck": "Check egress", "nodeQueryHint": "Accepts delay>500, delay=timeout, delay=error and type=trojan", "showType": "Show protocol", "showTypeOn": "Click to hide protocol and capability tags", "showTypeOff": "Click to show protocol and capability tags", "groupTestUrl": "Test URL", "groupTestUrlHint": "Override the latency test URL for this group; empty uses the global setting", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204",
     "egressCheckDone": "Egress policy is aligned",
     "kernelSettings": "Core settings",
     "hintKernel": "Control the mihomo kernel process",
@@ -6498,7 +6499,8 @@ function ProxiesPage(props) {
     });
     setActionError(null);
     props.notice('info', t('groupTesting'));
-    apiPost('/proxies/delay', { group: groupName }).then(function (result) {
+    var groupUrl = headOf(groupName).testUrl;
+    apiPost('/proxies/delay', groupUrl ? { group: groupName, url: groupUrl } : { group: groupName }).then(function (result) {
       setTesting(function (previous) {
         var next = {};
         for (var key in previous) {
@@ -6672,6 +6674,12 @@ function ProxiesPage(props) {
             title: t('udpUnsupported'), 'data-clash-udp': 'unsupported' }),
           createElement(Button, { icon: 'eye', iconOnly: true, label: expanded ? t('groupCollapse') : t('groupExpand'),
             onClick: function () { toggleGroup(group.name); } }),
+          createElement(Button, { icon: head.textState === 'url' ? 'eyeOff' : 'wifiTest', iconOnly: true, label: t('groupTestUrl'), 'data-clash-test-url': head.textState === 'url' ? 'open' : 'closed',
+            title: t('groupTestUrlHint'),
+            onClick: function () {
+              if (!expanded) toggleGroup(group.name);
+              patchHead(group.name, { textState: headOf(group.name).textState === 'url' ? null : 'url' });
+            } }),
           createElement(Button, { icon: 'search', iconOnly: true, label: t('findNode'),
             onClick: function () {
               if (!expanded) toggleGroup(group.name);
@@ -6687,6 +6695,10 @@ function ProxiesPage(props) {
         value: typeof filterDrafts[group.name] === 'string' ? filterDrafts[group.name] : head.filterText,
         placeholder: t('findNode'), ariaLabel: t('findNode'), title: t('nodeQueryHint'), 'data-clash-filter': group.name,
         onChange: function (event) { writeFilter(group.name, event.target.value); }
+      }) : null,
+      expanded && head.textState === 'url' ? createElement(Input, {
+        value: head.testUrl || '', placeholder: t('groupTestUrlPlaceholder'), ariaLabel: t('groupTestUrl'), title: t('groupTestUrlHint'),
+        onChange: function (event) { patchHead(group.name, { testUrl: event.target.value }); }
       }) : null,
       expanded && children.length ? createElement('div', { className: 'clash-proxy-subgrid' },
         children.map(function (child) { return renderMini(child.name, child); })

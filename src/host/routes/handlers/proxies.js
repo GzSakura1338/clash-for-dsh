@@ -22,7 +22,14 @@ export const proxyRoutes = [
       else if (!Array.isArray(nodes) || nodes.some((node) => typeof node !== 'string')) {
         throw new ClashProxyError('E_CONFIG_VALUE', '"nodes" must be an array of node names');
       }
-      return service.delayNodes({ nodes, group: typeof body.group === 'string' ? body.group.trim() : undefined });
+      let url;
+      if (typeof body.url === 'string' && body.url.trim()) {
+        url = body.url.trim();
+        if (!/^http[s]?:\/\/.*/.test(url)) {
+          throw new ClashProxyError('E_CONFIG_VALUE', '"url" must be an http(s) URL');
+        }
+      }
+      return service.delayNodes({ nodes, group: typeof body.group === 'string' ? body.group.trim() : undefined, url });
     },
   },
 
