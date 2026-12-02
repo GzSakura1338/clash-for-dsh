@@ -10,6 +10,7 @@ import { Fragment, createElement, useCallback, useState } from '../react.js';
 import { formatBytes, formatDuration, plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
 import { orderConnections } from '../lib/ordering.js';
+import { compileMatcher } from '../lib/filter.js';
 import { CONN_CHAIN_EMPTY, chainText, rateText, rateTotal, totalText } from '../lib/conn-view.js';
 import { exportCsv } from '../lib/download.js';
 export function connectionChainText(entry) {

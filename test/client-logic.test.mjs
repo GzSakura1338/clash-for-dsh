@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { filterConnections, mergeGroupDelays, orderConnections, sortConnections, sortNodes, visibleNodeChips } from '../client/src/lib/ordering.js';
+import { compileMatcher, filterRules } from '../client/src/lib/filter.js';
 import { chainParts, chainText, rateText, rateTotal, ruleText, totalText } from '../client/src/lib/conn-view.js';
 import { sayExpire, usageText } from '../client/src/lib/usage.js';
 import { copyText } from '../client/src/lib/clipboard.js';
@@ -171,4 +172,29 @@ test('connection rate and chain text render dash instead of noise', () => {
   assert.equal(chainText({}), '—');
   assert.equal(ruleText({ rule: 'MATCH' }), 'MATCH');
   assert.equal(ruleText({ rule: '   ' }, 'dash'), 'dash');
+});
+
+test('compileMatcher escapes literals and honours the flags', () => {
+  const plain = compileMatcher('a.b', {});
+  assert.equal(plain('a.b'), true);
+  assert.equal(plain('axb'), false);
+  assert.equal(compileMatcher('JP', { sensitive: true })('jp'), false);
+  assert.equal(compileMatcher('JP', {})('jp'), true);
+  assert.equal(compileMatcher('JP', { whole: true })('JP01'), false);
+  assert.equal(compileMatcher('JP', { whole: true })('node JP'), true);
+  assert.equal(compileMatcher('(', { regex: true })('('), false);
+  assert.equal(compileMatcher('  ', {})('anything'), true);
+});
+
+test('filterRules combines the type filter with the query', () => {
+  const rules = [
+    { type: 'DOMAIN', payload: 'a.example', proxy: 'G' },
+    { type: 'DOMAIN-SUFFIX', payload: 'b.example', proxy: 'HK' },
+    { type: 'MATCH', payload: '', proxy: 'G' },
+  ];
+  assert.deepEqual(filterRules(rules, {}).length, 3);
+  assert.deepEqual(filterRules(rules, { type: 'DOMAIN' }).map((r) => r.payload), ['a.example']);
+  assert.deepEqual(filterRules(rules, { query: 'hk' }).map((r) => r.proxy), ['HK']);
+  assert.deepEqual(filterRules(rules, { query: 'example', type: 'DOMAIN-SUFFIX' }).length, 1);
+  assert.deepEqual(filterRules(null, { query: 'x' }), []);
 });

@@ -1954,6 +1954,40 @@ function envShells() {
 
 return __exports(["envExports","envShells"]);
   };
+  __defs["lib/filter.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+function compileMatcher(query, flags) {
+  const options = flags || {};
+  let pattern = String(query == null ? '' : query).trim();
+  if (!pattern) return () => true;
+  if (!options.regex) pattern = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (options.whole) pattern = `(?:^|\\W)(?:${pattern})(?=$|\\W)`;
+  try {
+    const regex = new RegExp(pattern, options.sensitive ? '' : 'i');
+    return (value) => regex.test(String(value == null ? '' : value));
+  } catch {
+    return () => false;
+  }
+}
+
+function ruleFields(rule) {
+  if (!rule) return [];
+  return [rule.type, rule.payload, rule.proxy];
+}
+
+function filterRules(rules, options) {
+  const list = Array.isArray(rules) ? rules : [];
+  const opts = options || {};
+  const matches = compileMatcher(opts.query, opts.flags);
+  const type = opts.type || '';
+  return list.filter((rule) => {
+    if (type && rule.type !== type) return false;
+    return ruleFields(rule).some((field) => matches(field));
+  });
+}
+
+return __exports(["compileMatcher","ruleFields","filterRules"]);
+  };
   __defs["lib/open-external.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 const PROJECT_REPO = 'https://github.com/GzSakura1338/clash-for-dsh';
@@ -4010,6 +4044,7 @@ var { Fragment, createElement, useCallback, useState } = __req("react.js");
 var { formatBytes, formatDuration, plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
 var { orderConnections } = __req("lib/ordering.js");
+var { compileMatcher } = __req("lib/filter.js");
 var { CONN_CHAIN_EMPTY, chainText, rateText, rateTotal, totalText } = __req("lib/conn-view.js");
 var { exportCsv } = __req("lib/download.js");
 function connectionChainText(entry) {
@@ -6409,6 +6444,7 @@ var { cx, useResource } = __req("hooks.js");
 var { normalizeRules } = __req("normalize.js");
 var { Card, Select } = __req("primitives.js");
 var { effectiveFilter } = __req("lib/ordering.js");
+var { filterRules } = __req("lib/filter.js");
 var { createElement, useCallback, useEffect, useState } = __req("react.js");
 var { InboxState, SearchFilter, filterMatcher } = __req("tabs/connections.js");
 var { plainLabel } = __req("text.js");
@@ -6431,7 +6467,7 @@ function RulesPage(props) {
   rules.forEach(function (rule) { if (rule.type && types.indexOf(rule.type) < 0) types.push(rule.type); });
   types.sort();
   var activeType = effectiveFilter(types, typeFilter);
-  var filtered = rules.filter(function (rule) { return (!activeType || rule.type === activeType) && (matches(rule.type) || matches(rule.payload) || matches(rule.proxy)); });
+  var filtered = filterRules(rules, { query: query, flags: flags, type: activeType });
   var colors = ['var(--clash-primary)', 'var(--clash-secondary)', '#0288d1', '#ff9500', '#06943d'];
 
   return [

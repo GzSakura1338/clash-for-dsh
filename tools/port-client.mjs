@@ -2085,3 +2085,39 @@ export function Button(props) {
     "import { orderConnections } from '../lib/ordering.js';\n" + importLine);
   fs.writeFileSync(file, text);
 }
+
+// Rule filtering and the search matcher live in lib/filter.js so they stay tested.
+{
+  const connFile = path.join(SRC, 'tabs', 'connections.js');
+  let conn = fs.readFileSync(connFile, 'utf8');
+  const staleMatcher = `export function filterMatcher(query, flags) {
+  var pattern = query.trim();
+  if (!pattern) return function () { return true; };
+  if (!flags.regex) pattern = pattern.replace(/[.*+?$\\{\\}()|[\\]\\\\]/g, '\\\\$&');
+  if (flags.whole) pattern = '(?:^|\\\\W)(?:' + pattern + ')(?=$|\\\\W)';
+  try {
+    var regex = new RegExp(pattern, flags.sensitive ? '' : 'i');
+    return function (value) { return regex.test(String(value || '')); };
+  } catch (error) {
+    return function () { return false; };
+  }
+}`;
+  const freshMatcher = `export function filterMatcher(query, flags) {
+  return compileMatcher(query, flags);
+}`;
+  if (conn.includes(staleMatcher)) conn = conn.replace(staleMatcher, freshMatcher);
+  conn = conn.split('\n').filter((line) => !line.includes("from '../lib/filter.js'")).join('\n');
+  conn = conn.replace("import { orderConnections } from '../lib/ordering.js';",
+    "import { orderConnections } from '../lib/ordering.js';\nimport { compileMatcher } from '../lib/filter.js';");
+  fs.writeFileSync(connFile, conn);
+
+  const rulesFile = path.join(SRC, 'tabs', 'rules.js');
+  let rules = fs.readFileSync(rulesFile, 'utf8');
+  const staleFilter = `  var filtered = rules.filter(function (rule) { return (!activeType || rule.type === activeType) && (matches(rule.type) || matches(rule.payload) || matches(rule.proxy)); });`;
+  const freshFilter = `  var filtered = filterRules(rules, { query: query, flags: flags, type: activeType });`;
+  if (rules.includes(staleFilter)) rules = rules.replace(staleFilter, freshFilter);
+  rules = rules.split('\n').filter((line) => !line.includes("from '../lib/filter.js'")).join('\n');
+  rules = rules.replace("import { effectiveFilter } from '../lib/ordering.js';",
+    "import { effectiveFilter } from '../lib/ordering.js';\nimport { filterRules } from '../lib/filter.js';");
+  fs.writeFileSync(rulesFile, rules);
+}
