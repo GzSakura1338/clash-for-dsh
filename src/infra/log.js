@@ -122,6 +122,11 @@ export class Logger {
     this.log('error', scope, message, ctx);
   }
 
+  tailEntries(lines) {
+    const n = Math.max(0, Number(lines) || 0) || RING;
+    return this.ring.slice(-n).map((line) => ({ time: line.time, level: line.level, scope: line.scope, message: line.msg }));
+  }
+
   tail(lines) {
     const n = Number.isFinite(lines) ? Math.max(1, Math.min(RING, Math.trunc(lines))) : 100;
     return this.ring.slice(-n).map((line) => `${line.time} ${line.level.toUpperCase()} [${line.scope}] ${line.msg}`);

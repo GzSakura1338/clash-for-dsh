@@ -7,9 +7,18 @@ import { binaryRecordSummary } from '../../kernel/binary/record.js';
 import { backupStatus } from './backup-files.js';
 
 export function logsOf(deps, { level = '', limit = 100 } = {}) {
-  const lines = deps.log.tail(limit);
-  const filtered = level ? lines.filter((line) => line.includes(` ${level.toUpperCase()} `)) : lines;
-  return { lines: filtered, count: filtered.length };
+  const entries = deps.log.tailEntries(limit);
+  const kept = level ? entries.filter((entry) => entry.level === level) : entries;
+  const scopes = [];
+  for (const entry of kept) {
+    if (entry.scope && !scopes.includes(entry.scope)) scopes.push(entry.scope);
+  }
+  return {
+    lines: kept.map((entry) => `${entry.time} ${entry.level.toUpperCase()} [${entry.scope}] ${entry.message}`),
+    entries: kept,
+    scopes,
+    count: kept.length,
+  };
 }
 
 export async function coreUpdate(deps) {

@@ -188,6 +188,21 @@ test('service facade refuses controller operations before start', async () => {
   await service.dispose();
 });
 
+test('logsOf keeps the structured scope and filters by level', async () => {
+  const deps = await buildDeps();
+  deps.log.setLevel('debug');
+  deps.log.info('kernel', 'spawned');
+  deps.log.warn('egress', 'policy drift');
+  const report = logsOf(deps, { limit: 20 });
+  const scopes = report.entries.map((entry) => entry.scope);
+  assert.equal(scopes.includes('kernel'), true);
+  assert.equal(scopes.includes('egress'), true);
+  assert.equal(report.scopes.includes('egress'), true);
+  const warned = logsOf(deps, { level: 'warn', limit: 20 });
+  assert.equal(warned.count >= 1, true);
+  assert.equal(warned.entries.every((entry) => entry.level === 'warn'), true);
+});
+
 test('diagnose reports every check id', async () => {
   const deps = await buildDeps();
   const engine = recordingEngine();

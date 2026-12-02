@@ -27,6 +27,12 @@ export function LogsPage(props) {
     if (statusIsOn(props.status)) resource.reload();
   }, LOGS_POLL_MS);
 
+  var entries = (resource.data && resource.data.entries) || [];
+  var scopes = [];
+  entries.forEach(function (entry) { if (entry.scope && scopes.indexOf(entry.scope) < 0) scopes.push(entry.scope); });
+  scopes.sort();
+  var [scope, setScope] = useState('');
+  var activeScope = scopes.indexOf(scope) >= 0 ? scope : '';
   var lines = normalizeLogs(resource.data).lines;
   var hidden = new Map();
   cleared.forEach(function (line) { hidden.set(line, (hidden.get(line) || 0) + 1); });
@@ -40,6 +46,7 @@ export function LogsPage(props) {
   }).map(parseLogLine).filter(function (entry) {
     return (level === 'all' || entry.level === matchLevel) && matches(entry.message);
   });
+  if (activeScope) visible = visible.filter(function (entry) { return entry.scope === activeScope; });
   if (newestFirst) visible.reverse();
 
   return createElement(Card, { flush: true, className: 'clash-proxy-logs-card' },
@@ -57,6 +64,11 @@ export function LogsPage(props) {
         value: level, onChange: function (event) { setLevel(event.target.value); },
         options: LOG_LEVEL_VALUES.map(function (value) { return { value: value, label: value.toUpperCase() }; }),
         ariaLabel: t('settingsLogLevel')
+      }),
+      createElement(Select, {
+        value: activeScope, onChange: function (event) { setScope(event.target.value); },
+        options: [{ value: '', label: t('logScopeAll') }].concat(scopes.map(function (name) { return { value: name, label: name }; })),
+        ariaLabel: t('logScope'), 'data-clash-log-scope': activeScope
       }),
       createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })
     ),

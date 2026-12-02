@@ -92,11 +92,18 @@ export function parseLogLine(line) {
   var time = '';
   var level = 'info';
   var message = raw;
+  var scope = '';
   var match = raw.match(/^time="([^"]*)"\s+level=([A-Za-z]+)\s+msg="([\s\S]*?)"?$/);
   if (match) {
     time = match[1];
     level = logLevelKind(match[2]);
     message = match[3];
+  } else if (raw.match(/^(\d{4}-\d{2}-\d{2}T\S+)\s+([A-Za-z]+)\s+\[([^\]]*)\]\s+([\s\S]*)$/)) {
+    match = raw.match(/^(\d{4}-\d{2}-\d{2}T\S+)\s+([A-Za-z]+)\s+\[([^\]]*)\]\s+([\s\S]*)$/);
+    time = match[1];
+    level = logLevelKind(match[2]);
+    scope = match[3];
+    message = match[4];
   } else {
     match = raw.match(/^(\d{4}-\d{2}-\d{2}T\S+)\s+\[([A-Za-z]+)\]\s+([\s\S]*)$/);
     if (match) {
@@ -110,6 +117,7 @@ export function parseLogLine(line) {
   return {
     time: shortLogTime(time),
     level: level,
+    scope: scope,
     message: message,
     raw: raw
   };

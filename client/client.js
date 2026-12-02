@@ -2157,6 +2157,8 @@ let MESSAGES = {
     "settingsNoProxyExtraHint": "逗号或换行分隔，追加到 NO_PROXY。",
     "settingsBinaryVersion": "内核二进制版本",
     "settingsBinaryVersionHint": "可指定 mihomo 版本号，留空使用默认版本。",
+    "logScope": "模块",
+    "logScopeAll": "全部模块",
     "settingsLogLevel": "日志级别",
     "settingsLogLevelHint": "控制内核日志详细程度。",
     "settingsHealthInterval": "健康检查间隔",
@@ -2628,6 +2630,8 @@ let MESSAGES = {
     "settingsNoProxyExtraHint": "Comma or newline separated; appended to NO_PROXY.",
     "settingsBinaryVersion": "Kernel binary version",
     "settingsBinaryVersionHint": "Optional mihomo version; leave empty for the default build.",
+    "logScope": "Module",
+    "logScopeAll": "All modules",
     "settingsLogLevel": "Log level",
     "settingsLogLevelHint": "Controls kernel log verbosity.",
     "settingsHealthInterval": "Health-check interval",
@@ -4779,6 +4783,12 @@ function LogsPage(props) {
     if (statusIsOn(props.status)) resource.reload();
   }, LOGS_POLL_MS);
 
+  var entries = (resource.data && resource.data.entries) || [];
+  var scopes = [];
+  entries.forEach(function (entry) { if (entry.scope && scopes.indexOf(entry.scope) < 0) scopes.push(entry.scope); });
+  scopes.sort();
+  var [scope, setScope] = useState('');
+  var activeScope = scopes.indexOf(scope) >= 0 ? scope : '';
   var lines = normalizeLogs(resource.data).lines;
   var hidden = new Map();
   cleared.forEach(function (line) { hidden.set(line, (hidden.get(line) || 0) + 1); });
@@ -4792,6 +4802,7 @@ function LogsPage(props) {
   }).map(parseLogLine).filter(function (entry) {
     return (level === 'all' || entry.level === matchLevel) && matches(entry.message);
   });
+  if (activeScope) visible = visible.filter(function (entry) { return entry.scope === activeScope; });
   if (newestFirst) visible.reverse();
 
   return createElement(Card, { flush: true, className: 'clash-proxy-logs-card' },
@@ -4809,6 +4820,11 @@ function LogsPage(props) {
         value: level, onChange: function (event) { setLevel(event.target.value); },
         options: LOG_LEVEL_VALUES.map(function (value) { return { value: value, label: value.toUpperCase() }; }),
         ariaLabel: t('settingsLogLevel')
+      }),
+      createElement(Select, {
+        value: activeScope, onChange: function (event) { setScope(event.target.value); },
+        options: [{ value: '', label: t('logScopeAll') }].concat(scopes.map(function (name) { return { value: name, label: name }; })),
+        ariaLabel: t('logScope'), 'data-clash-log-scope': activeScope
       }),
       createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags })
     ),
@@ -7401,11 +7417,18 @@ function parseLogLine(line) {
   var time = '';
   var level = 'info';
   var message = raw;
+  var scope = '';
   var match = raw.match(/^time="([^"]*)"\s+level=([A-Za-z]+)\s+msg="([\s\S]*?)"?$/);
   if (match) {
     time = match[1];
     level = logLevelKind(match[2]);
     message = match[3];
+  } else if (raw.match(/^(\d{4}-\d{2}-\d{2}T\S+)\s+([A-Za-z]+)\s+\[([^\]]*)\]\s+([\s\S]*)$/)) {
+    match = raw.match(/^(\d{4}-\d{2}-\d{2}T\S+)\s+([A-Za-z]+)\s+\[([^\]]*)\]\s+([\s\S]*)$/);
+    time = match[1];
+    level = logLevelKind(match[2]);
+    scope = match[3];
+    message = match[4];
   } else {
     match = raw.match(/^(\d{4}-\d{2}-\d{2}T\S+)\s+\[([A-Za-z]+)\]\s+([\s\S]*)$/);
     if (match) {
@@ -7419,6 +7442,7 @@ function parseLogLine(line) {
   return {
     time: shortLogTime(time),
     level: level,
+    scope: scope,
     message: message,
     raw: raw
   };

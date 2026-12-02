@@ -1470,6 +1470,46 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   fs.writeFileSync(messages, mtext);
 }
 
+// Log lines: our logger writes "<time> <LEVEL> [scope] message"; parse that
+// shape so the panel knows the real level and scope.
+{
+  const file = path.join(SRC, 'text.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('var scope = \'\';')) {
+    text = text.replace("  var match = raw.match(/^time=", "  var scope = '';\n  var match = raw.match(/^time=", 1);
+    text = text.replace("  } else {\n    match = raw.match(/^(\\d{4}-\\d{2}-\\d{2}T\\S+)\\s+\\[([A-Za-z]+)\\]\\s+([\\s\\S]*)$/);",
+      "  } else if (raw.match(/^(\\d{4}-\\d{2}-\\d{2}T\\S+)\\s+([A-Za-z]+)\\s+\\[([^\\]]*)\\]\\s+([\\s\\S]*)$/)) {\n    match = raw.match(/^(\\d{4}-\\d{2}-\\d{2}T\\S+)\\s+([A-Za-z]+)\\s+\\[([^\\]]*)\\]\\s+([\\s\\S]*)$/);\n    time = match[1];\n    level = logLevelKind(match[2]);\n    scope = match[3];\n    message = match[4];\n  } else {\n    match = raw.match(/^(\\d{4}-\\d{2}-\\d{2}T\\S+)\\s+\\[([A-Za-z]+)\\]\\s+([\\s\\S]*)$/);", 1);
+    text = text.replace("  return {\n    time: shortLogTime(time),\n    level: level,\n    message: message,\n    raw: raw\n  };",
+      "  return {\n    time: shortLogTime(time),\n    level: level,\n    scope: scope,\n    message: message,\n    raw: raw\n  };", 1);
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Logs page: filter by the module (scope) that wrote the line.
+{
+  const file = path.join(SRC, 'tabs/logs.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('data-clash-log-scope')) {
+    text = text.replace("  var lines = normalizeLogs(resource.data).lines;",
+      "  var entries = (resource.data && resource.data.entries) || [];\n  var scopes = [];\n  entries.forEach(function (entry) { if (entry.scope && scopes.indexOf(entry.scope) < 0) scopes.push(entry.scope); });\n  scopes.sort();\n  var [scope, setScope] = useState('');\n  var activeScope = scopes.indexOf(scope) >= 0 ? scope : '';\n  var lines = normalizeLogs(resource.data).lines;", 1);
+    text = text.replace("    return (level === 'all' || entry.level === matchLevel) && matches(entry.message);",
+      "    return (level === 'all' || entry.level === matchLevel) && matches(entry.message);", 1);
+    text = text.replace("  if (newestFirst) visible.reverse();",
+      "  if (activeScope) visible = visible.filter(function (entry) { return entry.scope === activeScope; });\n  if (newestFirst) visible.reverse();", 1);
+    text = text.replace("        ariaLabel: t('settingsLogLevel')\n      }),",
+      "        ariaLabel: t('settingsLogLevel')\n      }),\n      createElement(Select, {\n        value: activeScope, onChange: function (event) { setScope(event.target.value); },\n        options: [{ value: '', label: t('logScopeAll') }].concat(scopes.map(function (name) { return { value: name, label: name }; })),\n        ariaLabel: t('logScope'), 'data-clash-log-scope': activeScope\n      }),", 1);
+  }
+  fs.writeFileSync(file, text);
+
+  const messages = path.join(SRC, 'messages.js');
+  let mtext = fs.readFileSync(messages, 'utf8');
+  if (!mtext.includes('logScopeAll')) {
+    mtext = mtext.replace('"settingsLogLevel": "日志级别",', '"logScope": "模块",\n    "logScopeAll": "全部模块",\n    "settingsLogLevel": "日志级别",');
+    mtext = mtext.replace('"settingsLogLevel": "Log level",', '"logScope": "Module",\n    "logScopeAll": "All modules",\n    "settingsLogLevel": "Log level",');
+  }
+  fs.writeFileSync(messages, mtext);
+}
+
 // Connections page: closing every connection asks once first.
 {
   const file = path.join(SRC, 'tabs/connections.js');
