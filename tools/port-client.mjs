@@ -1576,6 +1576,12 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
     text = text.replace("  return {\n    time: shortLogTime(time),\n    level: level,\n    message: message,\n    raw: raw\n  };",
       "  return {\n    time: shortLogTime(time),\n    level: level,\n    scope: scope,\n    message: message,\n    raw: raw\n  };", 1);
   }
+  if (!text.includes("value === 'wrn'")) {
+    text = text.replace("  if (value === 'warn' || value === 'warning') return 'warn';\n  if (value === 'error' || value === 'fatal' || value === 'panic') return 'error';",
+      "  if (value === 'warn' || value === 'warning' || value === 'wrn') return 'warn';\n  if (value === 'error' || value === 'fatal' || value === 'panic' || value === 'err') return 'error';", 1);
+    text = text.replace("      level = logLevelKind((raw.match(/\\[(error|fatal|panic|warn|warning|info|debug|trace)\\]/i) || [])[1]);",
+      "      var hinted = (raw.match(/\\[(error|fatal|panic|warn|warning|info|debug|trace)\\]/i) || [])[1]\n        || (raw.match(/level=([A-Za-z]+)/i) || [])[1];\n      level = logLevelKind(hinted);", 1);
+  }
   fs.writeFileSync(file, text);
 }
 

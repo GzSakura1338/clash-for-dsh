@@ -57,8 +57,8 @@ export function formatDelayClass(delay) {
 
 export function logLevelKind(raw) {
   var value = String(raw || '').toLowerCase();
-  if (value === 'warn' || value === 'warning') return 'warn';
-  if (value === 'error' || value === 'fatal' || value === 'panic') return 'error';
+  if (value === 'warn' || value === 'warning' || value === 'wrn') return 'warn';
+  if (value === 'error' || value === 'fatal' || value === 'panic' || value === 'err') return 'error';
   return 'info';
 }
 
@@ -111,7 +111,9 @@ export function parseLogLine(line) {
       level = logLevelKind(match[2]);
       message = match[3];
     } else {
-      level = logLevelKind((raw.match(/\[(error|fatal|panic|warn|warning|info|debug|trace)\]/i) || [])[1]);
+      var hinted = (raw.match(/\[(error|fatal|panic|warn|warning|info|debug|trace)\]/i) || [])[1]
+        || (raw.match(/level=([A-Za-z]+)/i) || [])[1];
+      level = logLevelKind(hinted);
     }
   }
   return {
