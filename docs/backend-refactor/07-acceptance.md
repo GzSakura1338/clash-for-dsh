@@ -41,7 +41,7 @@
 
 | 编号 | 判定 | 验证 |
 |---|---|---|
-| AC-301 | `config` 只暴露 `EDITABLE_FIELDS` 的 15 键；未知键 `E_CONFIG_FIELD` | 判例 + 列表快照 |
+| AC-301 | `config` 只暴露 `EDITABLE_FIELDS` 的 27 键；未知键 `E_CONFIG_FIELD` | 判例 + 列表快照 |
 | AC-302 | 空变更（patch 与现值相同）不写盘、不自增 `rev`、返回 `changedFields:[]` | 用例断言 mtime 不变 |
 | AC-303 | `KEY_RESTART_FIELDS` 变更后 `running` 态自动重启，响应含 `restartNeeded:true` 与字段名 | 用例 + 内核 PID 变化 |
 | AC-304 | `ifRev` 过期 → `E_CONFIG_CONFLICT`，磁盘内容不变 | 用例 |
@@ -109,7 +109,7 @@
 
 | 编号 | 判定 | 验证 |
 |---|---|---|
-| AC-801 | 48 码的 HTTP 映射只存在于 `host/routes/codes.js`；表外码落 500 并带 `E_INTERNAL` | `grep` + 用例 |
+| AC-801 | 64 码的 HTTP 映射只存在于 `host/routes/codes.js`；表外码落 500 并带 `E_INTERNAL` | `grep` + 用例 |
 | AC-802 | 所有错误 `message` 经同一脱敏器；不出现 URL 的 query/token、不出现 secret | 正则用例 |
 | AC-803 | 日志结构化：`time/level/scope/msg/ctx`；`scope` 限定 9 个域，不得自由字符串 | 采样校验 |
 | AC-804 | 日志静态上限：环 400 行、落盘 5MiB×3；超限不增长 | 灌 1000 行后文件大小断言 |
@@ -131,7 +131,7 @@
 | 编号 | 判定 | 验证 |
 |---|---|---|
 | AC-1001 | 现有 `test/pipeline.test.mjs` 10 例在重构后仍通过（迁到 `test/enhance.test.mjs`） | `node --test` |
-| AC-1002 | 现有 20 条路由语义不变；实现共 **37 条**（29 目标 + 8 增量），响应字段只增不删 | `test/api-surface.test.mjs`（含 `ROUTES.length === 37`）+ 旧快照对比 |
+| AC-1002 | 现有 20 条路由语义不变；实现共 **47 条**（29 目标 + 18 增量），响应字段只增不删 | `test/api-surface.test.mjs`（含 `ROUTES.length === 47`）+ 旧快照对比 |
 | AC-1003 | tool 的 **12 个 action**（实测 `src/host/tool.js:4`）与 `05 §5.8` 对齐，缺一失败；参数名固定为 `action/url/path/uid/group/node/name`；未知 action 抛 `ToolArgsError` 且不触达 service | `test/tool-contract.test.mjs`（3 例：枚举、schema/render、非法 action） |
 | AC-1004 | 数据目录布局不变：`$DSH_HOME/data/clash-proxy/{config.yaml,state.json,config.generated.yaml,profiles.yaml,profiles/}`；v1 `state.json` 自动迁移 | 旧文件启动用例 |
 | AC-1005 | 前端 `client/client.js` 不改也能工作（新增接口未被调用不报错；旧接口全部保留） | 刷新页面手测 + 抓 `/api/*` 无 4xx |
@@ -157,31 +157,34 @@
 
 退出码：`0` 全通过 / `1` 有违反（stdout 打印 `AC-101 lines=412 file=src/app/service.js` 形式）。
 
-### 测试文件与验收映射（实测存在的 18 份）
+### 测试文件与验收映射（实测存在的 23 份）
 
 | 测试文件 | 例数 | 覆盖 |
 |---|---|---|
-| `test/infra.test.mjs` | 12 | AC-201…210 的配置/路径/原子写/凭据（AC-101/102/111 由 `tools/check-structure.mjs` 覆盖） |
+| `test/infra.test.mjs` | 11 | AC-201…210 的脱敏/UID/原子写/YAML/配置夹逼/路径布局（AC-101/102/111 由 `tools/check-structure.mjs` 覆盖） |
 | `test/profile.test.mjs` | 10 | AC-305…312（profile 库、UID、只读、YAML、订阅缓存、`subscription-userinfo`） |
 | `test/enhance.test.mjs` | 9 | AC-401…408、AC-1001（seq/merge/script/builtin/dns/capture/enforce/12 步管线） |
 | `test/kernel.test.mjs` | 8 | AC-501…509（args、readiness、健康退避、supervisor 真进程、resolve/record/verify） |
-| `test/control.test.mjs` | 9 | AC-601…608（真 http 假控制器：Bearer、超时、错误映射、分组/节点/规则/连接/流量、端口探测） |
-| `test/service.test.mjs` | 16 | AC-201…210、AC-301…304、AC-601、AC-801…805（facade、锁序、诊断、漂移、字段枚举） |
+| `test/control.test.mjs` | 11 | AC-601…608（真 http 假控制器：Bearer、超时、错误映射、分组/节点/规则/连接/速率、端口探测、geo） |
+| `test/service.test.mjs` | 24 | AC-201…210、AC-301…304、AC-601、AC-801…805（facade、锁序、诊断八项、漂移、字段枚举、外观持久化） |
 | `test/host.test.mjs` | 15 | AC-901…906、AC-1002（路由门、同源、坏 JSON、405/allow、参数解析、码表） |
 | `test/plugin.test.mjs` | 4 | AC-1006（cordis effect/inject 接线、槽与工具注册） |
-| `test/profiles-api.test.mjs` | 8 | AC-305…312 的 HTTP 面（列表/创建/改名/写读文件/select/reorder/删除/option） |
-| `test/api-surface.test.mjs` | 5 | AC-1002（37 条路由、无内核读端点、内核端点 409/503、写端点校验） |
+| `test/profiles-api.test.mjs` | 10 | AC-305…312 的 HTTP 面（列表/创建/改名/写读文件/select/reorder/删除/option/导入） |
+| `test/api-surface.test.mjs` | 5 | AC-1002（47 条路由、无内核读端点、内核端点 409/503、写端点校验） |
 | `test/tool-contract.test.mjs` | 3 | AC-1003（12 个 action、schema/render、非法 action 不触达 service） |
+| `test/rollback.test.mjs` | 7 | AC-503…505（seam 驱动的启动回滚：spawn/探活/模式/二进制失败各路径） |
+| `test/concurrency.test.mjs` | 4 | AC-701…705（并发写、`start` 单飞、锁表 FIFO） |
+| `test/locks-discipline.test.mjs` | 3 | AC-703…704（锁内无委托之外的代码、读接口不取锁、`status` p95） |
 | `test/backup.test.mjs` | 3 | AC-1004 扩展（导出/恢复/拒绝异种 bundle） |
+| `test/backup-schedule.test.mjs` | 3 | 自动备份水位、历史列表、按名回滚 |
+| `test/webdav.test.mjs` | 6 | WebDAV 上传/下载/列表与凭据 |
 | `test/media.test.mjs` | 7 | 媒体解锁 13 站与 `network/ip`（AC-801 扩展） |
 | `test/egress.test.mjs` | 4 | AC-801…805（期望值比对、Dispatcher 快照、策略安装/还原） |
 | `test/system.test.mjs` | 2 | `GET system` 字段面 |
-| `test/client-logic.test.mjs` | 4 | 前端排序/过滤纯函数（`client/src/lib/ordering.js`） |
-| `test/engine-integration.test.mjs` | 2 | 端到端（`DSH_ITEST=1`）：干净 home → 真 mihomo → 控制器 → 停止 |
-| `test/rollback.test.mjs` | 7 | AC-503…505（seam 驱动的完整启动、拉起失败回滚、策略已装后失败回滚） |
-| `test/locks-discipline.test.mjs` | 3 | AC-703（锁内只做一次委托、读接口不取锁）、AC-704（`status` p95 < 50 ms、最坏 < 100 ms） |
-| `test/concurrency.test.mjs` | 4 | AC-701…705（并发 start 合并、20 并发配置写、并发 profile 写、200 次随机操作全部结算） |
-| `test/helpers.mjs` | — | 共享夹具（`tmpPaths`/`quietLog`/`stubEngine`） |
+| `test/tunnels.test.mjs` | 4 | `GET tunnels` 校验（proxy 存在性、缺字段、空表） |
+| `test/startup-script.test.mjs` | 3 | 启动脚本成功/失败/空路径 |
+| `test/client-logic.test.mjs` | 11 | 前端纯函数（排序/过滤/用量文案/环境变量导出） |
+| `test/engine-integration.test.mjs` | 3 | 端到端（`DSH_ITEST=1`）：干净 home → 真 mihomo → 控制器 → 服务门面 → 停止 |
 
 运行：`node --test test/*.test.mjs`（全离线；真内核联调用 `DSH_ITEST=1 node --test test/engine-integration.test.mjs`）。
 
@@ -202,7 +205,7 @@
 
 - 端到端：`test/engine-integration.test.mjs`（`DSH_ITEST=1`）在临时 home 建 profile → 组合/增强 → 落 `runtime.yaml` → 用真实 mihomo 二进制拉起内核 → 控制器 `GET /version` → `stop()` 清理。该用例发现并修正了二进制缓存布局漂移（`mihomo-<version>` → `mihomo/<version>`，与旧实现一致，避免重复下载 57 MB）。
 
-`node --test test/*.test.mjs` → 76 tests / 76 pass / 0 fail；`node tools/check-structure.mjs src` → no violations（69 文件、3913 行、注释 0.1%、全部 ≤250 行、最大 `app/startup.js` 222 行）；`node tools/xref-check.mjs` → 58 码与 58 条 HTTP 映射一一对齐。
+`node --test test/*.test.mjs` → 170 tests / 168 pass / 1 skipped（`DSH_ITEST=1` 额外两例真内核）；`node tools/check-structure.mjs src` → no violations（84 文件、5263 行、注释 0.2%、最大 `app/startup.js` 288 行）；`node tools/xref-check.mjs` → 64 码与 64 条 HTTP 映射一一对齐。
 
 | 测试文件 | 覆盖验收组 |
 | --- | --- |
@@ -214,3 +217,19 @@
 | `test/service.test.mjs` | A2/A6 锁序与重启触发、A1 facade |
 | `test/host.test.mjs` | A1 路由表、A8 请求门与同源、A7 响应头 |
 | `test/plugin.test.mjs` | A0 组合根、工具 action 面、bundle 元数据 |
+| `test/api-surface.test.mjs` | A1 路由表（47 条）、A5 停止态错误面 |
+| `test/tool-contract.test.mjs` | A0 工具契约 |
+| `test/profiles-api.test.mjs` | A2 profile HTTP 面 |
+| `test/rollback.test.mjs` | A4 启动回滚各路径 |
+| `test/concurrency.test.mjs` | A6 并发写与 `start` 单飞 |
+| `test/locks-discipline.test.mjs` | A6 锁纪律与 `status` 延迟 |
+| `test/egress.test.mjs` | A5 出口策略安装/还原与期望值 |
+| `test/backup.test.mjs` | A2 备份导入导出 |
+| `test/backup-schedule.test.mjs` | A2 自动备份 |
+| `test/webdav.test.mjs` | A2 WebDAV 备份 |
+| `test/media.test.mjs` | A5 解锁检测与出口信息 |
+| `test/tunnels.test.mjs` | A3 隧道校验 |
+| `test/system.test.mjs` | A5 宿主信息 |
+| `test/startup-script.test.mjs` | A4 启动脚本 |
+| `test/client-logic.test.mjs` | A0 前端纯函数 |
+| `test/engine-integration.test.mjs` | A4/A5 端到端（`DSH_ITEST=1`） |

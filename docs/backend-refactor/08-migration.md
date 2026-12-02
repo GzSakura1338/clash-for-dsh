@@ -19,7 +19,7 @@ M5 是唯一的"切流点"：此前 `apply()` 仍用旧 `lib/` 实现，新代�
 ## 8.2 各批次的落地顺序（文件级）
 
 ### M1（infra → app）
-1. `src/infra/errors.js`（48 码枚举，无逻辑）→ `test/` 先断言表内码全集
+1. `src/infra/errors.js`（64 码枚举，无逻辑）→ `test/` 先断言表内码全集
 2. `src/infra/paths.js`、`fs-atomic.js`、`yaml.js`、`ids.js`（无依赖，可并行）
 3. `src/infra/config.js`（搬 `C:lib/config.js` 的 `DEFAULTS`/`normalizeConfig`/`dataPaths`）
 4. `src/infra/credentials.js`（搬现状，删注释）
