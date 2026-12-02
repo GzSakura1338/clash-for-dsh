@@ -222,6 +222,7 @@ return __exports(["NS","PANEL_ID","API_BASE","NARROW_WIDTH","STATUS_POLL_MS","LO
 
 var { createElement } = __req("react.js");
 let PANEL_CSS = [
+  '.clash-proxy-home-profile-select{flex:1;min-width:0;display:flex;} .clash-proxy-home-profile-select .clash-proxy-select{width:100%;}',
   '  .clash-proxy-profile-progress-fill { height: 100%; border-radius: inherit; background: var(--clash-primary); }',
   // tokens ---------------------------------------------------------------
   '.clash-proxy-panel{--clash-primary:#0A84FF;--clash-primary-hover:#409CFF;--clash-primary-fill:#0A84FF;--clash-success:var(--dsw-alias-state-success-primary,#30D158);--clash-warn:var(--dsw-alias-state-warn-primary,#FF9F0A);--clash-error:var(--dsw-alias-state-error-primary,#FF453A);--clash-delay-fast:#0A84FF;--clash-bg-app:var(--dsw-alias-bg-layer-1,#24252F);--clash-bg-card:var(--dsw-alias-bg-layer-2,#2E303D);--clash-bg-sunken:var(--dsw-alias-bg-layer-3,#242632);--clash-bg-hover:var(--dsw-alias-interactive-bg-hover,rgba(255,255,255,0.06));--clash-bg-active:var(--dsw-alias-interactive-bg-active,rgba(255,255,255,0.1));--clash-text:var(--dsw-alias-label-primary,#FFFFFF);--clash-text-2:var(--dsw-alias-label-secondary,#EBEBF5);--clash-text-3:var(--dsw-alias-label-tertiary,rgba(235,235,245,0.6));--clash-border:var(--dsw-alias-border-l2,rgba(255,255,255,0.14));--clash-border-soft:var(--dsw-alias-border-l1,rgba(255,255,255,0.07));--clash-border-strong:var(--dsw-alias-border-l3,rgba(255,255,255,0.22));--clash-radius:var(--dsw-radius-md,10px);--clash-radius-sm:var(--dsw-radius-sm,6px);--clash-ring:var(--dsw-focus-ring-primary,#0A84FF);--clash-font:var(--dsw-font-family-base,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif);--clash-mono:var(--dsw-font-family-mono,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);display:flex;align-items:stretch;height:100%;min-height:0;background:var(--clash-bg-app);color:var(--clash-text);font-family:var(--clash-font);font-size:13px;-webkit-font-smoothing:antialiased;}',
@@ -2188,6 +2189,8 @@ let MESSAGES = {
     "tunMode": "虚拟网卡模式",
     "networkInfo": "系统代理已启用，您的应用将通过代理访问网络",
     "profileFrom": "来自",
+    "profileSwitch": "当前配置",
+    "profileSwitchDone": "已切换配置",
     "ruleEntry": "规则入口",
     "nodeEntry": "节点",
     "trafficWindow": "10 分钟",
@@ -2613,6 +2616,8 @@ let MESSAGES = {
     "tunMode": "TUN mode",
     "networkInfo": "System proxy and TUN are managed by the host",
     "profileFrom": "Source",
+    "profileSwitch": "Active profile",
+    "profileSwitchDone": "profile switched",
     "ruleEntry": "Rule entry",
     "nodeEntry": "Node",
     "trafficWindow": "10 minutes",
@@ -4248,6 +4253,18 @@ function HomePage(props) {
   var systemResource = useResource(useCallback(function () { return apiGet('/system'); }, [props.refreshToken]), [props.refreshToken]);
   var system = systemResource.data || null;
   var subscription = status && status.subscription;
+  var profileResource = useResource(useCallback(function () { return apiGet('/profiles'); }, [props.refreshToken]), [props.refreshToken]);
+  var profileItems = (profileResource.data && profileResource.data.items) || [];
+  var activeProfile =
+    profileItems.find(function (item) { return item.uid === (profileResource.data && profileResource.data.current); }) || null;
+
+  function switchProfile(uid) {
+    if (!uid || uid === (activeProfile && activeProfile.uid)) return;
+    apiPost('/profiles/' + uid + '/select', {}).then(function (result) {
+      if (result && result.ok) { props.notice('success', t('profileSwitchDone')); props.refreshStatus(); props.refresh(); }
+      else setActionError(normalizeError(result && result.error));
+    });
+  }
   var subExtra = (subscription && subscription.extra) || {};
   var subUsed = (subExtra.upload || 0) + (subExtra.download || 0);
   var subTotal = subExtra.total || 0;
@@ -4366,7 +4383,13 @@ function HomePage(props) {
       },
         createElement('div', { className: 'clash-proxy-home-profile-row' },
           createElement(Glyph, { name: 'nav-profiles', size: 18 }),
-          t('profileFrom') + ': ' + source
+          createElement('span', { className: 'clash-proxy-home-profile-select' },
+            createElement(Select, { value: activeProfile ? activeProfile.uid : '', ariaLabel: t('profileSwitch'),
+              options: profileItems.length
+                ? profileItems.map(function (item) { return { value: item.uid, label: item.name }; })
+                : [{ value: '', label: t('noneDash') }],
+              onChange: function (event) { switchProfile(event.target.value); } })
+          )
         ),
         createElement('div', { className: 'clash-proxy-home-profile-row' },
           createElement(Glyph, { name: 'history', size: 18 }),

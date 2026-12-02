@@ -1073,3 +1073,34 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   }
   fs.writeFileSync(file, text);
 }
+
+// Home page: switch the active profile straight from the subscription card,
+// the way Clash Verge's profile card does.
+{
+  const file = path.join(SRC, 'tabs/home.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('profileResource')) {
+    text = text.replace(
+      "  var subscription = status && status.subscription;",
+      "  var subscription = status && status.subscription;\n  var profileResource = useResource(useCallback(function () { return apiGet('/profiles'); }, [props.refreshToken]), [props.refreshToken]);\n  var profileItems = (profileResource.data && profileResource.data.items) || [];\n  var activeProfile =\n    profileItems.find(function (item) { return item.uid === (profileResource.data && profileResource.data.current); }) || null;\n\n  function switchProfile(uid) {\n    if (!uid || uid === (activeProfile && activeProfile.uid)) return;\n    apiPost('/profiles/' + uid + '/select', {}).then(function (result) {\n      if (result && result.ok) { props.notice('success', t('profileSwitchDone')); props.refreshStatus(); props.refresh(); }\n      else setActionError(normalizeError(result && result.error));\n    });\n  }",
+    );
+  }
+  if (!text.includes('clash-proxy-home-profile-select')) {
+    text = text.replace(
+      "        createElement('div', { className: 'clash-proxy-home-profile-row' },\n          createElement(Glyph, { name: 'nav-profiles', size: 18 }),\n          t('profileFrom') + ': ' + source\n        ),",
+      "        createElement('div', { className: 'clash-proxy-home-profile-row' },\n          createElement(Glyph, { name: 'nav-profiles', size: 18 }),\n          createElement('span', { className: 'clash-proxy-home-profile-select' },\n            createElement(Select, { value: activeProfile ? activeProfile.uid : '', ariaLabel: t('profileSwitch'),\n              options: profileItems.length\n                ? profileItems.map(function (item) { return { value: item.uid, label: item.name }; })\n                : [{ value: '', label: t('noneDash') }],\n              onChange: function (event) { switchProfile(event.target.value); } })\n          )\n        ),",
+    );
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Copy for the profile switcher.
+{
+  const file = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('profileSwitchDone')) {
+    text = text.replace('"profileFrom": "来自"', '"profileFrom": "来自",\n    "profileSwitch": "当前配置",\n    "profileSwitchDone": "已切换配置"');
+    text = text.replace('"profileFrom": "Source"', '"profileFrom": "Source",\n    "profileSwitch": "Active profile",\n    "profileSwitchDone": "profile switched"');
+  }
+  fs.writeFileSync(file, text);
+}

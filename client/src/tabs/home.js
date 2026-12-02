@@ -111,6 +111,18 @@ export function HomePage(props) {
   var systemResource = useResource(useCallback(function () { return apiGet('/system'); }, [props.refreshToken]), [props.refreshToken]);
   var system = systemResource.data || null;
   var subscription = status && status.subscription;
+  var profileResource = useResource(useCallback(function () { return apiGet('/profiles'); }, [props.refreshToken]), [props.refreshToken]);
+  var profileItems = (profileResource.data && profileResource.data.items) || [];
+  var activeProfile =
+    profileItems.find(function (item) { return item.uid === (profileResource.data && profileResource.data.current); }) || null;
+
+  function switchProfile(uid) {
+    if (!uid || uid === (activeProfile && activeProfile.uid)) return;
+    apiPost('/profiles/' + uid + '/select', {}).then(function (result) {
+      if (result && result.ok) { props.notice('success', t('profileSwitchDone')); props.refreshStatus(); props.refresh(); }
+      else setActionError(normalizeError(result && result.error));
+    });
+  }
   var subExtra = (subscription && subscription.extra) || {};
   var subUsed = (subExtra.upload || 0) + (subExtra.download || 0);
   var subTotal = subExtra.total || 0;
@@ -229,7 +241,13 @@ export function HomePage(props) {
       },
         createElement('div', { className: 'clash-proxy-home-profile-row' },
           createElement(Glyph, { name: 'nav-profiles', size: 18 }),
-          t('profileFrom') + ': ' + source
+          createElement('span', { className: 'clash-proxy-home-profile-select' },
+            createElement(Select, { value: activeProfile ? activeProfile.uid : '', ariaLabel: t('profileSwitch'),
+              options: profileItems.length
+                ? profileItems.map(function (item) { return { value: item.uid, label: item.name }; })
+                : [{ value: '', label: t('noneDash') }],
+              onChange: function (event) { switchProfile(event.target.value); } })
+          )
         ),
         createElement('div', { className: 'clash-proxy-home-profile-row' },
           createElement(Glyph, { name: 'history', size: 18 }),
