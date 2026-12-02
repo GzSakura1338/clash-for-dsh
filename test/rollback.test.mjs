@@ -208,3 +208,18 @@ test('a start after an unexpected exit spawns a fresh kernel', async () => {
   await engine.stop();
   await engine.dispose();
 });
+
+test('an unexpected exit drops the egress policy so nothing points at a dead port', async () => {
+  const { engine, deps, calls } = await harness();
+  await engine.start();
+  assert.equal(calls.install, 1);
+  assert.equal(calls.restore, 0);
+  engine.supervisor.child = undefined;
+  calls.onExit({ code: 1, signal: null, pid: 4242 });
+  await Promise.resolve();
+  assert.equal(calls.restore, 1);
+  assert.equal(engine.policyHandle, undefined);
+  await engine.stop();
+  assert.equal(calls.restore, 1);
+  await engine.dispose();
+});

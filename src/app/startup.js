@@ -245,6 +245,16 @@ export class Engine {
     this.#deps.runtime.setLastError(
       new ClashProxyError(event.error ? 'E_KERNEL_SPAWN' : 'E_KERNEL_EXITED', `kernel ${detail}`),
     );
+    this.#observed = undefined;
+    this.#dropEgress();
+  }
+
+  #dropEgress() {
+    const handle = this.#policy;
+    this.#policy = undefined;
+    if (!handle) return;
+    Promise.resolve(this.#seams.restorePolicy(handle))
+      .catch((err) => this.#deps.log.warn('egress', `policy restore failed: ${err && err.message ? err.message : err}`));
   }
 
   async #rollback(policy, err) {
@@ -267,7 +277,7 @@ export class Engine {
     timers.clear('profile-auto-update');
     timers.clear('auto-backup');
     try {
-      await this.#seams.restorePolicy(this.#policy);
+      if (this.#policy) await this.#seams.restorePolicy(this.#policy);
     } catch (err) {
       log.warn('egress', `policy restore failed: ${err && err.message ? err.message : err}`);
       runtime.setLastError(new ClashProxyError('E_POLICY_RESTORE', 'policy restore failed', err));
