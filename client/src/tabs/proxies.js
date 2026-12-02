@@ -15,6 +15,7 @@ import { apiGet, apiPost } from '../transport.js';
 import { sortNodes, visibleNodeChips } from '../lib/ordering.js';
 import { activeFilter, HEAD_STATE_KEY, headStateOf, headStatesUnder, nextSortType, patchHeadState, readHeadStateStore, withHeadStates, writeHeadStateStore } from '../lib/head-state.js';
 import { createDebouncer, FILTER_DEBOUNCE_MS } from '../lib/debounce.js';
+import { isHttpUrl } from '../lib/url.js';
 import { compileMatcher } from '../lib/filter.js';
 import { matchNode } from '../lib/node-filter.js';
 import { ProxyHead } from './proxy-head.js';
@@ -210,7 +211,13 @@ export function ProxiesPage(props) {
     });
     setActionError(null);
     props.notice('info', t('groupTesting'));
-    var groupUrl = headOf(groupName).testUrl;
+    var groupUrl = String(headOf(groupName).testUrl || '').trim();
+    if (groupUrl && !isHttpUrl(groupUrl)) {
+      props.notice('warning', t('groupTestUrlInvalid'));
+      patchHead(groupName, { textState: 'url' });
+      setTesting(function (previous) { var next = Object.assign({}, previous); delete next[groupName]; return next; });
+      return;
+    }
     apiPost('/proxies/delay', groupUrl ? { group: groupName, url: groupUrl } : { group: groupName }).then(function (result) {
       setTesting(function (previous) {
         var next = {};
@@ -368,7 +375,8 @@ export function ProxiesPage(props) {
             onClick: function () { if (!expanded) toggleGroup(group.name); scrollToRef({ current: sectionRefs.current[group.name] }); } }),
           createElement(Button, { icon: 'wifiTest', iconOnly: true, label: t('groupTestNodes'), busy: busy,
             onClick: function () { testGroup(group.name); } }),
-          createElement(Button, { icon: 'sort', iconOnly: true, label: t('sortNodes'),
+          createElement(Button, { icon: ['sort', 'history', 'sort'][sortType], iconOnly: true,
+            label: [t('sortDefault'), t('sortDelay'), t('sortName')][sortType], 'data-clash-group-sort': String(sortType),
             onClick: function () {
               patchHead(group.name, { sortType: nextSortType(headOf(group.name).sortType) });
               if (!expanded) toggleGroup(group.name);

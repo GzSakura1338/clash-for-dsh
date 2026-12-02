@@ -1820,10 +1820,10 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   const messages = path.join(SRC, 'messages.js');
   let mtext = fs.readFileSync(messages, 'utf8');
   if (!mtext.includes('"kernelSettings": "内核设置"')) {
-    mtext = mtext.replace('"hintKernel": "控制 mihomo 内核进程",', '"egressGeneration": "代数", "egressCheck": "校验出口", "nodeQueryHint": "支持 delay>500、delay=timeout、delay=error、type=trojan", "showType": "显示协议", "showTypeOn": "点击隐藏协议与能力标签", "showTypeOff": "点击显示协议与能力标签", "groupTestUrl": "测速地址", "groupTestUrlHint": "为本组设置独立的延迟测试地址，留空则使用全局设置", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204",\n    "egressCheckDone": "出口策略已对齐",\n    "kernelSettings": "内核设置",\n    "hintKernel": "控制 mihomo 内核进程",');
+    mtext = mtext.replace('"hintKernel": "控制 mihomo 内核进程",', '"egressGeneration": "代数", "egressCheck": "校验出口", "nodeQueryHint": "支持 delay>500、delay=timeout、delay=error、type=trojan", "showType": "显示协议", "showTypeOn": "点击隐藏协议与能力标签", "showTypeOff": "点击显示协议与能力标签", "groupTestUrl": "测速地址", "groupTestUrlHint": "为本组设置独立的延迟测试地址，留空则使用全局设置", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204", "groupTestUrlInvalid": "测速地址无效，请填写 http(s) 链接",\n    "egressCheckDone": "出口策略已对齐",\n    "kernelSettings": "内核设置",\n    "hintKernel": "控制 mihomo 内核进程",');
   }
   if (!mtext.includes('"kernelSettings": "Core settings"')) {
-    mtext = mtext.replace('"hintKernel": "Control the mihomo kernel process",', '"egressGeneration": "generation", "egressCheck": "Check egress", "nodeQueryHint": "Accepts delay>500, delay=timeout, delay=error and type=trojan", "showType": "Show protocol", "showTypeOn": "Click to hide protocol and capability tags", "showTypeOff": "Click to show protocol and capability tags", "groupTestUrl": "Test URL", "groupTestUrlHint": "Override the latency test URL for this group; empty uses the global setting", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204",\n    "egressCheckDone": "Egress policy is aligned",\n    "kernelSettings": "Core settings",\n    "hintKernel": "Control the mihomo kernel process",');
+    mtext = mtext.replace('"hintKernel": "Control the mihomo kernel process",', '"egressGeneration": "generation", "egressCheck": "Check egress", "nodeQueryHint": "Accepts delay>500, delay=timeout, delay=error and type=trojan", "showType": "Show protocol", "showTypeOn": "Click to hide protocol and capability tags", "showTypeOff": "Click to show protocol and capability tags", "groupTestUrl": "Test URL", "groupTestUrlHint": "Override the latency test URL for this group; empty uses the global setting", "groupTestUrlInvalid": "Test URL is invalid; use an http(s) link", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204", "groupTestUrlInvalid": "测速地址无效，请填写 http(s) 链接",\n    "egressCheckDone": "Egress policy is aligned",\n    "kernelSettings": "Core settings",\n    "hintKernel": "Control the mihomo kernel process",');
   }
   fs.writeFileSync(messages, mtext);
 }
@@ -2237,8 +2237,19 @@ export function Button(props) {
             onClick: function () { patchHead(group.name, { showType: headOf(group.name).showType === false }); } }),
           createElement(Button, { icon: 'eyeOff', iconOnly: true, label: t('hideUnavailable'),`);
     text = text.replace("    apiPost('/proxies/delay', { group: groupName }).then(function (result) {",
-`    var groupUrl = headOf(groupName).testUrl;
+`    var groupUrl = String(headOf(groupName).testUrl || '').trim();
+    if (groupUrl && !isHttpUrl(groupUrl)) {
+      props.notice('warning', t('groupTestUrlInvalid'));
+      patchHead(groupName, { textState: 'url' });
+      setTesting(function (previous) { var next = Object.assign({}, previous); delete next[groupName]; return next; });
+      return;
+    }
     apiPost('/proxies/delay', groupUrl ? { group: groupName, url: groupUrl } : { group: groupName }).then(function (result) {`);
+    text = text.replace(`          createElement(Button, { icon: 'sort', iconOnly: true, label: t('sortNodes'),`,
+`          createElement(Button, { icon: ['sort', 'history', 'sort'][sortType], iconOnly: true,
+            label: [t('sortDefault'), t('sortDelay'), t('sortName')][sortType], 'data-clash-group-sort': String(sortType),`);
+    text = text.replace("import { createDebouncer, FILTER_DEBOUNCE_MS } from '../lib/debounce.js';",
+"import { createDebouncer, FILTER_DEBOUNCE_MS } from '../lib/debounce.js';\nimport { isHttpUrl } from '../lib/url.js';")
     text = text.replace("  var [sortGroups, setSortGroups] = useState({});", "");
     text = text.replace("  var [searchGroup, setSearchGroup] = useState('');", "");
     text = text.replace("  var [nodeQuery, setNodeQuery] = useState('');", "");

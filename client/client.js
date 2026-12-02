@@ -2480,6 +2480,36 @@ function buildPayload(form, initial, isEditable) {
 
 return __exports(["formFromConfig","splitNoProxyList","validateForm","buildPayload"]);
   };
+  __defs["lib/url.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+// URL validation shared by the proxy head and the settings form.
+//
+// The reference implementation checks the custom latency URL before probing
+// (`proxy-head.tsx`: `if (testUrl?.trim() && !isValidUrl(testUrl)) { showNotice.warning(...); return }`),
+// so an invalid entry has to be caught here rather than turned into a request the
+// controller will reject with an opaque 400.
+
+const HTTP_PROTOCOLS = ['http:', 'https:'];
+
+function isHttpUrl(value) {
+  const text = String(value === undefined || value === null ? '' : value).trim();
+  if (!text) return false;
+  try {
+    const parsed = new URL(text);
+    return HTTP_PROTOCOLS.includes(parsed.protocol) && parsed.hostname.length > 0;
+  } catch (error) {
+    return false;
+  }
+}
+
+function delayUrlOf(testUrl, fallback) {
+  const own = String(testUrl === undefined || testUrl === null ? '' : testUrl).trim();
+  if (isHttpUrl(own)) return own;
+  return String(fallback || '').trim();
+}
+
+return __exports(["HTTP_PROTOCOLS","isHttpUrl","delayUrlOf"]);
+  };
   __defs["lib/usage.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 var { formatBytes, formatTime } = __req("text.js");
@@ -2891,7 +2921,7 @@ let MESSAGES = {
     "trafficHint": "每 2 秒采样",
     "memoryLabel": "内存",
     "cardSystem": "系统",
-    "egressGeneration": "代数", "egressCheck": "校验出口", "nodeQueryHint": "支持 delay>500、delay=timeout、delay=error、type=trojan", "showType": "显示协议", "showTypeOn": "点击隐藏协议与能力标签", "showTypeOff": "点击显示协议与能力标签", "groupTestUrl": "测速地址", "groupTestUrlHint": "为本组设置独立的延迟测试地址，留空则使用全局设置", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204",
+    "egressGeneration": "代数", "egressCheck": "校验出口", "nodeQueryHint": "支持 delay>500、delay=timeout、delay=error、type=trojan", "showType": "显示协议", "showTypeOn": "点击隐藏协议与能力标签", "showTypeOff": "点击显示协议与能力标签", "groupTestUrl": "测速地址", "groupTestUrlHint": "为本组设置独立的延迟测试地址，留空则使用全局设置", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204", "groupTestUrlInvalid": "测速地址无效，请填写 http(s) 链接",
     "egressCheckDone": "出口策略已对齐",
     "kernelSettings": "内核设置",
     "hintKernel": "控制 mihomo 内核进程",
@@ -3374,7 +3404,7 @@ let MESSAGES = {
     "trafficHint": "sampled every 2 s",
     "memoryLabel": "Memory",
     "cardSystem": "System",
-    "egressGeneration": "generation", "egressCheck": "Check egress", "nodeQueryHint": "Accepts delay>500, delay=timeout, delay=error and type=trojan", "showType": "Show protocol", "showTypeOn": "Click to hide protocol and capability tags", "showTypeOff": "Click to show protocol and capability tags", "groupTestUrl": "Test URL", "groupTestUrlHint": "Override the latency test URL for this group; empty uses the global setting", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204",
+    "egressGeneration": "generation", "egressCheck": "Check egress", "nodeQueryHint": "Accepts delay>500, delay=timeout, delay=error and type=trojan", "showType": "Show protocol", "showTypeOn": "Click to hide protocol and capability tags", "showTypeOff": "Click to show protocol and capability tags", "groupTestUrl": "Test URL", "groupTestUrlHint": "Override the latency test URL for this group; empty uses the global setting", "groupTestUrlInvalid": "Test URL is invalid; use an http(s) link", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204", "groupTestUrlInvalid": "测速地址无效，请填写 http(s) 链接",
     "egressCheckDone": "Egress policy is aligned",
     "kernelSettings": "Core settings",
     "hintKernel": "Control the mihomo kernel process",
@@ -6304,6 +6334,7 @@ var { apiGet, apiPost } = __req("transport.js");
 var { sortNodes, visibleNodeChips } = __req("lib/ordering.js");
 var { activeFilter, HEAD_STATE_KEY, headStateOf, headStatesUnder, nextSortType, patchHeadState, readHeadStateStore, withHeadStates, writeHeadStateStore } = __req("lib/head-state.js");
 var { createDebouncer, FILTER_DEBOUNCE_MS } = __req("lib/debounce.js");
+var { isHttpUrl } = __req("lib/url.js");
 var { compileMatcher } = __req("lib/filter.js");
 var { matchNode } = __req("lib/node-filter.js");
 var { ProxyHead } = __req("tabs/proxy-head.js");
@@ -6499,7 +6530,13 @@ function ProxiesPage(props) {
     });
     setActionError(null);
     props.notice('info', t('groupTesting'));
-    var groupUrl = headOf(groupName).testUrl;
+    var groupUrl = String(headOf(groupName).testUrl || '').trim();
+    if (groupUrl && !isHttpUrl(groupUrl)) {
+      props.notice('warning', t('groupTestUrlInvalid'));
+      patchHead(groupName, { textState: 'url' });
+      setTesting(function (previous) { var next = Object.assign({}, previous); delete next[groupName]; return next; });
+      return;
+    }
     apiPost('/proxies/delay', groupUrl ? { group: groupName, url: groupUrl } : { group: groupName }).then(function (result) {
       setTesting(function (previous) {
         var next = {};
@@ -6657,7 +6694,8 @@ function ProxiesPage(props) {
             onClick: function () { if (!expanded) toggleGroup(group.name); scrollToRef({ current: sectionRefs.current[group.name] }); } }),
           createElement(Button, { icon: 'wifiTest', iconOnly: true, label: t('groupTestNodes'), busy: busy,
             onClick: function () { testGroup(group.name); } }),
-          createElement(Button, { icon: 'sort', iconOnly: true, label: t('sortNodes'),
+          createElement(Button, { icon: ['sort', 'history', 'sort'][sortType], iconOnly: true,
+            label: [t('sortDefault'), t('sortDelay'), t('sortName')][sortType], 'data-clash-group-sort': String(sortType),
             onClick: function () {
               patchHead(group.name, { sortType: nextSortType(headOf(group.name).sortType) });
               if (!expanded) toggleGroup(group.name);

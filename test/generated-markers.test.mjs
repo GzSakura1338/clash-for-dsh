@@ -21,6 +21,8 @@ const MARKERS = [
   ['writeFilter', 'client/src/tabs/proxies.js', '筛选输入防抖'],
   ['closeFilter', 'client/src/tabs/proxies.js', '关闭筛选时冲刷待写入文本'],
   ['nodeQueryHint', 'client/src/tabs/proxies.js', '查询语法提示'],
+  ['isHttpUrl', 'client/src/tabs/proxies.js', '分组测速地址校验'],
+  ['data-clash-group-sort', 'client/src/tabs/proxies.js', '分组排序状态'],
   ['kvTitle', 'client/src/primitives.js', 'hover title on a key value row'],
   ['data-clash-egress-check', 'client/src/tabs/home.js', 'manual egress re-check button'],
   ['openNodeMenu', 'client/src/tabs/proxies.js', '节点右键菜单'],
