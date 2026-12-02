@@ -174,6 +174,18 @@ export function ProxiesPage(props) {
     groups.forEach(function (group) { if (open) next[group.name] = true; });
     setExpandedGroups(next);
   }
+  function locateNode(groupName) {
+    setExpandedGroups(function (previous) {
+      if (previous[groupName]) return previous;
+      var next = Object.assign({}, previous);
+      next[groupName] = true;
+      return next;
+    });
+    var section = sectionRefs.current && sectionRefs.current[groupName];
+    if (!section || !section.querySelector) return;
+    var target = section.querySelector('.clash-proxy-node.is-selected') || section.querySelector('.clash-proxy-node');
+    if (target && target.scrollIntoView) target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
   function toggleGroup(name) {
     setExpandedGroups(function (previous) {
       var next = {};
@@ -385,6 +397,9 @@ export function ProxiesPage(props) {
             onClick: function () { if (!expanded) toggleGroup(group.name); scrollToRef({ current: sectionRefs.current[group.name] }); } }),
           createElement(Button, { icon: 'wifiTest', iconOnly: true, label: t('groupTestNodes'), busy: busy,
             onClick: function () { testGroup(group.name); } }),
+          createElement(Button, { icon: 'directions', iconOnly: true, label: t('groupLocate'), 'data-clash-locate': group.name,
+            title: t('groupLocateHint'),
+            onClick: function () { locateNode(group.name); } }),
           createElement(Button, { icon: ['sort', 'history', 'sort'][sortType], iconOnly: true,
             label: [t('sortDefault'), t('sortDelay'), t('sortName')][sortType], 'data-clash-group-sort': String(sortType),
             onClick: function () {

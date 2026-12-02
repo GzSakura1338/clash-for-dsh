@@ -1824,10 +1824,10 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   const messages = path.join(SRC, 'messages.js');
   let mtext = fs.readFileSync(messages, 'utf8');
   if (!mtext.includes('"kernelSettings": "内核设置"')) {
-    mtext = mtext.replace('"hintKernel": "控制 mihomo 内核进程",', '"egressGeneration": "代数", "egressCheck": "校验出口", "nodeQueryHint": "支持 delay>500、delay=timeout、delay=error、type=trojan", "showType": "显示协议", "showTypeOn": "点击隐藏协议与能力标签", "showTypeOff": "点击显示协议与能力标签", "groupTestUrl": "测速地址", "groupTestUrlHint": "为本组设置独立的延迟测试地址，留空则使用全局设置", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204", "groupTestUrlInvalid": "测速地址无效，请填写 http(s) 链接",\n    "egressCheckDone": "出口策略已对齐",\n    "kernelSettings": "内核设置",\n    "hintKernel": "控制 mihomo 内核进程",');
+    mtext = mtext.replace('"hintKernel": "控制 mihomo 内核进程",', '"egressGeneration": "代数", "egressCheck": "校验出口", "nodeQueryHint": "支持 delay>500、delay=timeout、delay=error、type=trojan", "showType": "显示协议", "showTypeOn": "点击隐藏协议与能力标签", "showTypeOff": "点击显示协议与能力标签", "groupTestUrl": "测速地址", "groupLocate": "定位当前节点", "groupLocateHint": "展开分组并滚动到当前选中的节点", "groupTestUrlHint": "为本组设置独立的延迟测试地址，留空则使用全局设置", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204", "groupTestUrlInvalid": "测速地址无效，请填写 http(s) 链接",\n    "egressCheckDone": "出口策略已对齐",\n    "kernelSettings": "内核设置",\n    "hintKernel": "控制 mihomo 内核进程",');
   }
   if (!mtext.includes('"kernelSettings": "Core settings"')) {
-    mtext = mtext.replace('"hintKernel": "Control the mihomo kernel process",', '"egressGeneration": "generation", "egressCheck": "Check egress", "nodeQueryHint": "Accepts delay>500, delay=timeout, delay=error and type=trojan", "showType": "Show protocol", "showTypeOn": "Click to hide protocol and capability tags", "showTypeOff": "Click to show protocol and capability tags", "groupTestUrl": "Test URL", "groupTestUrlHint": "Override the latency test URL for this group; empty uses the global setting", "groupTestUrlInvalid": "Test URL is invalid; use an http(s) link", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204", "groupTestUrlInvalid": "测速地址无效，请填写 http(s) 链接",\n    "egressCheckDone": "Egress policy is aligned",\n    "kernelSettings": "Core settings",\n    "hintKernel": "Control the mihomo kernel process",');
+    mtext = mtext.replace('"hintKernel": "Control the mihomo kernel process",', '"egressGeneration": "generation", "egressCheck": "Check egress", "nodeQueryHint": "Accepts delay>500, delay=timeout, delay=error and type=trojan", "showType": "Show protocol", "showTypeOn": "Click to hide protocol and capability tags", "showTypeOff": "Click to show protocol and capability tags", "groupTestUrl": "Test URL", "groupLocate": "Locate current node", "groupLocateHint": "Expand the group and scroll to the selected node", "groupTestUrlHint": "Override the latency test URL for this group; empty uses the global setting", "groupTestUrlInvalid": "Test URL is invalid; use an http(s) link", "groupTestUrlPlaceholder": "http://cp.cloudflare.com/generate_204", "groupTestUrlInvalid": "测速地址无效，请填写 http(s) 链接",\n    "egressCheckDone": "Egress policy is aligned",\n    "kernelSettings": "Core settings",\n    "hintKernel": "Control the mihomo kernel process",');
   }
   fs.writeFileSync(messages, mtext);
 }
@@ -2541,6 +2541,35 @@ export function Button(props) {
       '',
     ].join('\n');
     text = text.replace('export function nodeChips(node) {', helper + 'export function nodeChips(node) {');
+    fs.writeFileSync(file, text);
+  }
+}
+
+// Group toolbar: jump to the selected node (reference `handleLocation` scrolls
+// the rendered list to the member matching `group.now`).
+{
+  const file = path.join(SRC, 'tabs/proxies.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('data-clash-locate')) {
+    text = text.replace('  function toggleGroup(name) {',
+`  function locateNode(groupName) {
+    setExpandedGroups(function (previous) {
+      if (previous[groupName]) return previous;
+      var next = Object.assign({}, previous);
+      next[groupName] = true;
+      return next;
+    });
+    var section = sectionRefs.current && sectionRefs.current[groupName];
+    if (!section || !section.querySelector) return;
+    var target = section.querySelector('.clash-proxy-node.is-selected') || section.querySelector('.clash-proxy-node');
+    if (target && target.scrollIntoView) target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function toggleGroup(name) {`, 1);
+    text = text.replace(`          createElement(Button, { icon: ['sort', 'history', 'sort'][sortType], iconOnly: true,`,
+`          createElement(Button, { icon: 'directions', iconOnly: true, label: t('groupLocate'), 'data-clash-locate': group.name,
+            title: t('groupLocateHint'),
+            onClick: function () { locateNode(group.name); } }),
+          createElement(Button, { icon: ['sort', 'history', 'sort'][sortType], iconOnly: true,`);
     fs.writeFileSync(file, text);
   }
 }
