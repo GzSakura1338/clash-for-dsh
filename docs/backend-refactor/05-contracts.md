@@ -66,7 +66,7 @@
 补充契约变化（同批落地）：
 
 - `POST connections/close` 的入参扩展为 `{id?}` / `{ids?: string[]}`（`ids` 非空即批量，返回 `{closed}`；空数组 `E_BAD_REQUEST`，全未命中 `E_CONNECTION_NOT_FOUND`）。
-- `GET config` 返回新增 `binaryRecord: {versions, updatedAt}`（读 `dataDir/binary.json`），供设置页区分「已下载待重启」与「需下载」。
+- `GET config` 返回新增 `binaryRecord: {versions, updatedAt}`（读 `dataDir/binary.json`），供设置页区分「已下载待重启」与「需下载」。同时返回 `cacheDir`、`profilesDir`、`logPath`，前端复制目录时直接取值，不再用 `dataDir + '/../cache/clash-proxy'` 之类的字符串拼接。
 - `GET status` 返回新增 `egressDrift`（出口策略与运行时端口不一致时为 `true`）、`policyInstalled`、`kernelVersion`/`coreVersion`/`clashMode`/`failMode`/`uptime`/`subscription{configured,host,extra}`。
 - `GET diagnose` 返回新增 `checks[].name === 'egress'` 与 `binaryRecord`，`checks[].name` 取代旧的 `id`。
 - `EDITABLE_FIELDS` 由 14 扩到 **19**：新增 `ipv6`、`unifiedDelay`、`theme`、`language`、`connectionsLayout`（`table|list`，前端连接页视图持久化）；`KEY_RESTART_FIELDS` 相应加 `ipv6`、`unifiedDelay`（外观类字段改后不重启内核）。
