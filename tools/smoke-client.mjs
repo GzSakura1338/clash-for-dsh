@@ -206,6 +206,7 @@ if (!bundle.includes('effectAllowed')) failures.push('profile drag reorder missi
 if (!bundle.includes('/system')) failures.push('system info probe missing');
 if (!bundle.includes('runningMode')) failures.push('settings running mode row missing');
 if (!bundle.includes('reasonTun')) failures.push('settings disable reasons missing');
+if (!bundle.includes('coreReady')) failures.push('core ready state missing');
 if (!bundle.includes('data-clash-provider')) failures.push('rule providers card missing');
 if (!view.classes.has('clash-proxy-rail') || !view.classes.has('clash-proxy-main')) failures.push('shell layout classes missing');
 if (view.text.indexOf('Clash Verge') < 0) failures.push('brand text missing');

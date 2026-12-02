@@ -963,3 +963,27 @@ reasonMessages = reasonMessages.replace('    "notSupportedHere": "当前容器�
 reasonMessages = reasonMessages.replace('    "notSupportedHere": "unsupported in this container (no system proxy / TUN rights)",',
   '    "notSupportedHere": "unsupported in this container (no system proxy / TUN rights)",\n    "reasonTun": "no NET_ADMIN or /dev/net/tun inside the container",\n    "reasonSystemProxy": "no desktop session, the system proxy cannot be written",\n    "reasonSilentLaunch": "needs a tray and login item, unavailable here",\n    "reasonLanAccess": "the controller is pinned to 127.0.0.1 and never exposed to the LAN",\n    "reasonDns": "DNS is forced by the enhance pipeline and cannot be disabled",');
 fs.writeFileSync(messagesPath, reasonMessages);
+
+// Core update row: distinguish "target version already downloaded" from
+// "needs a download", using the binary.json record exposed by GET /config.
+let coreRows = fs.readFileSync(path.join(SRC, 'tabs/settings.js'), 'utf8');
+coreRows = coreRows.replace(
+  "  var coreBehind = Boolean(",
+  "  var coreRecorded = !!(resource.data && resource.data.binaryRecord && Array.isArray(resource.data.binaryRecord.versions) && resource.data.binaryVersion && resource.data.binaryRecord.versions.indexOf(resource.data.binaryVersion) >= 0);\n  var coreBehind = Boolean(",
+);
+coreRows = coreRows.replace(
+  "            label: coreBehind ? t('coreAvailable') : t('coreLatest'),",
+  "            label: coreBehind ? (coreRecorded ? t('coreReady') : t('coreAvailable')) : t('coreLatest'),",
+);
+coreRows = coreRows.replace(
+  "              if (!coreBehind) { if (props.refresh) props.refresh(); if (props.notice) props.notice('info', t('coreLatest')); return; }",
+  "              if (!coreBehind) { if (props.refresh) props.refresh(); if (props.notice) props.notice('info', t('coreLatest')); return; }\n              if (coreRecorded) { apiPost('/restart', {}).then(function (result) { if (result && result.ok && props.notice) props.notice('success', t('coreReady')); if (props.refresh) props.refresh(); }); return; }",
+);
+fs.writeFileSync(path.join(SRC, 'tabs/settings.js'), coreRows);
+
+let coreReadyMessages = fs.readFileSync(messagesPath, 'utf8');
+coreReadyMessages = coreReadyMessages.replace('    "coreAvailable": "有新版本可下载",',
+  '    "coreAvailable": "有新版本可下载",\n    "coreReady": "已下载，重启内核后生效",');
+coreReadyMessages = coreReadyMessages.replace('    "coreAvailable": "A newer core is available",',
+  '    "coreAvailable": "A newer core is available",\n    "coreReady": "downloaded, takes effect after a restart",');
+fs.writeFileSync(messagesPath, coreReadyMessages);

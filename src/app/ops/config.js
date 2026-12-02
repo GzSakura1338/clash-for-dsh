@@ -4,12 +4,14 @@ import { urlHost } from '../../infra/log.js';
 import { EDITABLE_FIELDS } from '../../infra/config.js';
 import { KEY_RESTART_FIELDS } from '../../infra/values.js';
 import { validatePatch } from '../../infra/normalize.js';
+import { binaryRecordSummary } from '../../kernel/binary/record.js';
 
 export async function readConfig(deps) {
   const settings = deps.settings;
   const editable = {};
   for (const field of EDITABLE_FIELDS) editable[field] = settings[field];
   const subscription = await subscriptionSummary(deps);
+  const binaryRecord = await binaryRecordSummary(deps.paths.dataDir);
   return {
     ...editable,
     externalProxyUrlConfigured: Boolean(settings.externalProxyUrl),
@@ -19,6 +21,7 @@ export async function readConfig(deps) {
     dataDir: deps.paths.dataDir,
     runtimeConfigPath: deps.paths.runtimePath,
     subscription,
+    binaryRecord,
   };
 }
 

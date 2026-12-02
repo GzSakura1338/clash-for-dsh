@@ -2162,6 +2162,7 @@ let MESSAGES = {
     "checkUpdates": "检查更新",
     "coreLatest": "已是最新",
     "coreAvailable": "有新版本可下载",
+    "coreReady": "已下载，重启内核后生效",
     "coreUpdateFailed": "内核更新失败",
     "developerTools": "开发者工具",
     "exportDiagnose": "导出诊断",
@@ -5889,6 +5890,7 @@ function SettingsPage(props) {
     return apiGet('/config');
   }, [props.refreshToken]), [props.refreshToken]);
 
+  var coreRecorded = !!(resource.data && resource.data.binaryRecord && Array.isArray(resource.data.binaryRecord.versions) && resource.data.binaryVersion && resource.data.binaryRecord.versions.indexOf(resource.data.binaryVersion) >= 0);
   var coreBehind = Boolean(props.status && props.status.kernelVersion && resource.data && resource.data.binaryVersion && props.status.kernelVersion !== resource.data.binaryVersion);
 
   var trafficResource = useResource(useCallback(function () {
@@ -6251,9 +6253,10 @@ function SettingsPage(props) {
           createElement(Row, { key: 'logsDir', settings: true, label: t('logsDirectory'), control: createElement(Button, { variant: 'ghost', icon: 'copy', label: t('open'), onClick: function () { copyPath(props, resource.data, 'logs', t); } }) }),
           createElement(Row, { key: 'updates', settings: true, label: t('checkUpdates'), control: createElement(Button, {
             variant: 'ghost',
-            label: coreBehind ? t('coreAvailable') : t('coreLatest'),
+            label: coreBehind ? (coreRecorded ? t('coreReady') : t('coreAvailable')) : t('coreLatest'),
             onClick: function () {
               if (!coreBehind) { if (props.refresh) props.refresh(); if (props.notice) props.notice('info', t('coreLatest')); return; }
+              if (coreRecorded) { apiPost('/restart', {}).then(function (result) { if (result && result.ok && props.notice) props.notice('success', t('coreReady')); if (props.refresh) props.refresh(); }); return; }
               apiPost('/core/update', {}).then(function (result) {
                 if (result && result.ok) { if (props.notice) props.notice('success', t('coreAvailable')); if (props.refresh) props.refresh(); }
                 else if (props.notice) props.notice('error', t('coreUpdateFailed'));

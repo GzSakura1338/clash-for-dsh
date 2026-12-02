@@ -287,6 +287,7 @@ export let MESSAGES = {
     "checkUpdates": "检查更新",
     "coreLatest": "已是最新",
     "coreAvailable": "有新版本可下载",
+    "coreReady": "已下载，重启内核后生效",
     "coreUpdateFailed": "内核更新失败",
     "developerTools": "开发者工具",
     "exportDiagnose": "导出诊断",
