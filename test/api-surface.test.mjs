@@ -101,3 +101,12 @@ test('mutations validate the body before touching the kernel', async () => {
   assert.equal(missing.status, 400);
   assert.equal(missing.payload.error.code, 'E_SUBSCRIPTION_URL');
 });
+
+test('the route table covers every documented surface', async () => {
+  const { ROUTES } = await import('../src/host/routes/table.js');
+  const keys = new Set(ROUTES.map((route) => `${route.method} ${route.path}`));
+  for (const expected of ['GET system', 'GET network/ip', 'POST media/unlock', 'GET backup', 'POST backup/restore', 'POST core/update', 'GET rules/providers', 'PUT rules/providers/:name']) {
+    assert.ok(keys.has(expected), `missing route ${expected}`);
+  }
+  assert.equal(ROUTES.length, 37, 'the documented route count stays in sync');
+});

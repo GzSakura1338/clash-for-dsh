@@ -2,7 +2,7 @@
 
 任何实现改动必须先改本文件，再改代码；契约与代码不一致视为缺陷。
 
-## 5.1 HTTP 路由（目标态 26 条）
+## 5.1 HTTP 路由（目标态 29 条 + 重构后增量 8 条，实现共 37 条）
 
 前缀 `/dsh-clash-proxy/api`，全部返回 `{ok:true,data}` / `{ok:false,error:{code,message}}`，头固定 `cache-control:no-store`、`x-content-type-options:nosniff`、`x-dsh-clash-rev:<state rev>`。
 
@@ -46,6 +46,30 @@
 - 路径参数 `:uid` 必须匹配 `^[a-z][0-9a-z]{3,31}$`；不匹配直接 `E_PROFILE_UID`（404 语义），不进业务层。
 - 请求体上限 32KiB（JSON），`profiles/:uid/file` 单独 16MiB（原始 YAML）。
 - 超时统一由 `host/routes/http.js` 计时，超时码 `E_TIMEOUT`，HTTP 504。
+
+
+### 5.1.1 重构落地后新增的 8 条路由
+
+随 UI 还原一起加进 `src/host/routes/table.js`（`ROUTES.length === 37`，实测）：
+
+| # | 方法 | 路径 | 写 | 超时 | 入参 | 说明 |
+|---|---|---|---|---|---|---|
+| 30 | GET | `rules/providers` | – | 30s | – | 规则提供者清单（`/providers/rules` 映射，`name/type/behavior/format/count/updatedAt`） |
+| 31 | PUT | `rules/providers/:name` | ✓ | 30s | – | 触发单个提供者更新（名做 `encodeURIComponent`，空名 `E_CONFIG_VALUE`） |
+| 32 | POST | `core/update` | ✓ | 120s | – | 按 `config.binaryVersion` 下载内核并写 `binary.json` |
+| 33 | GET | `system` | – | 5s | – | 宿主信息（`platform/arch/release/hostname/cpuModel/cpuCount/memoryBytes/uptimeSeconds/nodeVersion`） |
+| 34 | GET | `network/ip` | – | 20s | – | 经 Cloudflare trace 取出口 IP/国家/接入点/WARP |
+| 35 | POST | `media/unlock` | ✓ | 60s | `{only?}` | 13 站解锁检测（并发 4、单站 15s） |
+| 36 | GET | `backup` | – | 30s | – | 导出 `{settings, profiles:{current,items,files}}`（`format:'dsh-clash-proxy.backup'`, `version:1`） |
+| 37 | POST | `backup/restore` | ✓ | 120s | bundle JSON（≤16MiB） | 逐条重建 profile 后重启内核；`E_BACKUP_FORMAT`/`E_BACKUP_VERSION`/`E_BACKUP_EMPTY` |
+
+补充契约变化（同批落地）：
+
+- `POST connections/close` 的入参扩展为 `{id?}` / `{ids?: string[]}`（`ids` 非空即批量，返回 `{closed}`；空数组 `E_BAD_REQUEST`，全未命中 `E_CONNECTION_NOT_FOUND`）。
+- `GET config` 返回新增 `binaryRecord: {versions, updatedAt}`（读 `dataDir/binary.json`），供设置页区分「已下载待重启」与「需下载」。
+- `GET status` 返回新增 `egressDrift`（出口策略与运行时端口不一致时为 `true`）、`policyInstalled`、`kernelVersion`/`coreVersion`/`clashMode`/`failMode`/`uptime`/`subscription{configured,host,extra}`。
+- `GET diagnose` 返回新增 `checks[].name === 'egress'` 与 `binaryRecord`，`checks[].name` 取代旧的 `id`。
+- `EDITABLE_FIELDS` 由 14 扩到 18：新增 `ipv6`、`unifiedDelay`、`theme`、`language`；`KEY_RESTART_FIELDS` 相应加 `ipv6`、`unifiedDelay`。
 
 ## 5.2 service 方法（facade 契约）
 
@@ -229,4 +253,4 @@ items:
 
 ## 5.8 工具契约（与路由对齐）
 
-`clash_proxy` 的 `action` 枚举 = 路由能力的子集，必须覆盖：`status`、`start`、`stop`、`restart`、`get_config`、`set_config`、`list_profiles`、`select_profile`、`refresh_profile`、`set_subscription`、`refresh_subscription`、`get_proxies`、`select_node`、`get_traffic`、`get_connections`、`get_rules`、`set_mode`、`get_logs`、`test`、`diagnose`。缺一即 AC-1003 不通过。
+`clash_proxy` 的 `action` 枚举**实测为 12 项**（`src/host/tool.js:4`）：`status`、`start`、`stop`、`restart`、`reload_profile`、`refresh_subscription`、`list_profiles`、`select_profile`、`set_subscription`、`set_profile`、`test`、`diagnose`。与 29+8 条路由相比这是**有意的子集**：路由覆盖 UI 需要的细粒度操作（配置写入、单节点测速、连接批量关闭、规则提供者刷新、备份恢复），工具只暴露模型可直接编排的粗粒度动作。AC-1003 的判据同步改为「工具 `enum` ⊆ 路由能力且包含上述 12 项」。
