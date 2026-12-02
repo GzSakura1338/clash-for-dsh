@@ -79,7 +79,7 @@ export async function handleApiRequest(request, response, state) {
 
     const { entry, params } = matched;
     if (entry.write === true && !sameOrigin(request, allowedAuthorities(webServer, connection))) {
-      sendError(response, 403, 'E_UNTRUSTED', 'cross-origin writes are not allowed');
+      sendError(response, 403, 'E_SAME_ORIGIN', 'cross-origin writes are not allowed');
       return;
     }
 

@@ -109,7 +109,7 @@
 
 | 编号 | 判定 | 验证 |
 |---|---|---|
-| AC-801 | 64 码的 HTTP 映射只存在于 `host/routes/codes.js`；表外码落 500 并带 `E_INTERNAL` | `grep` + 用例 |
+| AC-801 | 60 码的 HTTP 映射只存在于 `host/routes/codes.js`；表外码落 500 并带 `E_INTERNAL` | `grep` + 用例 |
 | AC-802 | 所有错误 `message` 经同一脱敏器；不出现 URL 的 query/token、不出现 secret | 正则用例 |
 | AC-803 | 日志结构化：`time/level/scope/msg/ctx`；`scope` 限定 9 个域，不得自由字符串 | 采样校验 |
 | AC-804 | 日志静态上限：环 400 行、落盘 5MiB×3；超限不增长 | 灌 1000 行后文件大小断言 |
@@ -205,7 +205,7 @@
 
 - 端到端：`test/engine-integration.test.mjs`（`DSH_ITEST=1`）在临时 home 建 profile → 组合/增强 → 落 `runtime.yaml` → 用真实 mihomo 二进制拉起内核 → 控制器 `GET /version` → `stop()` 清理。该用例发现并修正了二进制缓存布局漂移（`mihomo-<version>` → `mihomo/<version>`，与旧实现一致，避免重复下载 57 MB）。
 
-`node --test test/*.test.mjs` → 170 tests / 168 pass / 1 skipped（`DSH_ITEST=1` 额外两例真内核）；`node tools/check-structure.mjs src` → no violations（84 文件、5263 行、注释 0.2%、最大 `app/startup.js` 288 行）；`node tools/xref-check.mjs` → 64 码与 64 条 HTTP 映射一一对齐。
+`node --test test/*.test.mjs` → 170 tests / 168 pass / 1 skipped（`DSH_ITEST=1` 额外两例真内核）；`node tools/check-structure.mjs src` → no violations（84 文件、5263 行、注释 0.2%、最大 `app/startup.js` 288 行）；`node tools/xref-check.mjs` → 60 码与 60 条 HTTP 映射一一对齐。
 
 | 测试文件 | 覆盖验收组 |
 | --- | --- |

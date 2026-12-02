@@ -147,7 +147,7 @@ test('writes require same-origin requests', async () => {
   const service = { updateConfig: async () => ({ ok: true }) };
   const result = await call(service, makeRequest({ method: 'POST', url: `${API_PREFIX}/config`, headers: { host: '127.0.0.1:3080', 'sec-fetch-site': 'cross-site' }, body: '{}' }));
   assert.equal(result.status, 403);
-  assert.equal(result.payload.error.code, 'E_UNTRUSTED');
+  assert.equal(result.payload.error.code, 'E_SAME_ORIGIN');
 });
 
 test('bad json bodies are rejected before dispatch', async () => {

@@ -176,7 +176,7 @@
 | `E_BACKUP_*` / `E_WEBDAV_*` | 备份格式/版本/空包、WebDAV URL/网络/HTTP | 检查文件来源与 WebDAV 账号 |
 | `E_TEST_FAILED` | 出网探测失败 | 换 `testUrl` 或检查节点可用性 |
 
-完整 64 码与 HTTP 状态映射见 `docs/backend-refactor/05-contracts.md §5.4`。
+完整 60 码与 HTTP 状态映射见 `docs/backend-refactor/05-contracts.md §5.4`。
 
 ## 故障排查
 

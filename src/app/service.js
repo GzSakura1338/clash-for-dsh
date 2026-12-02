@@ -42,7 +42,12 @@ export class ClashProxyService {
     return this.status();
   }
 
+  #ensureLive() {
+    if (this.#disposed) throw new ClashProxyError('E_DISPOSED', 'service has been disposed');
+  }
+
   async #ensureRunning() {
+    this.#ensureLive();
     const state = this.#deps.runtime.snapshot();
     if (!this.#engine.client) throw new ClashProxyError('E_SERVICE_UNAVAILABLE', 'controller is not initialized');
     if (state.health.kernel !== 'running' && state.health.kernel !== 'external') {

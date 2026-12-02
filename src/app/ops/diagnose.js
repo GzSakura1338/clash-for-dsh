@@ -7,6 +7,9 @@ import { binaryRecordSummary } from '../../kernel/binary/record.js';
 import { backupStatus } from './backup-files.js';
 
 export function logsOf(deps, { level = '', limit = 100 } = {}) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 400) {
+    throw new ClashProxyError('E_LINES_RANGE', 'lines must be an integer between 1 and 400');
+  }
   const entries = deps.log.tailEntries(limit);
   const kept = level ? entries.filter((entry) => entry.level === level) : entries;
   const scopes = [];
@@ -31,7 +34,12 @@ export async function testProxy(deps, engine, { name, url, timeout = 5000 } = {}
   const target = name || await defaultProbeName(engine);
   if (!target) throw new ClashProxyError('E_PROXY_NODE', 'test needs a proxy name');
   const started = Date.now();
-  const result = await getDelay(engine.client, { name: target, url: url || deps.settings.testUrl, timeout });
+  let result;
+  try {
+    result = await getDelay(engine.client, { name: target, url: url || deps.settings.testUrl, timeout });
+  } catch (err) {
+    throw err instanceof ClashProxyError ? err : new ClashProxyError('E_TEST_FAILED', `latency probe failed for ${target}`, err);
+  }
   return { ...result, name: target, url: url || deps.settings.testUrl, elapsedMs: Date.now() - started };
 }
 

@@ -34,11 +34,16 @@ export class Supervisor {
     if (!this.#binaryPath || !fs.existsSync(this.#binaryPath)) {
       throw new ClashProxyError('E_BINARY_RESOLVE', 'kernel binary is missing');
     }
-    const child = spawn(this.#binaryPath, this.#args, {
-      cwd: this.#runDir,
-      detached: process.platform !== 'win32',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    let child;
+    try {
+      child = spawn(this.#binaryPath, this.#args, {
+        cwd: this.#runDir,
+        detached: process.platform !== 'win32',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    } catch (err) {
+      throw new ClashProxyError('E_KERNEL_SPAWN', 'kernel spawn failed', err);
+    }
     this.#child = child;
     this.#stopping = false;
     this.#pipes(child);
@@ -74,6 +79,14 @@ export class Supervisor {
   async stop({ graceMs = 5000 } = {}) {
     const child = this.#child;
     if (!child) return false;
+    try {
+      return await this.#stopChild(child, graceMs);
+    } catch (err) {
+      throw err instanceof ClashProxyError ? err : new ClashProxyError('E_KERNEL_STOP', 'kernel stop failed', err);
+    }
+  }
+
+  async #stopChild(child, graceMs) {
     this.#stopping = true;
     const exited = new Promise((resolve) => child.once('exit', resolve));
     signal(child, 'SIGTERM');

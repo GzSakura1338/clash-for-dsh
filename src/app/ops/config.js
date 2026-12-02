@@ -29,6 +29,15 @@ export async function readConfig(deps) {
 }
 
 export async function writeConfig(deps, patch) {
+  try {
+    return await applyConfigPatch(deps, patch);
+  } catch (err) {
+    if (err instanceof ClashProxyError) throw err;
+    throw new ClashProxyError('E_CONFIG_WRITE', 'failed to persist the configuration', err);
+  }
+}
+
+async function applyConfigPatch(deps, patch) {
   const next = validatePatch(deps.settings, patch);
   Object.assign(deps.settings, next);
   if (KEY_RESTART_FIELDS.some((field) => field in patch)) {

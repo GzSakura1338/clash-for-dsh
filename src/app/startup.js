@@ -233,6 +233,9 @@ export class Engine {
   #onKernelExit(event) {
     this.#deps.log.warn('engine', `kernel exited code=${event.code} signal=${event.signal}`);
     this.#deps.runtime.setHealth({ kernel: 'exited', controller: 'down' });
+    this.#deps.runtime.setLastError(
+      new ClashProxyError('E_KERNEL_EXITED', `kernel exited code=${event.code} signal=${event.signal}`),
+    );
   }
 
   async #rollback(policy, err) {

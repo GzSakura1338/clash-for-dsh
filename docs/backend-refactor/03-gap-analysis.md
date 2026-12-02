@@ -64,7 +64,7 @@
 | G2 | 已消除：控制面单一清单 `CONTROL_PLANE`（15 键），capture/enforce 同源 | `src/enhance/authoritative.js`、AC-405 |
 | G3 | 已消除：`state/locks.js` 原子多键预留 + FIFO 队列，按 id 串行 | `test/concurrency.test.mjs`、`test/locks-discipline.test.mjs` |
 | G4 | 已消除：端口在 `init()` 定一次并落盘，重启复用 | `src/app/startup.js:init`、`test/service.test.mjs` |
-| G5 | 已消除：64 码全部有 HTTP 映射，表外落 500 + `E_INTERNAL` | `src/host/routes/codes.js`、`tools/xref-check.mjs` |
+| G5 | 已消除：60 码全部有 HTTP 映射，表外落 500 + `E_INTERNAL` | `src/host/routes/codes.js`、`tools/xref-check.mjs` |
 | G6 | 已消除：启动失败按 §6.6 回滚（杀进程、还原策略、记 `lastError`） | `test/rollback.test.mjs`、AC-503 |
 | G7 | 已消除：`Logger` 环 400 行 + 落盘轮转，`GET logs` 与 `diagnose.logEntries` 可读 | `src/infra/log.js`、AC-804 |
 | G8 | 已消除：路由表不再收未用参数，超时按路由声明（10s–180s） | `src/host/routes/table.js` |
