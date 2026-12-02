@@ -308,3 +308,27 @@ test('theme and language accept the documented enums only', async () => {
   assert.equal(layout.connectionsLayout, 'list');
   await assert.rejects(() => service.updateConfig({ language: 'ja' }), (err) => err.code === 'E_CONFIG_VALUE');
 });
+
+test('a bare /test probes the current node of the GLOBAL group', async () => {
+  const engine = recordingEngine();
+  const deps = await buildDeps({ engine });
+  const service = new ClashProxyService(deps);
+  const calls = [];
+  engine.client = {
+    async get(path) {
+      calls.push(path);
+      if (path.includes('/delay')) return { delay: 120, meanDelay: 120 };
+      if (path.startsWith('/proxies')) {
+        return { proxies: { GLOBAL: { type: 'Selector', now: 'HK-01', all: ['HK-01'] } } };
+      }
+      return { delay: 120, meanDelay: 120 };
+    }
+  };
+  deps.runtime.setHealth({ kernel: 'running', controller: 'ready' });
+  const result = await service.testProxy({ url: 'https://www.apple.com' });
+  assert.equal(result.name, 'HK-01');
+  assert.equal(result.url, 'https://www.apple.com');
+  assert.equal(result.delay, 120);
+  assert.ok(calls.some((path) => path.includes('/proxies/HK-01/delay')));
+  assert.ok(calls.some((path) => path.includes('url=https%3A%2F%2Fwww.apple.com')));
+});

@@ -254,3 +254,5 @@ items:
 ## 5.8 工具契约（与路由对齐）
 
 `clash_proxy` 的 `action` 枚举**实测为 12 项**（`src/host/tool.js:4`）：`status`、`start`、`stop`、`restart`、`reload_profile`、`refresh_subscription`、`list_profiles`、`select_profile`、`set_subscription`、`set_profile`、`test`、`diagnose`。与 29+8 条路由相比这是**有意的子集**：路由覆盖 UI 需要的细粒度操作（配置写入、单节点测速、连接批量关闭、规则提供者刷新、备份恢复），工具只暴露模型可直接编排的粗粒度动作。AC-1003 的判据同步改为「工具 `enum` ⊆ 路由能力且包含上述 12 项」。
+
+- `POST test` 的 `name` 可省略：缺省时取 `GLOBAL` 组的当前节点（再退回第一个有 `now` 的组），响应补 `name` 与 `url`；此前该端点缺 `name` 直接抛 `E_PROXY_NODE`，首页「网站测试」卡点了必失败。

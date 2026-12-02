@@ -2,7 +2,7 @@ import { ClashProxyError } from '../../infra/errors.js';
 import { ensureBinary } from '../../kernel/binary/download.js';
 import { ENHANCE_STEPS } from '../../enhance/pipeline.js';
 import { getVersion } from '../../control/version.js';
-import { getDelay } from '../../control/proxies.js';
+import { getDelay, getProxies } from '../../control/proxies.js';
 import { binaryRecordSummary } from '../../kernel/binary/record.js';
 
 export function logsOf(deps, { level = '', limit = 100 } = {}) {
@@ -18,10 +18,18 @@ export async function coreUpdate(deps) {
 }
 
 export async function testProxy(deps, engine, { name, url, timeout = 5000 } = {}) {
-  if (!name) throw new ClashProxyError('E_PROXY_NODE', 'test needs a proxy name');
+  const target = name || await defaultProbeName(engine);
+  if (!target) throw new ClashProxyError('E_PROXY_NODE', 'test needs a proxy name');
   const started = Date.now();
-  const result = await getDelay(engine.client, { name, url: url || deps.settings.testUrl, timeout });
-  return { ...result, elapsedMs: Date.now() - started };
+  const result = await getDelay(engine.client, { name: target, url: url || deps.settings.testUrl, timeout });
+  return { ...result, name: target, url: url || deps.settings.testUrl, elapsedMs: Date.now() - started };
+}
+
+async function defaultProbeName(engine) {
+  if (!engine.client) return undefined;
+  const { groups } = await getProxies(engine.client);
+  const preferred = groups.find((group) => group.name === 'GLOBAL') || groups.find((group) => group.now) || groups[0];
+  return preferred && preferred.now ? preferred.now : undefined;
 }
 
 export async function diagnose(deps, engine, { limit = 100 } = {}) {
