@@ -10,6 +10,7 @@ import {
 
 const THEME_VALUES = ['auto', 'light', 'dark'];
 const LANGUAGE_VALUES = ['auto', 'zh', 'en'];
+const LAYOUT_VALUES = ['table', 'list'];
 
 const ENUMS = {
   mode: MODE_VALUES,
@@ -18,6 +19,7 @@ const ENUMS = {
   logLevel: LOG_LEVEL_VALUES,
   theme: THEME_VALUES,
   language: LANGUAGE_VALUES,
+  connectionsLayout: LAYOUT_VALUES,
 };
 
 function pickEnum(key, value) {
@@ -68,6 +70,7 @@ export function normalizeConfig(input) {
     logLevel: pickEnum('logLevel', source.logLevel),
     theme: pickEnum('theme', source.theme),
     language: pickEnum('language', source.language),
+    connectionsLayout: pickEnum('connectionsLayout', source.connectionsLayout),
     healthIntervalMs: pickNumber(source.healthIntervalMs, DEFAULTS.healthIntervalMs, { min: 10000 }),
     autoUpdateProfileHours: pickNumber(source.autoUpdateProfileHours, DEFAULTS.autoUpdateProfileHours, { min: 0 }),
     ipv6: pickBoolean(source.ipv6, DEFAULTS.ipv6),

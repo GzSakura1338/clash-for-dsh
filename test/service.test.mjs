@@ -57,7 +57,7 @@ const YAML = 'proxies:\n  - name: node-a\n    type: ss\n    server: 1.1.1.1\n   
 test('readConfig exposes editable fields and paths without secrets', async () => {
   const deps = await buildDeps();
   const config = await readConfig(deps);
-  assert.equal(config.editableFields.length, 18);
+  assert.equal(config.editableFields.length, 19);
   assert.ok(config.restartFields.includes('mixedPort'));
   assert.equal(config.dataDir, deps.paths.dataDir);
   assert.equal(config.runtimeConfigPath, deps.paths.runtimePath);
@@ -303,5 +303,8 @@ test('theme and language accept the documented enums only', async () => {
   assert.deepEqual(engine.calls, [], 'appearance fields do not restart the kernel');
 
   await assert.rejects(() => service.updateConfig({ theme: 'blue' }), (err) => err.code === 'E_CONFIG_VALUE');
+  await assert.rejects(() => service.updateConfig({ connectionsLayout: 'grid' }), (err) => err.code === 'E_CONFIG_VALUE');
+  const layout = await service.updateConfig({ connectionsLayout: 'list' });
+  assert.equal(layout.connectionsLayout, 'list');
   await assert.rejects(() => service.updateConfig({ language: 'ja' }), (err) => err.code === 'E_CONFIG_VALUE');
 });
