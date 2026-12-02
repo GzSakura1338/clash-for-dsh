@@ -45,6 +45,19 @@ function pickHours(value) {
   return Math.min(Math.floor(hours), MAX_BACKUP_HOURS);
 }
 
+function pickWebdavUrl(value) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text) return '';
+  return /^https?:\/\//i.test(text) ? text : DEFAULTS.webdavUrl;
+}
+
+function pickWebdavDir(value) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  const cleaned = text.replace(/^\/+|\/+$/g, '');
+  if (!cleaned || cleaned.includes('..')) return DEFAULTS.webdavDir;
+  return cleaned.slice(0, 80);
+}
+
 function pickBoolean(value, fallback) {
   return typeof value === 'boolean' ? value : fallback;
 }
@@ -90,6 +103,8 @@ export function normalizeConfig(input) {
     startupScript: pickString('startupScript', source.startupScript, ''),
     accentColor: pickAccent(source.accentColor),
     railCollapsed: pickBoolean(source.railCollapsed, DEFAULTS.railCollapsed),
+    webdavUrl: pickWebdavUrl(source.webdavUrl),
+    webdavDir: pickWebdavDir(source.webdavDir),
     autoBackupHours: pickHours(source.autoBackupHours) ?? DEFAULTS.autoBackupHours,
     healthIntervalMs: pickNumber(source.healthIntervalMs, DEFAULTS.healthIntervalMs, { min: 10000 }),
     autoUpdateProfileHours: pickNumber(source.autoUpdateProfileHours, DEFAULTS.autoUpdateProfileHours, { min: 0 }),
@@ -143,10 +158,13 @@ export function validatePatch(current, patch) {
   if ('accentColor' in patch && typeof patch.accentColor === 'string' && patch.accentColor.trim() && !ACCENT_RE.test(patch.accentColor.trim())) {
     throw new ClashProxyError('E_CONFIG_VALUE', 'accentColor must be a hex colour');
   }
+  if ('webdavUrl' in patch && typeof patch.webdavUrl === 'string' && patch.webdavUrl.trim() && !/^https?:\/\//i.test(patch.webdavUrl.trim())) {
+    throw new ClashProxyError('E_CONFIG_VALUE', 'webdavUrl must be an http(s) url');
+  }
 
   const next = normalizeConfig({ ...current, ...patch });
   for (const key of Object.keys(patch)) {
-    if (key === 'profilePath' || key === 'externalProxyUrl' || key === 'testUrl' || key === 'subscriptionUserAgent' || key === 'startupScript' || key === 'accentColor') {
+    if (key === 'profilePath' || key === 'externalProxyUrl' || key === 'testUrl' || key === 'subscriptionUserAgent' || key === 'startupScript' || key === 'accentColor' || key === 'webdavUrl' || key === 'webdavDir') {
       continue;
     }
     if (key === 'testSites') {

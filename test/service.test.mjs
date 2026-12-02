@@ -57,7 +57,7 @@ const YAML = 'proxies:\n  - name: node-a\n    type: ss\n    server: 1.1.1.1\n   
 test('readConfig exposes editable fields and paths without secrets', async () => {
   const deps = await buildDeps();
   const config = await readConfig(deps);
-  assert.equal(config.editableFields.length, 25);
+  assert.equal(config.editableFields.length, 27);
   assert.ok(config.restartFields.includes('mixedPort'));
   assert.equal(config.dataDir, deps.paths.dataDir);
   assert.equal(config.runtimeConfigPath, deps.paths.runtimePath);

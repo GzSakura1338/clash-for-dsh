@@ -14,4 +14,23 @@ export const backupRoutes = [
     timeoutMs: 60000,
     handler: ({ service, body }) => service.importBackup(body),
   },
+  { method: 'GET', path: 'webdav/auth', timeoutMs: 10000, handler: ({ service }) => service.webdavCredentials() },
+  {
+    method: 'POST',
+    path: 'webdav/auth',
+    timeoutMs: 10000,
+    handler: ({ service, body }) => service.setWebdavCredentials(body || {}),
+  },
+  {
+    method: 'POST',
+    path: 'backup/webdav',
+    timeoutMs: 60000,
+    handler: ({ service, body }) => service.uploadWebdavBackup(body || {}),
+  },
+  {
+    method: 'POST',
+    path: 'backup/webdav/restore',
+    timeoutMs: 60000,
+    handler: ({ service, body }) => service.restoreWebdavBackup(body || {}),
+  },
 ];

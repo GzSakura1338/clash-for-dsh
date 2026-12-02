@@ -10,6 +10,8 @@ import { geoUpdate } from './ops/maintenance.js';
 import { tunnelsOf } from './ops/tunnels.js';
 import { writeBackup } from './ops/backup.js';
 import { listBackups, restoreBackupFile } from './ops/backup-files.js';
+import { webdavDownload, webdavUpload } from './ops/webdav.js';
+import { setWebdavAuth, getWebdavAuth } from '../infra/webdav-credentials.js';
 import * as diagnoseOps from './ops/diagnose.js';
 import { unlockOf, networkOf } from './ops/media.js';
 import { exportBundle, restoreBundle } from './ops/backup.js';
@@ -209,6 +211,22 @@ export class ClashProxyService {
 
   async listBackups() {
     return listBackups(this.#deps);
+  }
+
+  webdavCredentials() {
+    return getWebdavAuth(this.#deps.ctx);
+  }
+
+  async setWebdavCredentials(body = {}) {
+    return setWebdavAuth(this.#deps.ctx, body);
+  }
+
+  async uploadWebdavBackup(body = {}) {
+    return this.#deps.locks.run(['profile'], () => webdavUpload(this.#deps, body));
+  }
+
+  async restoreWebdavBackup(body = {}) {
+    return this.#deps.locks.run(['profile'], () => webdavDownload(this.#deps, body));
   }
 
   async restoreBackup(name) {

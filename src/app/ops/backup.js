@@ -80,7 +80,7 @@ async function applySettings(deps, patch) {
   if (!Object.keys(update).length) return;
   validatePatch(deps.settings, update);
   Object.assign(deps.settings, update);
-  await deps.engine.restart();
+  if (deps.engine) await deps.engine.restart();
 }
 
 const KEEP_BACKUPS = 10;
