@@ -411,6 +411,18 @@ export function SettingsPage(props) {
     }));
   }
 
+  if (diagnose && diagnose.logEntries && diagnose.logEntries.length) {
+    diagBody.push(createElement('div', { key: 'logs', className: 'clash-proxy-diag-logs' },
+      createElement('span', { className: 'clash-proxy-muted' }, t('settingsDiagLogs')),
+      diagnose.logEntries.slice(-6).map(function (entry, index) {
+        return createElement('div', { key: 'log-' + index, className: 'clash-proxy-diag-log', 'data-clash-diag-log': entry.level },
+          createElement('span', { className: 'clash-proxy-diag-log-scope' }, entry.scope || t('noneDash')),
+          createElement('span', { className: 'clash-proxy-diag-log-level' }, entry.level.toUpperCase()),
+          createElement('span', { className: 'clash-proxy-diag-log-msg' }, plainLabel(entry.message))
+        );
+      })
+    ));
+  }
   return createElement(Fragment, null,
     validation ? createElement(Banner, {
       tone: 'error',

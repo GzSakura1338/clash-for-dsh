@@ -76,6 +76,7 @@ export async function diagnose(deps, engine, { limit = 100 } = {}) {
     generatedAt: Date.now(),
     lastError: state.lastError || null,
     logs: deps.log.tail(limit),
+    logEntries: deps.log.tailEntries(limit),
     logPath: deps.paths.logPath,
     binaryRecord,
     backups,

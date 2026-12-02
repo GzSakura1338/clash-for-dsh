@@ -225,6 +225,11 @@ let PANEL_CSS = [
   '.clash-proxy-node-menu{position:fixed;z-index:40;display:flex;flex-direction:column;min-width:140px;padding:4px;border-radius:8px;border:1px solid var(--clash-border);background:var(--clash-bg-card);box-shadow:0 8px 24px rgba(0,0,0,0.28);} .clash-proxy-node-menu-item{appearance:none;border:0;background:transparent;color:var(--clash-text);font-family:inherit;font-size:12px;text-align:left;padding:6px 8px;border-radius:6px;cursor:pointer;} .clash-proxy-node-menu-item:hover{background:var(--clash-bg-hover);}',  '.clash-proxy-rule-count { margin-left: auto; font-size: 12px; color: var(--clash-text-3); font-variant-numeric: tabular-nums; }',
   '.clash-proxy-filter-clear { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--background-color); color: var(--clash-text-3); cursor: pointer; }',
   '.clash-proxy-filter-clear:hover { color: var(--clash-text-1); border-color: var(--primary-main); }',
+  '.clash-proxy-diag-logs { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--divider-color); }',
+  '.clash-proxy-diag-log { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }',
+  '.clash-proxy-diag-log-scope { flex: 0 0 auto; padding: 0 5px; border-radius: 4px; background: var(--background-color); color: var(--clash-text-3); }',
+  '.clash-proxy-diag-log-level { flex: 0 0 44px; color: var(--clash-text-3); font-variant-numeric: tabular-nums; }',
+  '.clash-proxy-diag-log-msg { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
   '  .clash-proxy-profile-progress-fill { height: 100%; border-radius: inherit; background: var(--clash-primary); }',
   // tokens ---------------------------------------------------------------
   '.clash-proxy-panel{--clash-primary:#0A84FF;--clash-primary-hover:#409CFF;--clash-primary-fill:#0A84FF;--clash-success:var(--dsw-alias-state-success-primary,#30D158);--clash-warn:var(--dsw-alias-state-warn-primary,#FF9F0A);--clash-error:var(--dsw-alias-state-error-primary,#FF453A);--clash-delay-fast:#0A84FF;--clash-bg-app:var(--dsw-alias-bg-layer-1,#24252F);--clash-bg-card:var(--dsw-alias-bg-layer-2,#2E303D);--clash-bg-sunken:var(--dsw-alias-bg-layer-3,#242632);--clash-bg-hover:var(--dsw-alias-interactive-bg-hover,rgba(255,255,255,0.06));--clash-bg-active:var(--dsw-alias-interactive-bg-active,rgba(255,255,255,0.1));--clash-text:var(--dsw-alias-label-primary,#FFFFFF);--clash-text-2:var(--dsw-alias-label-secondary,#EBEBF5);--clash-text-3:var(--dsw-alias-label-tertiary,rgba(235,235,245,0.6));--clash-border:var(--dsw-alias-border-l2,rgba(255,255,255,0.14));--clash-border-soft:var(--dsw-alias-border-l1,rgba(255,255,255,0.07));--clash-border-strong:var(--dsw-alias-border-l3,rgba(255,255,255,0.22));--clash-radius:var(--dsw-radius-md,10px);--clash-radius-sm:var(--dsw-radius-sm,6px);--clash-ring:var(--dsw-focus-ring-primary,#0A84FF);--clash-font:var(--dsw-font-family-base,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif);--clash-mono:var(--dsw-font-family-mono,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);display:flex;align-items:stretch;height:100%;min-height:0;background:var(--clash-bg-app);color:var(--clash-text);font-family:var(--clash-font);font-size:13px;-webkit-font-smoothing:antialiased;}',
@@ -2182,6 +2187,7 @@ let MESSAGES = {
     "settingsDiagAllOk": "全部检查通过",
     "settingsDiagHasFail": "存在未通过的检查",
     "settingsDiagAt": "生成时间",
+    "settingsDiagLogs": "最近日志",
     "settingsDiagIdle": "点击“运行诊断”查看 Host 自检结果。",
     "checkBinary": "内核二进制",
     "checkRuntimeConfig": "运行时配置",
@@ -2656,6 +2662,7 @@ let MESSAGES = {
     "settingsDiagAllOk": "All checks passed",
     "settingsDiagHasFail": "Some checks failed",
     "settingsDiagAt": "Generated at",
+    "settingsDiagLogs": "Recent log",
     "settingsDiagIdle": "Click \"Run diagnostics\" to inspect the host self-checks.",
     "checkBinary": "Kernel binary",
     "checkRuntimeConfig": "Runtime config",
@@ -3155,7 +3162,15 @@ function normalizeDiagnose(data) {
     mode: nonEmptyString(data.mode),
     checks: checks,
     lastError: normalizeError(data.lastError),
-    logs: Array.isArray(data.logs) ? data.logs.map(function (item) { return String(item); }) : []
+    logs: Array.isArray(data.logs) ? data.logs.map(function (item) { return String(item); }) : [],
+    logEntries: Array.isArray(data.logEntries) ? data.logEntries.filter(isObject).map(function (entry) {
+      return {
+        time: String(entry.time || ''),
+        level: String(entry.level || ''),
+        scope: String(entry.scope || ''),
+        message: String(entry.message || '')
+      };
+    }) : []
   };
 }
 
@@ -6654,6 +6669,18 @@ function SettingsPage(props) {
     }));
   }
 
+  if (diagnose && diagnose.logEntries && diagnose.logEntries.length) {
+    diagBody.push(createElement('div', { key: 'logs', className: 'clash-proxy-diag-logs' },
+      createElement('span', { className: 'clash-proxy-muted' }, t('settingsDiagLogs')),
+      diagnose.logEntries.slice(-6).map(function (entry, index) {
+        return createElement('div', { key: 'log-' + index, className: 'clash-proxy-diag-log', 'data-clash-diag-log': entry.level },
+          createElement('span', { className: 'clash-proxy-diag-log-scope' }, entry.scope || t('noneDash')),
+          createElement('span', { className: 'clash-proxy-diag-log-level' }, entry.level.toUpperCase()),
+          createElement('span', { className: 'clash-proxy-diag-log-msg' }, plainLabel(entry.message))
+        );
+      })
+    ));
+  }
   return createElement(Fragment, null,
     validation ? createElement(Banner, {
       tone: 'error',

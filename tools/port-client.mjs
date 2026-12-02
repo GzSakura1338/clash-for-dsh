@@ -1470,6 +1470,34 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   fs.writeFileSync(messages, mtext);
 }
 
+// Diagnostics: keep the structured log entries and show the last few lines
+// with their module in the settings panel.
+{
+  const norm = path.join(SRC, 'normalize.js');
+  let text = fs.readFileSync(norm, 'utf8');
+  if (!text.includes('logEntries')) {
+    text = text.replace("    logs: Array.isArray(data.logs) ? data.logs.map(function (item) { return String(item); }) : []",
+      "    logs: Array.isArray(data.logs) ? data.logs.map(function (item) { return String(item); }) : [],\n    logEntries: Array.isArray(data.logEntries) ? data.logEntries.filter(isObject).map(function (entry) {\n      return {\n        time: String(entry.time || ''),\n        level: String(entry.level || ''),\n        scope: String(entry.scope || ''),\n        message: String(entry.message || '')\n      };\n    }) : []", 1);
+  }
+  fs.writeFileSync(norm, text);
+
+  const settings = path.join(SRC, 'tabs/settings.js');
+  let stext = fs.readFileSync(settings, 'utf8');
+  if (!stext.includes('data-clash-diag-log')) {
+    stext = stext.replace("  return createElement(Fragment, null,\n    validation ?",
+      "  if (diagnose && diagnose.logEntries && diagnose.logEntries.length) {\n    diagBody.push(createElement('div', { key: 'logs', className: 'clash-proxy-diag-logs' },\n      createElement('span', { className: 'clash-proxy-muted' }, t('settingsDiagLogs')),\n      diagnose.logEntries.slice(-6).map(function (entry, index) {\n        return createElement('div', { key: 'log-' + index, className: 'clash-proxy-diag-log', 'data-clash-diag-log': entry.level },\n          createElement('span', { className: 'clash-proxy-diag-log-scope' }, entry.scope || t('noneDash')),\n          createElement('span', { className: 'clash-proxy-diag-log-level' }, entry.level.toUpperCase()),\n          createElement('span', { className: 'clash-proxy-diag-log-msg' }, plainLabel(entry.message))\n        );\n      })\n    ));\n  }\n  return createElement(Fragment, null,\n    validation ?", 1);
+  }
+  fs.writeFileSync(settings, stext);
+
+  const messages = path.join(SRC, 'messages.js');
+  let mtext = fs.readFileSync(messages, 'utf8');
+  if (!mtext.includes('settingsDiagLogs')) {
+    mtext = mtext.replace('"settingsDiagIdle": "点击“运行诊断”查看 Host 自检结果。",', '"settingsDiagLogs": "最近日志",\n    "settingsDiagIdle": "点击“运行诊断”查看 Host 自检结果。",');
+    mtext = mtext.replace('"settingsDiagIdle": "Click \\"Run diagnostics\\" to inspect the host self-checks.",', '"settingsDiagLogs": "Recent log",\n    "settingsDiagIdle": "Click \\"Run diagnostics\\" to inspect the host self-checks.",');
+  }
+  fs.writeFileSync(messages, mtext);
+}
+
 // Search box: clear the query and its flags in one click, everywhere the
 // filter is used (connections, rules, logs).
 {
@@ -1697,6 +1725,10 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
 {
   const file = path.join(SRC, 'css.js');
   let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('clash-proxy-diag-log {')) {
+    text = text.replace("export let PANEL_CSS = [\n",
+      "export let PANEL_CSS = [\n  '.clash-proxy-diag-logs { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--divider-color); }',\n  '.clash-proxy-diag-log { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }',\n  '.clash-proxy-diag-log-scope { flex: 0 0 auto; padding: 0 5px; border-radius: 4px; background: var(--background-color); color: var(--clash-text-3); }',\n  '.clash-proxy-diag-log-level { flex: 0 0 44px; color: var(--clash-text-3); font-variant-numeric: tabular-nums; }',\n  '.clash-proxy-diag-log-msg { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',\n", 1);
+  }
   if (!text.includes('clash-proxy-filter-clear')) {
     text = text.replace("export let PANEL_CSS = [\n",
       "export let PANEL_CSS = [\n  '.clash-proxy-filter-clear { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--background-color); color: var(--clash-text-3); cursor: pointer; }',\n  '.clash-proxy-filter-clear:hover { color: var(--clash-text-1); border-color: var(--primary-main); }',\n", 1);

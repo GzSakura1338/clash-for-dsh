@@ -198,7 +198,15 @@ export function normalizeDiagnose(data) {
     mode: nonEmptyString(data.mode),
     checks: checks,
     lastError: normalizeError(data.lastError),
-    logs: Array.isArray(data.logs) ? data.logs.map(function (item) { return String(item); }) : []
+    logs: Array.isArray(data.logs) ? data.logs.map(function (item) { return String(item); }) : [],
+    logEntries: Array.isArray(data.logEntries) ? data.logEntries.filter(isObject).map(function (entry) {
+      return {
+        time: String(entry.time || ''),
+        level: String(entry.level || ''),
+        scope: String(entry.scope || ''),
+        message: String(entry.message || '')
+      };
+    }) : []
   };
 }
 
