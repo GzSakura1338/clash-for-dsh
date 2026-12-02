@@ -70,11 +70,17 @@ export class HealthMonitor {
     this.#restartCount += 1;
     if (delay === undefined) {
       this.#stopped = true;
+      this.#timer = undefined;
       await this.#onGiveUp?.();
       return;
     }
     this.#log?.warn?.('health', `restarting kernel after ${this.#failures} failed probes, backoff ${delay}ms`);
-    await this.#onRestart?.();
+    try {
+      await this.#onRestart?.();
+    } catch (err) {
+      // a failing restart must not kill the monitor: keep probing.
+      this.#log?.warn?.('health', `restart failed: ${err && err.message ? err.message : err}`);
+    }
     if (this.#stopped) return;
     this.#schedule(delay);
   }

@@ -186,3 +186,31 @@ test('binary resolve and verify honour cache layout, override and sha256', async
   await fs.writeFile(notExecutable, 'x');
   await assert.rejects(verifyBinary(notExecutable), (err) => err.code === 'E_BINARY_VERIFY');
 });
+
+test('a failing restart keeps the monitor probing', async () => {
+  const clock = fakeClock();
+  let probes = 0;
+  const monitor = new HealthMonitor({
+    probe: async () => { probes += 1; return false; },
+    intervalMs: 10,
+    failures: 1,
+    restarts: [1, 1, 1, 1],
+    onRestart: async () => { throw new Error('restart broke'); },
+    clock,
+  });
+  monitor.start();
+  await clock.advance(6);
+  assert.equal(probes >= 3, true, `expected the monitor to keep probing, saw ${probes}`);
+  monitor.stop();
+});
+
+test('a second start does not double the probe cadence', async () => {
+  const clock = fakeClock();
+  let probes = 0;
+  const monitor = new HealthMonitor({ probe: async () => { probes += 1; return true; }, intervalMs: 10, clock });
+  monitor.start();
+  monitor.start();
+  await clock.advance(3);
+  assert.equal(probes, 3);
+  monitor.stop();
+});
