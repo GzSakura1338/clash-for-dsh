@@ -82,6 +82,7 @@ export function normalizeConfig(input) {
     startPage: pickEnum('startPage', source.startPage),
     startupScript: pickString('startupScript', source.startupScript, ''),
     accentColor: pickAccent(source.accentColor),
+    railCollapsed: pickBoolean(source.railCollapsed, DEFAULTS.railCollapsed),
     healthIntervalMs: pickNumber(source.healthIntervalMs, DEFAULTS.healthIntervalMs, { min: 10000 }),
     autoUpdateProfileHours: pickNumber(source.autoUpdateProfileHours, DEFAULTS.autoUpdateProfileHours, { min: 0 }),
     ipv6: pickBoolean(source.ipv6, DEFAULTS.ipv6),

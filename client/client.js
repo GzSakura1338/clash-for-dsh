@@ -2284,6 +2284,8 @@ let MESSAGES = {
     "fieldStartupScriptHint": "absolute path run after the kernel starts (empty disables)",
     "fieldAccentColor": "主题色",
     "fieldAccentColorHint": "十六进制颜色，留空用默认",
+    "fieldRailCollapsed": "收起侧边栏",
+    "fieldRailCollapsedHint": "始终以窄栏显示",
     "themeSettings": "主题设置",
     "interfaceSettings": "界面设置",
     "miscSettings": "杂项设置",
@@ -2727,6 +2729,8 @@ let MESSAGES = {
     "startupScript": "Startup script",
     "fieldAccentColor": "Accent colour",
     "fieldAccentColorHint": "hex colour, empty keeps the default",
+    "fieldRailCollapsed": "Collapse the sidebar",
+    "fieldRailCollapsedHint": "always render the narrow rail",
     "themeSettings": "Theme settings",
     "interfaceSettings": "Interface settings",
     "miscSettings": "Miscellaneous settings",
@@ -3266,6 +3270,7 @@ function ClashProxyPage(props) {
     }).catch(function () {});
   }, [startPageApplied]);
 
+  var [railPinned, setRailPinned] = useState(false);
   var [accent, setAccent] = useState('');
   var [lang, setLang] = useState(LANG);
   var [theme, setTheme] = useState(function () {
@@ -3288,7 +3293,7 @@ function ClashProxyPage(props) {
   var saveRef = useRef(null);
   var [notice, showNotice, clearNotice] = useNotice();
   var { samples: trafficSamples, traffic } = useTraffic();
-  var narrow = useNarrow();
+  var narrow = useNarrow() || railPinned;
   var t = makeT(lang);
 
   // The host page may apply a CSS zoom (DSH's UI scale) above the panel.
@@ -3346,6 +3351,7 @@ function ClashProxyPage(props) {
     apiGet('/config').then(function (result) {
       if (!result || !result.ok || !result.data) return;
       var config = result.data;
+      setRailPinned(!!config.railCollapsed);
       if (typeof config.accentColor === 'string' && /^#[0-9a-f]{3,6}$/i.test(config.accentColor)) setAccent(config.accentColor);
       if (config.language === 'zh' || config.language === 'en') setLang(config.language);
       if (config.theme === 'light' || config.theme === 'dark') setTheme(config.theme);
@@ -6086,6 +6092,7 @@ function formFromConfig(config) {
     startPage: config.startPage || 'home',
     startupScript: config.startupScript || '',
     accentColor: config.accentColor || '',
+    railCollapsed: !!config.railCollapsed,
     testSites: (config.testSites || []).map(function (site) { return { name: site.name, url: site.url }; }),
     ipv6: !!config.ipv6,
     unifiedDelay: !!config.unifiedDelay
@@ -6239,6 +6246,7 @@ function SettingsPage(props) {
     add('startPage', form.startPage);
     add('startupScript', form.startupScript.trim());
     add('accentColor', form.accentColor.trim());
+    add('railCollapsed', !!form.railCollapsed);
     add('ipv6', !!form.ipv6);
     add('unifiedDelay', !!form.unifiedDelay);
     if (JSON.stringify(base.testSites) !== JSON.stringify(form.testSites)) payload.testSites = form.testSites;
@@ -6531,7 +6539,9 @@ function SettingsPage(props) {
               value: form.accentColor || '', placeholder: '#0A84FF', ariaLabel: t('fieldAccentColor'), mono: true,
               onChange: function (event) { updateField('accentColor', event.target.value); }
             }) }),
-          unsupportedRow('interfaceSettings'),
+          createElement(Row, { key: 'railCollapsed', settings: true, label: t('fieldRailCollapsed'), hint: t('fieldRailCollapsedHint'),
+            control: createElement(Switch, { checked: !!form.railCollapsed, ariaLabel: t('fieldRailCollapsed'),
+              onChange: function (event) { updateField('railCollapsed', event.target.checked); } }) }),
           unsupportedRow('miscSettings'),
           unsupportedRow('hotkeySettings')
         ]),

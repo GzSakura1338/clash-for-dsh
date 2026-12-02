@@ -1320,3 +1320,43 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   }
   fs.writeFileSync(file, text);
 }
+
+// Panel: the rail can be pinned narrow from the settings.
+{
+  const file = path.join(SRC, 'panel.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('railCollapsed')) {
+    text = text.replace("  var [accent, setAccent] = useState('');",
+      "  var [railPinned, setRailPinned] = useState(false);\n  var [accent, setAccent] = useState('');",1);
+    text = text.replace("      if (typeof config.accentColor === 'string'",
+      "      setRailPinned(!!config.railCollapsed);\n      if (typeof config.accentColor === 'string'",1);
+    text = text.replace("  var narrow = useNarrow();", "  var narrow = useNarrow() || railPinned;",1);
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Settings page: pinning the rail replaces the interface dialog placeholder.
+{
+  const file = path.join(SRC, 'tabs/settings.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('railCollapsed')) {
+    text = text.replace("          unsupportedRow('interfaceSettings'),",
+      "          createElement(Row, { key: 'railCollapsed', settings: true, label: t('fieldRailCollapsed'), hint: t('fieldRailCollapsedHint'),\n            control: createElement(Switch, { checked: !!form.railCollapsed, ariaLabel: t('fieldRailCollapsed'),\n              onChange: function (event) { updateField('railCollapsed', event.target.checked); } }) }),",1);
+    text = text.replace("    accentColor: config.accentColor || '',",
+      "    accentColor: config.accentColor || '',\n    railCollapsed: !!config.railCollapsed,",1);
+    text = text.replace("    add('accentColor', form.accentColor.trim());",
+      "    add('accentColor', form.accentColor.trim());\n    add('railCollapsed', !!form.railCollapsed);",1);
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Copy for the rail toggle.
+{
+  const file = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('fieldRailCollapsed')) {
+    text = text.replace('"themeSettings": "主题设置"', '"fieldRailCollapsed": "收起侧边栏",\n    "fieldRailCollapsedHint": "始终以窄栏显示",\n    "themeSettings": "主题设置"');
+    text = text.replace('"themeSettings": "Theme settings"', '"fieldRailCollapsed": "Collapse the sidebar",\n    "fieldRailCollapsedHint": "always render the narrow rail",\n    "themeSettings": "Theme settings"');
+  }
+  fs.writeFileSync(file, text);
+}

@@ -33,6 +33,7 @@ export function ClashProxyPage(props) {
     }).catch(function () {});
   }, [startPageApplied]);
 
+  var [railPinned, setRailPinned] = useState(false);
   var [accent, setAccent] = useState('');
   var [lang, setLang] = useState(LANG);
   var [theme, setTheme] = useState(function () {
@@ -55,7 +56,7 @@ export function ClashProxyPage(props) {
   var saveRef = useRef(null);
   var [notice, showNotice, clearNotice] = useNotice();
   var { samples: trafficSamples, traffic } = useTraffic();
-  var narrow = useNarrow();
+  var narrow = useNarrow() || railPinned;
   var t = makeT(lang);
 
   // The host page may apply a CSS zoom (DSH's UI scale) above the panel.
@@ -113,6 +114,7 @@ export function ClashProxyPage(props) {
     apiGet('/config').then(function (result) {
       if (!result || !result.ok || !result.data) return;
       var config = result.data;
+      setRailPinned(!!config.railCollapsed);
       if (typeof config.accentColor === 'string' && /^#[0-9a-f]{3,6}$/i.test(config.accentColor)) setAccent(config.accentColor);
       if (config.language === 'zh' || config.language === 'en') setLang(config.language);
       if (config.theme === 'light' || config.theme === 'dark') setTheme(config.theme);

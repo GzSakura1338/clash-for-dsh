@@ -34,6 +34,7 @@ export function formFromConfig(config) {
     startPage: config.startPage || 'home',
     startupScript: config.startupScript || '',
     accentColor: config.accentColor || '',
+    railCollapsed: !!config.railCollapsed,
     testSites: (config.testSites || []).map(function (site) { return { name: site.name, url: site.url }; }),
     ipv6: !!config.ipv6,
     unifiedDelay: !!config.unifiedDelay
@@ -187,6 +188,7 @@ export function SettingsPage(props) {
     add('startPage', form.startPage);
     add('startupScript', form.startupScript.trim());
     add('accentColor', form.accentColor.trim());
+    add('railCollapsed', !!form.railCollapsed);
     add('ipv6', !!form.ipv6);
     add('unifiedDelay', !!form.unifiedDelay);
     if (JSON.stringify(base.testSites) !== JSON.stringify(form.testSites)) payload.testSites = form.testSites;
@@ -479,7 +481,9 @@ export function SettingsPage(props) {
               value: form.accentColor || '', placeholder: '#0A84FF', ariaLabel: t('fieldAccentColor'), mono: true,
               onChange: function (event) { updateField('accentColor', event.target.value); }
             }) }),
-          unsupportedRow('interfaceSettings'),
+          createElement(Row, { key: 'railCollapsed', settings: true, label: t('fieldRailCollapsed'), hint: t('fieldRailCollapsedHint'),
+            control: createElement(Switch, { checked: !!form.railCollapsed, ariaLabel: t('fieldRailCollapsed'),
+              onChange: function (event) { updateField('railCollapsed', event.target.checked); } }) }),
           unsupportedRow('miscSettings'),
           unsupportedRow('hotkeySettings')
         ]),
