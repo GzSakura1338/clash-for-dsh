@@ -20,22 +20,40 @@ export function applySequence(config, key, override) {
   if (!override || typeof override !== 'object') return config;
   const current = Array.isArray(config[field]) ? config[field] : [];
   const drop = new Set(Array.isArray(override.delete) ? override.delete.map((entry) => identity(entry, key)) : []);
-  const seen = new Set(current.filter((entry) => !drop.has(identity(entry, key))).map((entry) => identity(entry, key)));
-  let next = current.filter((entry) => !drop.has(identity(entry, key)));
-
-  for (const entry of Array.isArray(override.prepend) ? override.prepend : []) {
-    const id = identity(entry, key);
-    if (seen.has(id)) continue;
-    seen.add(id);
-    next = [entry, ...next];
-  }
-  for (const entry of Array.isArray(override.append) ? override.append : []) {
-    const id = identity(entry, key);
-    if (seen.has(id)) continue;
-    seen.add(id);
-    next = [...next, entry];
-  }
+  const kept = current.filter((entry) => !drop.has(identity(entry, key)));
+  const prepend = Array.isArray(override.prepend) ? override.prepend : [];
+  const append = Array.isArray(override.append) ? override.append : [];
+  const next = [...prepend, ...kept, ...append];
   return { ...config, [field]: next };
+}
+
+export function selectorIndexOf(config) {
+  const groups = Array.isArray(config['proxy-groups']) ? config['proxy-groups'] : [];
+  return groups.findIndex((group) => {
+    const type = typeof group?.type === 'string' ? group.type.toLowerCase() : '';
+    return type === 'select' || type === 'selector';
+  });
+}
+
+export function reconcileProxyGroups(config, { added = [], deleted = [] } = {}) {
+  const groups = config['proxy-groups'];
+  if (!Array.isArray(groups)) return config;
+  const drop = new Set(deleted);
+  const names = added.filter((name) => typeof name === 'string' && name !== '');
+  const selector = selectorIndexOf(config);
+  const next = groups.map((group, index) => {
+    if (!group || typeof group !== 'object') return group;
+    const list = Array.isArray(group.proxies) ? group.proxies : undefined;
+    if (list === undefined && index !== selector) return group;
+    const cleaned = (list ?? []).filter((entry) => !(typeof entry === 'string' && drop.has(entry)));
+    if (index !== selector) {
+      if (list === undefined) return group;
+      return { ...group, proxies: cleaned };
+    }
+    const merged = [...new Set([...names, ...cleaned])];
+    return { ...group, proxies: merged };
+  });
+  return { ...config, 'proxy-groups': next };
 }
 
 export function parseSequenceText(text, key) {

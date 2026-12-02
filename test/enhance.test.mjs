@@ -11,11 +11,11 @@ import fs from 'node:fs/promises';
 import { ProfileStore } from '../src/profile/store.js';
 import { tmpPaths, quietLog } from './helpers.mjs';
 
-test('sequence override applies delete, prepend and append with dedupe', () => {
+test('sequence override keeps prepend duplicates like Verge', () => {
   const base = { rules: ['A, x', 'B, y', 'C, z'], proxies: [{ name: 'p1' }, { name: 'p2' }] };
   const override = parseSequenceText('delete:\n  - "B, y"\nprepend:\n  - "A, x"\n  - "D, w"\nappend:\n  - "E, v"\n', 'rules');
   const next = applySequence(base, 'rules', override);
-  assert.deepEqual(next.rules, ['D, w', 'A, x', 'C, z', 'E, v']);
+  assert.deepEqual(next.rules, ['A, x', 'D, w', 'A, x', 'C, z', 'E, v']);
 
   const proxyOverride = { prepend: [{ name: 'p2' }], append: [{ name: 'p3' }], delete: [] };
   const proxies = applySequence({ proxies: [{ name: 'p1' }] }, 'proxies', proxyOverride);

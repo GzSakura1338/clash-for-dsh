@@ -1,7 +1,7 @@
 import { ClashProxyError } from '../infra/errors.js';
 import { parseYaml } from '../infra/yaml.js';
 import { capture, enforce } from './authoritative.js';
-import { applySequence, parseSequenceText } from './seq.js';
+import { applySequence, parseSequenceText, reconcileProxyGroups } from './seq.js';
 import { mergeDeep, isMapping } from './merge.js';
 import { runScript } from './script.js';
 import { applyBuiltins } from './builtin.js';
@@ -68,14 +68,29 @@ async function applyKindSequences(config, kind, store, notes, errors) {
   if (!store) return config;
   const items = store.snapshot().items.filter((item) => item.type === kind);
   let next = config;
+  const added = [];
+  const deleted = [];
   for (const item of items) {
     try {
       const override = parseSequenceText(await store.readFile(item.uid), kind);
+      if (kind === 'proxies') {
+        for (const entry of [...(override.prepend ?? []), ...(override.append ?? [])]) {
+          const name = typeof entry === 'string' ? entry : entry?.name;
+          if (typeof name === 'string' && name !== '') added.push(name);
+        }
+        for (const entry of override.delete ?? []) {
+          if (typeof entry === 'string' && entry !== '') deleted.push(entry);
+        }
+      }
       next = applySequence(next, kind, override);
       notes.push(`seq ${kind} <- ${item.uid}`);
     } catch (err) {
       errors.push({ step: `seq:${kind}`, uid: item.uid, message: err.message });
     }
+  }
+  if (kind === 'proxies' && (added.length || deleted.length)) {
+    next = reconcileProxyGroups(next, { added, deleted });
+    if (added.length) notes.push(`seq proxies -> ${added.length} name(s) into selector`);
   }
   return next;
 }
