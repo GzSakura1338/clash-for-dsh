@@ -222,7 +222,7 @@ return __exports(["NS","PANEL_ID","API_BASE","NARROW_WIDTH","STATUS_POLL_MS","LO
 
 var { createElement } = __req("react.js");
 let PANEL_CSS = [
-  '  .clash-proxy-profile-progress-fill { height: 100%; border-radius: inherit; background: var(--clash-primary); }',
+  '.clash-proxy-node-menu{position:fixed;z-index:40;display:flex;flex-direction:column;min-width:140px;padding:4px;border-radius:8px;border:1px solid var(--clash-border);background:var(--clash-bg-card);box-shadow:0 8px 24px rgba(0,0,0,0.28);} .clash-proxy-node-menu-item{appearance:none;border:0;background:transparent;color:var(--clash-text);font-family:inherit;font-size:12px;text-align:left;padding:6px 8px;border-radius:6px;cursor:pointer;} .clash-proxy-node-menu-item:hover{background:var(--clash-bg-hover);}',  '  .clash-proxy-profile-progress-fill { height: 100%; border-radius: inherit; background: var(--clash-primary); }',
   // tokens ---------------------------------------------------------------
   '.clash-proxy-panel{--clash-primary:#0A84FF;--clash-primary-hover:#409CFF;--clash-primary-fill:#0A84FF;--clash-success:var(--dsw-alias-state-success-primary,#30D158);--clash-warn:var(--dsw-alias-state-warn-primary,#FF9F0A);--clash-error:var(--dsw-alias-state-error-primary,#FF453A);--clash-delay-fast:#0A84FF;--clash-bg-app:var(--dsw-alias-bg-layer-1,#24252F);--clash-bg-card:var(--dsw-alias-bg-layer-2,#2E303D);--clash-bg-sunken:var(--dsw-alias-bg-layer-3,#242632);--clash-bg-hover:var(--dsw-alias-interactive-bg-hover,rgba(255,255,255,0.06));--clash-bg-active:var(--dsw-alias-interactive-bg-active,rgba(255,255,255,0.1));--clash-text:var(--dsw-alias-label-primary,#FFFFFF);--clash-text-2:var(--dsw-alias-label-secondary,#EBEBF5);--clash-text-3:var(--dsw-alias-label-tertiary,rgba(235,235,245,0.6));--clash-border:var(--dsw-alias-border-l2,rgba(255,255,255,0.14));--clash-border-soft:var(--dsw-alias-border-l1,rgba(255,255,255,0.07));--clash-border-strong:var(--dsw-alias-border-l3,rgba(255,255,255,0.22));--clash-radius:var(--dsw-radius-md,10px);--clash-radius-sm:var(--dsw-radius-sm,6px);--clash-ring:var(--dsw-focus-ring-primary,#0A84FF);--clash-font:var(--dsw-font-family-base,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif);--clash-mono:var(--dsw-font-family-mono,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);display:flex;align-items:stretch;height:100%;min-height:0;background:var(--clash-bg-app);color:var(--clash-text);font-family:var(--clash-font);font-size:13px;-webkit-font-smoothing:antialiased;}',
   '@media (prefers-color-scheme: light){.clash-proxy-panel{--clash-primary:#007AFF;--clash-primary-hover:#0062CC;--clash-primary-fill:#007AFF;--clash-success:#06943D;--clash-warn:#FF9500;--clash-error:#FF3B30;--clash-delay-fast:#007AFF;--clash-bg-app:#F5F5F5;--clash-bg-card:#FFFFFF;--clash-bg-sunken:#F3F4F6;--clash-bg-hover:rgba(0,0,0,0.05);--clash-bg-active:rgba(0,0,0,0.08);--clash-text:#1C1C1E;--clash-text-2:rgba(60,60,67,0.85);--clash-text-3:rgba(60,60,67,0.55);--clash-border:rgba(60,60,67,0.18);--clash-border-soft:rgba(60,60,67,0.1);--clash-border-strong:rgba(60,60,67,0.3);}}',
@@ -2400,6 +2400,14 @@ let MESSAGES = {
     "connOrderDefault": "连接时间",
     "connOrderUpload": "上传速率",
     "connOrderDownload": "下载速率",
+    "nodeMenuTest": "测试延迟",
+    "nodeMenuCopy": "复制节点名",
+    "nodeMenuSelect": "设为当前",
+    "nodeMenuCopied": "已复制节点名",
+    "nodeMenuTest": "Test latency",
+    "nodeMenuCopy": "Copy name",
+    "nodeMenuSelect": "Use this node",
+    "nodeMenuCopied": "node name copied",
     "sortDefault": "默认排序",
     "sortDelay": "延迟排序",
     "sortName": "名称排序",
@@ -5540,6 +5548,7 @@ var { groupChildren, groupPlainNodes, groupsByName, includesText, nodeChips } = 
 var { cx, scrollToRef, useResource } = __req("hooks.js");
 var { normalizeDelays, normalizeError, normalizeProxies, statusIsOn } = __req("normalize.js");
 var { Button, Card, CardError, Chip, DelayPill, EmptyState, Input, LabelText, Loading, Segmented } = __req("primitives.js");
+var { copyText } = __req("lib/clipboard.js");
 var { Fragment, createElement, useCallback, useRef, useState } = __req("react.js");
 var { plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
@@ -5579,6 +5588,7 @@ function ProxiesPage(props) {
   var [testing, setTesting] = useState({});
   var [overlay, setOverlay] = useState({});
   var [selecting, setSelecting] = useState(null);
+  var [nodeMenu, setNodeMenu] = useState(null);
   var [focusGroup, setFocusGroup] = useState(null);
   var [actionError, setActionError] = useState(null);
   var [modeBusy, setModeBusy] = useState(false);
@@ -5736,7 +5746,11 @@ function ProxiesPage(props) {
         : String(Math.round(Number(delay))),
       title: plainLabel(node.name),
       disabled: busy ? true : undefined,
-      onClick: function () { selectNode(group.name, node.name, group.now); }
+      onClick: function () { selectNode(group.name, node.name, group.now); },
+      onContextMenu: function (event) {
+        event.preventDefault();
+        setNodeMenu({ group: group.name, node: node.name, x: event.clientX, y: event.clientY });
+      }
     },
       createElement('div', { className: 'clash-proxy-node-row' },
         createElement(LabelText, { value: node.name, className: 'clash-proxy-node-name', title: plainLabel(node.name) }),
@@ -5835,6 +5849,26 @@ function ProxiesPage(props) {
   return createElement(Fragment, null,
     createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),
     createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),
+    nodeMenu ? createElement('div', {
+      className: 'clash-proxy-node-menu',
+      style: { left: nodeMenu.x + 'px', top: nodeMenu.y + 'px' },
+      'data-clash-node-menu': nodeMenu.node
+    },
+      createElement('button', { type: 'button', className: 'clash-proxy-node-menu-item',
+        onClick: function () {
+          apiPost('/proxies/delay', { group: nodeMenu.group, name: nodeMenu.node }).then(function () { props.refresh(); });
+          setNodeMenu(null);
+        } }, t('nodeMenuTest')),
+      createElement('button', { type: 'button', className: 'clash-proxy-node-menu-item',
+        onClick: function () {
+          copyText(plainLabel(nodeMenu.node)).then(function (okay) {
+            if (props.notice) props.notice(okay ? 'success' : 'warning', okay ? t('nodeMenuCopied') : t('copyFailed'));
+          });
+          setNodeMenu(null);
+        } }, t('nodeMenuCopy')),
+      createElement('button', { type: 'button', className: 'clash-proxy-node-menu-item',
+        onClick: function () { selectNode(nodeMenu.group, nodeMenu.node, ''); setNodeMenu(null); } }, t('nodeMenuSelect'))
+    ) : null,
     createElement(TunnelsCard, { t: t, refreshToken: props.refreshToken }),
     createElement('div', { className: 'clash-proxy-page-tools clash-proxy-page-actions' },
       createElement(Segmented, {

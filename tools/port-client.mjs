@@ -1449,3 +1449,42 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   }
   fs.writeFileSync(file, text);
 }
+
+// Proxies page: right-clicking a node opens a small menu (test, copy, select).
+{
+  const file = path.join(SRC, 'tabs/proxies.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('nodeMenu')) {
+    text = text.replace("  var [selecting, setSelecting] = useState(null);",
+      "  var [selecting, setSelecting] = useState(null);\n  var [nodeMenu, setNodeMenu] = useState(null);",1);
+    text = text.replace("      onClick: function () { selectNode(group.name, node.name, group.now); }",
+      "      onClick: function () { selectNode(group.name, node.name, group.now); },\n      onContextMenu: function (event) {\n        event.preventDefault();\n        setNodeMenu({ group: group.name, node: node.name, x: event.clientX, y: event.clientY });\n      }",1);
+    text = text.replace("    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),",
+      "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),\n    nodeMenu ? createElement('div', {\n      className: 'clash-proxy-node-menu',\n      style: { left: nodeMenu.x + 'px', top: nodeMenu.y + 'px' },\n      'data-clash-node-menu': nodeMenu.node\n    },\n      createElement('button', { type: 'button', className: 'clash-proxy-node-menu-item',\n        onClick: function () {\n          apiPost('/proxies/delay', { group: nodeMenu.group, name: nodeMenu.node }).then(function () { props.refresh(); });\n          setNodeMenu(null);\n        } }, t('nodeMenuTest')),\n      createElement('button', { type: 'button', className: 'clash-proxy-node-menu-item',\n        onClick: function () {\n          copyText(plainLabel(nodeMenu.node)).then(function (okay) {\n            if (props.notice) props.notice(okay ? 'success' : 'warning', okay ? t('nodeMenuCopied') : t('copyFailed'));\n          });\n          setNodeMenu(null);\n        } }, t('nodeMenuCopy')),\n      createElement('button', { type: 'button', className: 'clash-proxy-node-menu-item',\n        onClick: function () { selectNode(nodeMenu.group, nodeMenu.node, ''); setNodeMenu(null); } }, t('nodeMenuSelect'))\n    ) : null,",1);
+    text = text.replace("import { Button, Card, CardError, Chip, DelayPill, EmptyState, Input, LabelText, Loading, Segmented } from '../primitives.js';",
+      "import { Button, Card, CardError, Chip, DelayPill, EmptyState, Input, LabelText, Loading, Segmented } from '../primitives.js';\nimport { copyText } from '../lib/clipboard.js';",1);
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Copy for the node menu.
+{
+  const file = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('nodeMenuTest')) {
+    text = text.replace('"sortDefault": "', '"nodeMenuTest": "测试延迟",\n    "nodeMenuCopy": "复制节点名",\n    "nodeMenuSelect": "设为当前",\n    "nodeMenuCopied": "已复制节点名",\n    "sortDefault": "');
+    text = text.replace('"sortDefault": "', '"nodeMenuTest": "Test latency",\n    "nodeMenuCopy": "Copy name",\n    "nodeMenuSelect": "Use this node",\n    "nodeMenuCopied": "node name copied",\n    "sortDefault": "');
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Menu styling.
+{
+  const file = path.join(SRC, 'css.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('clash-proxy-node-menu')) {
+    text = text.replace("export let PANEL_CSS = [\n",
+      "export let PANEL_CSS = [\n  '.clash-proxy-node-menu{position:fixed;z-index:40;display:flex;flex-direction:column;min-width:140px;padding:4px;border-radius:8px;border:1px solid var(--clash-border);background:var(--clash-bg-card);box-shadow:0 8px 24px rgba(0,0,0,0.28);} .clash-proxy-node-menu-item{appearance:none;border:0;background:transparent;color:var(--clash-text);font-family:inherit;font-size:12px;text-align:left;padding:6px 8px;border-radius:6px;cursor:pointer;} .clash-proxy-node-menu-item:hover{background:var(--clash-bg-hover);}',",1);
+  }
+  fs.writeFileSync(file, text);
+}

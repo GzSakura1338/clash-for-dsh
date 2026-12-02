@@ -8,6 +8,7 @@ import { groupChildren, groupPlainNodes, groupsByName, includesText, nodeChips }
 import { cx, scrollToRef, useResource } from '../hooks.js';
 import { normalizeDelays, normalizeError, normalizeProxies, statusIsOn } from '../normalize.js';
 import { Button, Card, CardError, Chip, DelayPill, EmptyState, Input, LabelText, Loading, Segmented } from '../primitives.js';
+import { copyText } from '../lib/clipboard.js';
 import { Fragment, createElement, useCallback, useRef, useState } from '../react.js';
 import { plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
@@ -47,6 +48,7 @@ export function ProxiesPage(props) {
   var [testing, setTesting] = useState({});
   var [overlay, setOverlay] = useState({});
   var [selecting, setSelecting] = useState(null);
+  var [nodeMenu, setNodeMenu] = useState(null);
   var [focusGroup, setFocusGroup] = useState(null);
   var [actionError, setActionError] = useState(null);
   var [modeBusy, setModeBusy] = useState(false);
@@ -204,7 +206,11 @@ export function ProxiesPage(props) {
         : String(Math.round(Number(delay))),
       title: plainLabel(node.name),
       disabled: busy ? true : undefined,
-      onClick: function () { selectNode(group.name, node.name, group.now); }
+      onClick: function () { selectNode(group.name, node.name, group.now); },
+      onContextMenu: function (event) {
+        event.preventDefault();
+        setNodeMenu({ group: group.name, node: node.name, x: event.clientX, y: event.clientY });
+      }
     },
       createElement('div', { className: 'clash-proxy-node-row' },
         createElement(LabelText, { value: node.name, className: 'clash-proxy-node-name', title: plainLabel(node.name) }),
@@ -303,6 +309,26 @@ export function ProxiesPage(props) {
   return createElement(Fragment, null,
     createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),
     createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),
+    nodeMenu ? createElement('div', {
+      className: 'clash-proxy-node-menu',
+      style: { left: nodeMenu.x + 'px', top: nodeMenu.y + 'px' },
+      'data-clash-node-menu': nodeMenu.node
+    },
+      createElement('button', { type: 'button', className: 'clash-proxy-node-menu-item',
+        onClick: function () {
+          apiPost('/proxies/delay', { group: nodeMenu.group, name: nodeMenu.node }).then(function () { props.refresh(); });
+          setNodeMenu(null);
+        } }, t('nodeMenuTest')),
+      createElement('button', { type: 'button', className: 'clash-proxy-node-menu-item',
+        onClick: function () {
+          copyText(plainLabel(nodeMenu.node)).then(function (okay) {
+            if (props.notice) props.notice(okay ? 'success' : 'warning', okay ? t('nodeMenuCopied') : t('copyFailed'));
+          });
+          setNodeMenu(null);
+        } }, t('nodeMenuCopy')),
+      createElement('button', { type: 'button', className: 'clash-proxy-node-menu-item',
+        onClick: function () { selectNode(nodeMenu.group, nodeMenu.node, ''); setNodeMenu(null); } }, t('nodeMenuSelect'))
+    ) : null,
     createElement(TunnelsCard, { t: t, refreshToken: props.refreshToken }),
     createElement('div', { className: 'clash-proxy-page-tools clash-proxy-page-actions' },
       createElement(Segmented, {
