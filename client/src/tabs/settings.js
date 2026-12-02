@@ -39,12 +39,18 @@ export function splitNoProxyList(text) {
   return String(text || '').split(/[\s,]+/).map(function (item) { return item.trim(); }).filter(Boolean);
 }
 
+export function dirOfLog(config) {
+  var file = config && config.logPath ? String(config.logPath) : '';
+  var slash = file.lastIndexOf('/');
+  return slash > 0 ? file.slice(0, slash) : '';
+}
+
 export function copyPath(props, config, kind, t, lang) {
   var dir = '';
   if (config) {
     if (kind === 'config') dir = config.dataDir || '';
-    else if (kind === 'logs') dir = (config.dataDir || '') + '/logs';
-    else if (kind === 'core') dir = (config.dataDir || '') + '/../cache/clash-proxy';
+    else if (kind === 'logs') dir = dirOfLog(config) || (config.dataDir || '') + '/logs';
+    else if (kind === 'core') dir = config.cacheDir || '';
   }
   if (!dir) { if (props.notice) props.notice('warning', t('configure')); return; }
   copyText(dir).then(function (okay) {

@@ -6025,12 +6025,18 @@ function splitNoProxyList(text) {
   return String(text || '').split(/[\s,]+/).map(function (item) { return item.trim(); }).filter(Boolean);
 }
 
+function dirOfLog(config) {
+  var file = config && config.logPath ? String(config.logPath) : '';
+  var slash = file.lastIndexOf('/');
+  return slash > 0 ? file.slice(0, slash) : '';
+}
+
 function copyPath(props, config, kind, t, lang) {
   var dir = '';
   if (config) {
     if (kind === 'config') dir = config.dataDir || '';
-    else if (kind === 'logs') dir = (config.dataDir || '') + '/logs';
-    else if (kind === 'core') dir = (config.dataDir || '') + '/../cache/clash-proxy';
+    else if (kind === 'logs') dir = dirOfLog(config) || (config.dataDir || '') + '/logs';
+    else if (kind === 'core') dir = config.cacheDir || '';
   }
   if (!dir) { if (props.notice) props.notice('warning', t('configure')); return; }
   copyText(dir).then(function (okay) {
@@ -6475,7 +6481,7 @@ function SettingsPage(props) {
   );
 }
 
-return __exports(["formFromConfig","splitNoProxyList","copyPath","copyEndpoint","SettingsPage"]);
+return __exports(["formFromConfig","splitNoProxyList","dirOfLog","copyPath","copyEndpoint","SettingsPage"]);
   };
   __defs["tabs/test.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
