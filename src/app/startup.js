@@ -237,10 +237,13 @@ export class Engine {
   }
 
   #onKernelExit(event) {
-    this.#deps.log.warn('engine', `kernel exited code=${event.code} signal=${event.signal}`);
-    this.#deps.runtime.setHealth({ kernel: 'exited', controller: 'down' });
+    const detail = event.error
+      ? `spawn error: ${event.error}`
+      : `exited code=${event.code} signal=${event.signal}`;
+    this.#deps.log.warn('engine', `kernel ${detail}`);
+    this.#deps.runtime.setHealth({ kernel: event.error ? 'failed' : 'exited', controller: 'down' });
     this.#deps.runtime.setLastError(
-      new ClashProxyError('E_KERNEL_EXITED', `kernel exited code=${event.code} signal=${event.signal}`),
+      new ClashProxyError(event.error ? 'E_KERNEL_SPAWN' : 'E_KERNEL_EXITED', `kernel ${detail}`),
     );
   }
 

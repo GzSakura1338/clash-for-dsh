@@ -48,8 +48,9 @@ async function harness(overrides = {}) {
       installPolicy: async () => { calls.install += 1; return { installed: true }; },
       restorePolicy: async () => { calls.restore += 1; },
       setMode: async () => { calls.mode += 1; },
-      supervisorFactory() {
+      supervisorFactory(options) {
         calls.spawn += 1;
+        calls.onExit = options?.onExit;
         return {
           pid: 4242,
           running: true,
@@ -174,6 +175,20 @@ test('a stop leaves the timer registry usable so a restart re-registers its moni
   assert.equal(deps.timers.size, 0);
   await engine.start();
   assert.equal(deps.timers.size >= 1, true);
+  await engine.stop();
+  await engine.dispose();
+});
+
+test('the engine records spawn failures and runtime exits with different codes', async () => {
+  const { engine, deps, calls } = await harness();
+  await engine.start();
+  assert.equal(typeof calls.onExit, 'function');
+  calls.onExit({ code: null, signal: null, pid: undefined, error: 'ENOENT' });
+  assert.equal(deps.runtime.snapshot().lastError.code, 'E_KERNEL_SPAWN');
+  assert.equal(deps.runtime.snapshot().health.kernel, 'failed');
+  calls.onExit({ code: 2, signal: null, pid: 4242 });
+  assert.equal(deps.runtime.snapshot().lastError.code, 'E_KERNEL_EXITED');
+  assert.equal(deps.runtime.snapshot().health.kernel, 'exited');
   await engine.stop();
   await engine.dispose();
 });
