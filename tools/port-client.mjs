@@ -2050,7 +2050,7 @@ export function Button(props) {
   const file = path.join(SRC, 'tabs/proxies.js');
   let text = fs.readFileSync(file, 'utf8');
   if (!text.includes('visibleNodeChips')) {
-    text = text.replace("import { sortNodes } from '../lib/ordering.js';", "import { sortNodes, visibleNodeChips } from '../lib/ordering.js';\nimport { matchNode } from '../lib/node-filter.js';");
+    text = text.replace("import { sortNodes } from '../lib/ordering.js';", "import { sortNodes, visibleNodeChips } from '../lib/ordering.js';\nimport { matchNode } from '../lib/node-filter.js';\nimport { flagChips } from '../groups.js';");
     text = text.replace(`    if (searchGroup === group.name && nodeQuery) {
       nodes = nodes.filter(function (node) { return includesText(node.name, nodeQuery); });
     }
@@ -2218,7 +2218,18 @@ export function Button(props) {
             } }),
           createElement(Button, { icon: 'search', iconOnly: true, label: t('findNode'),`);
     text = text.replace(`        createElement(Chip, { label: (child && child.type) || t('groupChildren'), tone: 'primary' })`,
-`        headOf(groupName).showType === false ? null : createElement(Chip, { label: (child && child.type) || t('groupChildren'), tone: 'primary' })`);
+`        headOf(groupName).showType === false ? null : createElement(Chip, { label: (child && child.type) || t('groupChildren'), tone: 'primary' }),
+        headOf(groupName).showType === false ? null : flagChips(currentMember).map(function (chip, index) {
+          return createElement(Chip, { key: 'mini-flag-' + index, label: chip });
+        })`);
+    text = text.replace(`    var nowText = childGroup ? childGroup.now : '';`,
+`    var nowText = childGroup ? childGroup.now : '';
+    var currentMember = null;
+    if (childGroup && Array.isArray(childGroup.nodes)) {
+      for (var index = 0; index < childGroup.nodes.length; index += 1) {
+        if (childGroup.nodes[index].name === nowText) { currentMember = childGroup.nodes[index]; break; }
+      }
+    }`);
     text = text.replace(`      createElement('div', { className: 'clash-proxy-mini-meta' },
         createElement('span', null, t('now')),`,
 `      createElement('div', { className: 'clash-proxy-mini-meta' },
@@ -2508,6 +2519,28 @@ export function Button(props) {
       ].join('\n');
       text = text.slice(0, start) + replacement + text.slice(stop + '    });'.length);
     }
+    fs.writeFileSync(file, text);
+  }
+}
+
+// Capability chips for a single member, shared by the node rows and the mini rows.
+{
+  const file = path.join(SRC, 'groups.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('export function flagChips(')) {
+    const helper = [
+      '// Capability chips only; the protocol chip is rendered separately.',
+      'export function flagChips(node) {',
+      '  var chips = [];',
+      "  ['udp', 'xudp', 'tfo', 'mptcp', 'smux'].forEach(function (flag) {",
+      "    if (node && node[flag] === true) chips.push(flag.toUpperCase());",
+      '  });',
+      '  return chips;',
+      '}',
+      '',
+      '',
+    ].join('\n');
+    text = text.replace('export function nodeChips(node) {', helper + 'export function nodeChips(node) {');
     fs.writeFileSync(file, text);
   }
 }

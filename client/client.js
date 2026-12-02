@@ -1431,6 +1431,15 @@ function groupPlainNodes(group, map) {
 
 // Protocol / feature chips shown on the second line of a node cell.
 
+// Capability chips only; the protocol chip is rendered separately.
+function flagChips(node) {
+  var chips = [];
+  ['udp', 'xudp', 'tfo', 'mptcp', 'smux'].forEach(function (flag) {
+    if (node && node[flag] === true) chips.push(flag.toUpperCase());
+  });
+  return chips;
+}
+
 function nodeChips(node) {
   var chips = [];
   var type = nonEmptyString(node && node.type);
@@ -1518,7 +1527,7 @@ function sparklinePoints(values, width, height, pad) {
 }
 // ------------------------------------------------------------- HTTP client
 
-return __exports(["groupsByName","isSubGroupEntry","groupChildren","groupPlainNodes","nodeChips","minOf","maxOf","averageOf","chunkList","includesText","sparklinePoints"]);
+return __exports(["groupsByName","isSubGroupEntry","groupChildren","groupPlainNodes","flagChips","nodeChips","minOf","maxOf","averageOf","chunkList","includesText","sparklinePoints"]);
   };
   __defs["guards.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
@@ -6360,6 +6369,7 @@ var { createDebouncer, FILTER_DEBOUNCE_MS } = __req("lib/debounce.js");
 var { isHttpUrl } = __req("lib/url.js");
 var { compileMatcher } = __req("lib/filter.js");
 var { matchNode } = __req("lib/node-filter.js");
+var { flagChips } = __req("groups.js");
 var { ProxyHead } = __req("tabs/proxy-head.js");
 function groupNodeDelay(overlay, groupName, node) {
   var bucket = overlay[groupName];
@@ -6605,6 +6615,12 @@ function ProxiesPage(props) {
   function renderMini(groupName, child) {
     var childGroup = map[groupName];
     var nowText = childGroup ? childGroup.now : '';
+    var currentMember = null;
+    if (childGroup && Array.isArray(childGroup.nodes)) {
+      for (var index = 0; index < childGroup.nodes.length; index += 1) {
+        if (childGroup.nodes[index].name === nowText) { currentMember = childGroup.nodes[index]; break; }
+      }
+    }
     var active = focusGroup === groupName;
     return createElement('button', {
       key: 'mini-' + groupName,
@@ -6615,7 +6631,10 @@ function ProxiesPage(props) {
     },
       createElement('div', { className: 'clash-proxy-mini-name' },
         createElement(LabelText, { value: groupName }),
-        headOf(groupName).showType === false ? null : createElement(Chip, { label: (child && child.type) || t('groupChildren'), tone: 'primary' })
+        headOf(groupName).showType === false ? null : createElement(Chip, { label: (child && child.type) || t('groupChildren'), tone: 'primary' }),
+        headOf(groupName).showType === false ? null : flagChips(currentMember).map(function (chip, index) {
+          return createElement(Chip, { key: 'mini-flag-' + index, label: chip });
+        })
       ),
       createElement('div', { className: 'clash-proxy-mini-meta' },
         headOf(groupName).showType === false ? null : createElement('span', null, t('now')),

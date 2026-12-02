@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   averageOf,
+  flagChips,
   chunkList,
   groupChildren,
   groupPlainNodes,
@@ -67,4 +68,11 @@ test('sparklinePoints maps values into the padded box', () => {
   assert.equal(points[0], '0,36');
   assert.equal(points[1], '50,4');
   assert.equal(points[2], '100,20');
+});
+
+test('flagChips lists only the capability flags that are true', () => {
+  assert.deepEqual(flagChips({ type: 'Vmess', udp: true, tfo: true }), ['UDP', 'TFO']);
+  assert.deepEqual(flagChips({ type: 'Vmess', udp: false }), []);
+  assert.deepEqual(flagChips(null), []);
+  assert.deepEqual(flagChips({ name: 'udp-node' }), [], 'a name is not a capability');
 });

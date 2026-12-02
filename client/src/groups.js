@@ -35,6 +35,15 @@ export function groupPlainNodes(group, map) {
 
 // Protocol / feature chips shown on the second line of a node cell.
 
+// Capability chips only; the protocol chip is rendered separately.
+export function flagChips(node) {
+  var chips = [];
+  ['udp', 'xudp', 'tfo', 'mptcp', 'smux'].forEach(function (flag) {
+    if (node && node[flag] === true) chips.push(flag.toUpperCase());
+  });
+  return chips;
+}
+
 export function nodeChips(node) {
   var chips = [];
   var type = nonEmptyString(node && node.type);

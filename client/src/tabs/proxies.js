@@ -18,6 +18,7 @@ import { createDebouncer, FILTER_DEBOUNCE_MS } from '../lib/debounce.js';
 import { isHttpUrl } from '../lib/url.js';
 import { compileMatcher } from '../lib/filter.js';
 import { matchNode } from '../lib/node-filter.js';
+import { flagChips } from '../groups.js';
 import { ProxyHead } from './proxy-head.js';
 export function groupNodeDelay(overlay, groupName, node) {
   var bucket = overlay[groupName];
@@ -263,6 +264,12 @@ export function ProxiesPage(props) {
   function renderMini(groupName, child) {
     var childGroup = map[groupName];
     var nowText = childGroup ? childGroup.now : '';
+    var currentMember = null;
+    if (childGroup && Array.isArray(childGroup.nodes)) {
+      for (var index = 0; index < childGroup.nodes.length; index += 1) {
+        if (childGroup.nodes[index].name === nowText) { currentMember = childGroup.nodes[index]; break; }
+      }
+    }
     var active = focusGroup === groupName;
     return createElement('button', {
       key: 'mini-' + groupName,
@@ -273,7 +280,10 @@ export function ProxiesPage(props) {
     },
       createElement('div', { className: 'clash-proxy-mini-name' },
         createElement(LabelText, { value: groupName }),
-        headOf(groupName).showType === false ? null : createElement(Chip, { label: (child && child.type) || t('groupChildren'), tone: 'primary' })
+        headOf(groupName).showType === false ? null : createElement(Chip, { label: (child && child.type) || t('groupChildren'), tone: 'primary' }),
+        headOf(groupName).showType === false ? null : flagChips(currentMember).map(function (chip, index) {
+          return createElement(Chip, { key: 'mini-flag-' + index, label: chip });
+        })
       ),
       createElement('div', { className: 'clash-proxy-mini-meta' },
         headOf(groupName).showType === false ? null : createElement('span', null, t('now')),
