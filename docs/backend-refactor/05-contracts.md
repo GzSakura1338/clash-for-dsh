@@ -86,6 +86,17 @@
 - `GET diagnose` 返回新增 `checks[].name === 'egress'` 与 `binaryRecord`，`checks[].name` 取代旧的 `id`。
 - `EDITABLE_FIELDS` 由 14 扩到 **28**（末两项 `webdavUrl`/`webdavDir` 属 WebDAV 备份；`scriptTimeoutMs` 控制增强脚本沙箱超时，1–10000 ms，默认 2000，改动不重启内核）：新增 `ipv6`、`unifiedDelay`、`theme`、`language`、`connectionsLayout`（`table|list`，前端连接页视图持久化）、`testSites`（首页测速站点，`{name,url}[]`，上限 12 条、URL 必须 http(s)、不允许空表）、`startPage`（面板启动页，取九个页面 id 之一）、`startupScript`（内核启动后执行的绝对路径，空串关闭）、`accentColor`（主题色，`#rgb`/`#rrggbb` 或空串）、`railCollapsed`（侧栏固定窄栏显示）、`autoBackupHours`（自动备份间隔小时，0 关闭，上限 720）、`scriptTimeoutMs`；`KEY_RESTART_FIELDS` 相应加 `ipv6`、`unifiedDelay`（外观类与 `testSites` 改后不重启内核）。
 
+### 5.1.2 配置字段的提交路径
+
+`POST config` 是唯一写入口，但不同字段由不同控件提交，前端据此分工，后端一视同仁：
+
+- **设置页「保存」**：`buildPayload(form, initial)` 逐键比较 `formFromConfig(initial)`，只提交变化且可编辑的字段（`client/src/lib/settings-form.js`，`isEditable` 由调用方注入）。覆盖除下列三个之外的全部字段。
+- **外观即时保存**：`theme`/`language` 由面板头部切换语言、切换主题时直接 `POST config`（`client/src/panel.js` 的 `saveAppearance`），不进设置页的表单草稿。
+- **连接页视图**：`connectionsLayout` 在切换「表格/列表」时立即 `POST config` 并在挂载时 `GET config` 回填（`client/src/tabs/connections.js` 的 `changeLayout`）。
+- **备份面板**：`webdavUrl`/`webdavDir` 由配置库的 WebDAV 面板保存（`POST config` 后紧跟 `POST webdav/auth`），同样不进设置页草稿。
+
+`theme`/`language`/`connectionsLayout`/`testSites` 均不在 `KEY_RESTART_FIELDS`，改动后内核不重启。
+
 ## 5.2 service 方法（facade 契约）
 
 `app/service.js` 暴露的方法即对外全部能力，路由与工具都只调它。

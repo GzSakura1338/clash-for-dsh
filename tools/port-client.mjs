@@ -2187,3 +2187,32 @@ export function Button(props) {
     "import { dirOfFile } from '../lib/paths.js';\nimport { buildPayload as buildPayloadFromForm, formFromConfig as settingsFormFromConfig, splitNoProxyList as settingsSplitNoProxyList, validateForm } from '../lib/settings-form.js';");
   fs.writeFileSync(file, text);
 }
+
+// Connections layout persists through /config (the state used to be in-memory only).
+{
+  const file = path.join(SRC, 'tabs', 'connections.js');
+  let text = fs.readFileSync(file, 'utf8');
+  const anchor = "  var [layout, setLayout] = useState('table');";
+  const injected = `  var [layout, setLayout] = useState('table');
+  var layoutLoaded = useRef(false);
+  useEffect(function () {
+    if (layoutLoaded.current) return undefined;
+    layoutLoaded.current = true;
+    apiGet('/config').then(function (result) {
+      var saved = result && result.data && result.data.connectionsLayout;
+      if (saved === 'table' || saved === 'list') setLayout(saved);
+    }).catch(function () {});
+    return undefined;
+  }, []);
+  function changeLayout(next) {
+    setLayout(next);
+    apiPost('/config', { connectionsLayout: next }).catch(function () {});
+  }`;
+  if (text.includes(anchor) && !text.includes('changeLayout')) text = text.replace(anchor, injected);
+  if (text.includes('onChange: setLayout')) text = text.replace('onChange: setLayout', 'onChange: changeLayout');
+  if (!text.includes('useRef,') && !text.includes(', useRef')) {
+    text = text.replace("import { Fragment, createElement, useCallback, useState } from '../react.js';",
+      "import { Fragment, createElement, useCallback, useEffect, useRef, useState } from '../react.js';");
+  }
+  fs.writeFileSync(file, text);
+}

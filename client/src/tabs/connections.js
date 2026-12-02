@@ -6,7 +6,7 @@ import { Glyph } from '../glyphs.js';
 import { cx, useInterval, useNowStamp, useResource } from '../hooks.js';
 import { destinationText, normalizeConnections, normalizeError } from '../normalize.js';
 import { Button, Card, CardError, Input, LabelText, Segmented } from '../primitives.js';
-import { Fragment, createElement, useCallback, useState } from '../react.js';
+import { Fragment, createElement, useCallback, useEffect, useRef, useState } from '../react.js';
 import { formatBytes, formatDuration, plainLabel } from '../text.js';
 import { apiGet, apiPost } from '../transport.js';
 import { orderConnections } from '../lib/ordering.js';
@@ -30,6 +30,20 @@ export function ConnectionsPage(props) {
   var [selectedId, setSelectedId] = useState(null);
   var [checked, setChecked] = useState({});
   var [layout, setLayout] = useState('table');
+  var layoutLoaded = useRef(false);
+  useEffect(function () {
+    if (layoutLoaded.current) return undefined;
+    layoutLoaded.current = true;
+    apiGet('/config').then(function (result) {
+      var saved = result && result.data && result.data.connectionsLayout;
+      if (saved === 'table' || saved === 'list') setLayout(saved);
+    }).catch(function () {});
+    return undefined;
+  }, []);
+  function changeLayout(next) {
+    setLayout(next);
+    apiPost('/config', { connectionsLayout: next }).catch(function () {});
+  }
   var [closingBatch, setClosingBatch] = useState(false);
   var [clearing, setClearing] = useState(false);
   var [closingId, setClosingId] = useState(null);
@@ -160,7 +174,7 @@ export function ConnectionsPage(props) {
             { value: 'table', label: t('connLayoutTable') },
             { value: 'list', label: t('connLayoutList') }
           ],
-          onChange: setLayout
+          onChange: changeLayout
         }),
         createElement(Segmented, {
           small: true,

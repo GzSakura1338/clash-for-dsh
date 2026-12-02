@@ -4195,7 +4195,7 @@ var { Glyph } = __req("glyphs.js");
 var { cx, useInterval, useNowStamp, useResource } = __req("hooks.js");
 var { destinationText, normalizeConnections, normalizeError } = __req("normalize.js");
 var { Button, Card, CardError, Input, LabelText, Segmented } = __req("primitives.js");
-var { Fragment, createElement, useCallback, useState } = __req("react.js");
+var { Fragment, createElement, useCallback, useEffect, useRef, useState } = __req("react.js");
 var { formatBytes, formatDuration, plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
 var { orderConnections } = __req("lib/ordering.js");
@@ -4219,6 +4219,20 @@ function ConnectionsPage(props) {
   var [selectedId, setSelectedId] = useState(null);
   var [checked, setChecked] = useState({});
   var [layout, setLayout] = useState('table');
+  var layoutLoaded = useRef(false);
+  useEffect(function () {
+    if (layoutLoaded.current) return undefined;
+    layoutLoaded.current = true;
+    apiGet('/config').then(function (result) {
+      var saved = result && result.data && result.data.connectionsLayout;
+      if (saved === 'table' || saved === 'list') setLayout(saved);
+    }).catch(function () {});
+    return undefined;
+  }, []);
+  function changeLayout(next) {
+    setLayout(next);
+    apiPost('/config', { connectionsLayout: next }).catch(function () {});
+  }
   var [closingBatch, setClosingBatch] = useState(false);
   var [clearing, setClearing] = useState(false);
   var [closingId, setClosingId] = useState(null);
@@ -4349,7 +4363,7 @@ function ConnectionsPage(props) {
             { value: 'table', label: t('connLayoutTable') },
             { value: 'list', label: t('connLayoutList') }
           ],
-          onChange: setLayout
+          onChange: changeLayout
         }),
         createElement(Segmented, {
           small: true,
