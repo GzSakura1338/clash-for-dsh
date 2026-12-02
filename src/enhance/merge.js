@@ -17,3 +17,27 @@ export function mergeDeep(base, patch) {
 export function isMapping(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
+
+export function lowercaseKeys(overlay) {
+  const next = {};
+  for (const key of Object.keys(overlay)) next[key.toLowerCase()] = overlay[key];
+  return next;
+}
+
+export function applyMerge(config, overlay) {
+  const patch = lowercaseKeys(overlay);
+  const next = isMapping(config) ? { ...config } : {};
+  for (const key of Object.keys(patch)) {
+    const value = patch[key];
+    if (key === 'hosts') {
+      next.hosts = mergeDeep(undefined, value);
+      continue;
+    }
+    if (key === 'dns' && isMapping(next.dns) && isMapping(value)) {
+      next.dns = { ...next.dns, ...value };
+      continue;
+    }
+    next[key] = mergeDeep(next[key], value);
+  }
+  return next;
+}

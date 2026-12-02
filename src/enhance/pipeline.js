@@ -2,7 +2,7 @@ import { ClashProxyError } from '../infra/errors.js';
 import { parseYaml } from '../infra/yaml.js';
 import { capture, enforce } from './authoritative.js';
 import { applySequence, parseSequenceText, reconcileProxyGroups } from './seq.js';
-import { mergeDeep, isMapping } from './merge.js';
+import { applyMerge, isMapping } from './merge.js';
 import { runScript } from './script.js';
 import { applyBuiltins } from './builtin.js';
 import { normalizeDns } from './dns.js';
@@ -102,7 +102,7 @@ async function applyOverlays(config, store, type, notes, errors) {
     try {
       const overlay = parseYaml(await store.readFile(item.uid));
       if (!isMapping(overlay)) throw new ClashProxyError('E_PROFILE_ENHANCE', `overlay ${item.uid} is not a mapping`);
-      next = mergeDeep(next, overlay);
+      next = applyMerge(next, overlay);
       notes.push(`merge <- ${item.uid}`);
     } catch (err) {
       errors.push({ step: `merge:${type}`, uid: item.uid, message: err.message });
