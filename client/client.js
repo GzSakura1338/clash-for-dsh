@@ -4622,8 +4622,9 @@ const CREATE_TYPES = ['remote', 'local', 'merge', 'script', 'rules', 'proxies', 
 
 const LIBRARY_CSS = `
 .clash-proxy-lib { display: flex; flex-direction: column; gap: 10px; }
-.clash-proxy-lib-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--background-color); }
+.clash-proxy-lib-row { display: flex; align-items: center; gap: 10px; cursor: grab; padding: 8px 10px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--background-color); }
 .clash-proxy-lib-row.is-current { border-color: var(--primary-main); }
+.clash-proxy-lib-row:active { cursor: grabbing; }
 .clash-proxy-lib-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .clash-proxy-lib-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clash-proxy-lib-sub { font-size: 11px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -4856,6 +4857,21 @@ function ProfileLibraryPage(props) {
     load();
   }
 
+  async function dropOn(sourceUid, targetUid) {
+    if (!sourceUid || !targetUid || sourceUid === targetUid) return;
+    const items = (library && library.items) || [];
+    const from = items.findIndex((item) => item.uid === sourceUid);
+    const to = items.findIndex((item) => item.uid === targetUid);
+    if (from < 0 || to < 0) return;
+    const uids = items.map((item) => item.uid);
+    uids.splice(to, 0, uids.splice(from, 1)[0]);
+    setBusy('reorder');
+    const result = await apiPost('/profiles/reorder', { uids });
+    setBusy('');
+    if (!result.ok) return setError(normalizeError(result.error));
+    load();
+  }
+
   async function move(uid, delta) {
     const items = (library && library.items) || [];
     const index = items.findIndex((item) => item.uid === uid);
@@ -4885,6 +4901,14 @@ function ProfileLibraryPage(props) {
       key: item.uid,
       className: 'clash-proxy-lib-row' + (active ? ' is-current' : ''),
       'data-clash-profile': item.uid,
+      draggable: true,
+      onDragStart: (event) => { if (event.dataTransfer) { event.dataTransfer.setData('text/plain', item.uid); event.dataTransfer.effectAllowed = 'move'; } },
+      onDragOver: (event) => { event.preventDefault(); },
+      onDrop: (event) => {
+        event.preventDefault();
+        const source = (event.dataTransfer && event.dataTransfer.getData('text/plain')) || '';
+        dropOn(source, item.uid);
+      },
     },
       createElement(StatusDot, { tone: active ? 'success' : '' }),
       createElement('div', { className: 'clash-proxy-lib-main' },
