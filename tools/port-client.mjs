@@ -1971,3 +1971,33 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
     if (kept.length !== lines.length) fs.writeFileSync(file, kept.join('\n'));
   }
 }
+
+// Buttons must forward data-* attributes to the DOM.
+{
+  const file = path.join(SRC, 'primitives.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (text.includes('function Button(props)') && !text.includes('dataAttributes(props)')) {
+    text = text.replace(`export function Button(props) {
+  var variant = props.variant || 'default';
+  return createElement('button', {`,
+`function dataAttributes(props) {
+  var extra = {};
+  for (var key in props) {
+    if (!Object.prototype.hasOwnProperty.call(props, key)) continue;
+    if (key.indexOf('data-') === 0) extra[key] = props[key];
+  }
+  return extra;
+}
+
+export function Button(props) {
+  var variant = props.variant || 'default';
+  return createElement('button', Object.assign({`);
+    text = text.replace(`    'data-clash-busy': props.busy ? 'true' : undefined,
+    onClick: props.disabled || props.busy ? undefined : props.onClick
+  },`,
+`    'data-clash-busy': props.busy ? 'true' : undefined,
+    onClick: props.disabled || props.busy ? undefined : props.onClick
+  }, dataAttributes(props)),`);
+  }
+  fs.writeFileSync(file, text);
+}

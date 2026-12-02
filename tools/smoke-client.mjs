@@ -22,21 +22,17 @@ function stubReact() {
     return { type, props: props || {}, children };
   }
   function useState(initial) {
-    const value = typeof initial === 'function' ? initial() : initial;
-    return [value, () => {}];
-  }
-  function useEffect() {}
-  function useRef() {
-    return { current: null };
+    return [typeof initial === 'function' ? initial() : initial, () => {}];
   }
   return {
     createElement,
     Fragment: 'Fragment',
     useState,
-    useEffect,
+    useEffect() {},
+    useLayoutEffect() {},
     useMemo: (fn) => fn(),
     useCallback: (fn) => fn,
-    useRef,
+    useRef: () => ({ current: null }),
   };
 }
 
@@ -107,7 +103,30 @@ const registrations = [];
 const localeRegistrations = [];
 let exports = null;
 
+const fakeDocument = {
+  documentElement: { dataset: {}, style: {} },
+  addEventListener() {},
+  removeEventListener() {},
+  querySelector() { return null; },
+  getElementById() { return null; },
+  head: { appendChild() {} },
+  createElement() { return { style: {}, setAttribute() {}, appendChild() {} }; },
+  body: { appendChild() {}, removeChild() {} },
+};
+
 const window = {
+  addEventListener() {},
+  removeEventListener() {},
+  setTimeout: () => 0,
+  clearTimeout() {},
+  setInterval: () => 0,
+  clearInterval() {},
+  matchMedia() {
+    return { matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} };
+  },
+  document: fakeDocument,
+  navigator: { language: 'en', clipboard: { writeText: async () => true } },
+  localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} },
   __ModuleLoader__: {
     load({ factory }) {
       exports = factory((name) => {
@@ -194,6 +213,13 @@ if (!docsButton || typeof docsButton.props.onClick !== 'function') {
 }
 
 if (!bundle.includes("navigate('proxies')")) failures.push('tunnels shortcut missing');
+
+const proxiesTree = React.createElement(main.component, { initialPage: 'proxies' });
+const expandAllNode = findNode(proxiesTree, (node) => node.props && node.props['data-clash-expand-all'])[0];
+if (!expandAllNode) failures.push('expand-all control does not reach the DOM');
+const collapseAllNode = findNode(proxiesTree, (node) => node.props && node.props['data-clash-collapse-all'])[0];
+if (!collapseAllNode) failures.push('collapse-all control does not reach the DOM');
+
 
 for (const [page, marker] of Object.entries(PAGE_MARKERS)) {
   try {

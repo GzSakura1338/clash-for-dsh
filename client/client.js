@@ -3741,9 +3741,18 @@ function Segmented(props) {
   }));
 }
 
+function dataAttributes(props) {
+  var extra = {};
+  for (var key in props) {
+    if (!Object.prototype.hasOwnProperty.call(props, key)) continue;
+    if (key.indexOf('data-') === 0) extra[key] = props[key];
+  }
+  return extra;
+}
+
 function Button(props) {
   var variant = props.variant || 'default';
-  return createElement('button', {
+  return createElement('button', Object.assign({
     type: 'button',
     className: cx('clash-proxy-btn',
       variant === 'primary' ? 'is-primary' : null,
@@ -3759,7 +3768,7 @@ function Button(props) {
     title: props.title,
     'data-clash-busy': props.busy ? 'true' : undefined,
     onClick: props.disabled || props.busy ? undefined : props.onClick
-  },
+  }, dataAttributes(props)),
     props.icon ? createElement(Glyph, { name: props.icon, size: props.small ? 11 : 13 }) : null,
     props.iconOnly ? null : (props.label === undefined ? null : props.label)
   );
