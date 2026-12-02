@@ -189,6 +189,7 @@ if (!bundle.includes('data-clash-check')) failures.push('connection checkboxes m
 if (!bundle.includes('clash-proxy-conn-list')) failures.push('connection list layout missing');
 if (!bundle.includes('saveAppearance')) failures.push('appearance persistence missing');
 if (!bundle.includes('clash-proxy-unlock-grid')) failures.push('unlock page missing');
+if (!bundle.includes('data-clash-site')) failures.push('test sites missing');
 if (!bundle.includes('clash-proxy-lib-option')) failures.push('profile options missing');
 if (!bundle.includes('clash-proxy-lib-drop')) failures.push('profile drop import missing');
 if (!bundle.includes('ruleTypeFilter')) failures.push('rule type filter missing');

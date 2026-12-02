@@ -2194,6 +2194,7 @@ let MESSAGES = {
     "kernelMemory": "内核占用",
     "trafficStats": "流量统计",
     "websiteTests": "网站测试",
+    "testAllSites": "测试全部",
     "ipInfo": "IP 信息",
     "ipAddress": "出口 IP",
     "ipCountry": "国家/地区",
@@ -2611,6 +2612,7 @@ let MESSAGES = {
     "kernelMemory": "Core memory",
     "trafficStats": "Traffic statistics",
     "websiteTests": "Website tests",
+    "testAllSites": "Test all",
     "ipInfo": "IP information",
     "ipAddress": "Exit IP",
     "ipCountry": "Country",
@@ -4144,6 +4146,7 @@ var { normalizeConfig, normalizeConnections, normalizeDelays, normalizeError, no
 var { Banner, Button, Card, CardError, Chip, DelayPill, KV, Segmented, Select, StatusDot, Switch } = __req("primitives.js");
 var { Fragment, createElement, useCallback, useState } = __req("react.js");
 var { IpCard } = __req("tabs/net-card.js");
+var { TestSites } = __req("tabs/test-sites.js");
 var { InboxState } = __req("tabs/connections.js");
 var { formatBytes, formatMemory, formatRate, formatTime, formatUptime, plainLabel } = __req("text.js");
 var { apiGet, apiPost } = __req("transport.js");
@@ -4480,25 +4483,7 @@ function HomePage(props) {
         title: t('websiteTests'),
         icon: 'wifiTest'
       },
-        createElement('div', { className: 'clash-proxy-test-result' },
-          createElement(Button, {
-            small: true,
-            variant: 'primary',
-            icon: 'play',
-            label: t('test'),
-            busy: testBusy,
-            onClick: runTest
-          }),
-          testResult ? createElement(Chip, {
-            label: testResult.ok ? t('testOk') : t('testFail'),
-            tone: testResult.ok ? 'success' : 'error'
-          }) : null,
-          testResult && testResult.status ? createElement(Chip, {
-            label: t('testStatus') + ' ' + String(testResult.status)
-          }) : null,
-          testResult ? createElement(DelayPill, { t: t, delay: testResult.ms }) : createElement('span', { className: 'clash-proxy-muted' }, t('testHint'))
-        ),
-        testResult && testResult.url ? createElement('div', { className: 'clash-proxy-test-url' }, plainLabel(testResult.url)) : null,
+        createElement(TestSites, { t: t, lang: props.lang }),
         createElement(CardError, { t: t, error: testError, onDismiss: function () { setTestError(null); } })
       ),
       createElement(IpCard, { t: t, refreshToken: props.refreshToken }),
@@ -6491,6 +6476,87 @@ function SettingsPage(props) {
 }
 
 return __exports(["formFromConfig","splitNoProxyList","dirOfLog","copyPath","copyEndpoint","SettingsPage"]);
+  };
+  __defs["tabs/test-sites.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+var { Button, Chip, DelayPill } = __req("primitives.js");
+var { createElement, useState } = __req("react.js");
+var { plainLabel } = __req("text.js");
+var { apiPost } = __req("transport.js");
+
+const TEST_SITES = [
+  { name: 'Apple', url: 'https://www.apple.com' },
+  { name: 'GitHub', url: 'https://www.github.com' },
+  { name: 'Google', url: 'https://www.google.com' },
+  { name: 'YouTube', url: 'https://www.youtube.com' }
+];
+
+function TestSites(props) {
+  const t = props.t;
+  const [results, setResults] = useState({});
+  const [busy, setBusy] = useState('');
+
+  function probe(site) {
+    setBusy(site.name);
+    apiPost('/test', { url: site.url })
+      .then((result) => {
+        setResults((previous) => ({
+          ...previous,
+          [site.name]: result && result.ok
+            ? { ok: true, delay: Number(result.data.delay || 0), alive: Boolean(result.data.alive), node: result.data.name || '' }
+            : { ok: false, message: result && result.error ? result.error.message : '' }
+        }));
+      })
+      .catch((error) => setResults((previous) => ({ ...previous, [site.name]: { ok: false, message: error.message } })))
+      .finally(() => setBusy(''));
+  }
+
+  function probeAll() {
+    let index = 0;
+    const tick = () => {
+      const site = TEST_SITES[index++];
+      if (!site) return;
+      setBusy('all');
+      apiPost('/test', { url: site.url })
+        .then((result) => {
+          setResults((previous) => ({
+            ...previous,
+            [site.name]: result && result.ok
+              ? { ok: true, delay: Number(result.data.delay || 0), alive: Boolean(result.data.alive), node: result.data.name || '' }
+              : { ok: false, message: result && result.error ? result.error.message : '' }
+          }));
+        })
+        .catch(() => {})
+        .then(tick);
+    };
+    tick();
+  }
+
+  const allBusy = busy === 'all';
+
+  return createElement('div', { className: 'clash-proxy-test-sites' },
+    createElement('div', { className: 'clash-proxy-test-result' },
+      createElement(Button, { small: true, variant: 'primary', icon: 'play', label: t('testAllSites'), busy: allBusy, onClick: probeAll })
+    ),
+    TEST_SITES.map((site) => {
+      const entry = results[site.name];
+      return createElement('div', { key: site.name, className: 'clash-proxy-test-site', 'data-clash-site': site.name },
+        createElement('span', { className: 'clash-proxy-test-site-name' }, site.name),
+        createElement('span', { className: 'clash-proxy-test-site-url' }, plainLabel(site.url)),
+        entry
+          ? entry.ok
+            ? (entry.alive
+              ? createElement(DelayPill, { t: t, delay: entry.delay })
+              : createElement(Chip, { label: t('testFail'), tone: 'error' }))
+            : createElement(Chip, { label: t('testFail'), tone: 'error' })
+          : createElement('span', { className: 'clash-proxy-muted' }, t('noneDash')),
+        createElement(Button, { small: true, icon: 'refresh', ariaLabel: site.name, busy: busy === site.name, onClick: () => probe(site) })
+      );
+    })
+  );
+}
+
+return __exports(["TEST_SITES","TestSites"]);
   };
   __defs["tabs/test.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
