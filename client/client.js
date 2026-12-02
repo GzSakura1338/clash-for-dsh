@@ -4975,6 +4975,7 @@ const LIBRARY_CSS = `
 .clash-proxy-lib-sub { font-size: 11px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clash-proxy-lib-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
 .clash-proxy-lib-paste { flex: 1 1 100%; min-height: 84px; padding: 8px 10px; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--background-color); color: var(--clash-text-1); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; resize: vertical; }
+.clash-proxy-lib-dav { border-top: 1px solid var(--divider-color); padding-top: 8px; }
 .clash-proxy-lib-create { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .clash-proxy-lib-create .clash-proxy-input { flex: 1 1 220px; min-width: 160px; }
 .clash-proxy-lib-option { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; align-items: center; margin-bottom: 8px; }
@@ -5010,6 +5011,9 @@ function ProfileLibraryPage(props) {
   const [editing, setEditing] = useState(null);
   const [backupFile, setBackupFile] = useState('');
   const [backupDraft, setBackupDraft] = useState(null);
+  const [dav, setDav] = useState({ url: '', dir: '' });
+  const [davAuth, setDavAuth] = useState({ username: '', password: '' });
+  const [davName, setDavName] = useState('');
   const backupInput = useRef(null);
 
   function exportBackup() {
@@ -5416,6 +5420,48 @@ function ProfileLibraryPage(props) {
   ) : null;
 
   const [backups, setBackups] = useState(null);
+  useEffect(() => {
+    apiGet('/config').then((result) => { if (result) setDav({ url: result.webdavUrl || '', dir: result.webdavDir || '' }); }).catch(() => {});
+    apiGet('/webdav/auth').then((result) => { if (result) setDavAuth({ username: result.username || '', password: '' }); }).catch(() => {});
+  }, []);
+
+  const saveDav = () => {
+    setBusy('dav');
+    apiPost('/config', { webdavUrl: dav.url, webdavDir: dav.dir })
+      .then((result) => {
+        if (!result || !result.ok) { setError(result ? result.error : normalizeError(new Error('save failed'))); return null; }
+        return apiPost('/webdav/auth', { username: davAuth.username, password: davAuth.password });
+      })
+      .then((result) => {
+        if (!result) return;
+        if (!result.ok) { setError(result.error); return; }
+        setError(null);
+        notice(say('WebDAV 设置已保存', 'webdav settings saved'));
+      })
+      .finally(() => setBusy(''));
+  };
+
+  const uploadDav = () => {
+    setBusy('dav-up');
+    apiPost('/backup/webdav', {}).then((result) => {
+      if (!result || !result.ok) { setError(result ? result.error : normalizeError(new Error('upload failed'))); return; }
+      setError(null);
+      notice(say('已上传 ' + result.name, 'uploaded ' + result.name));
+    }).finally(() => setBusy(''));
+  };
+
+  const restoreDav = () => {
+    if (!davName.trim()) return notice(say('请填写远端备份名', 'provide the remote backup name'));
+    setBusy('dav-down');
+    apiPost('/backup/webdav/restore', { name: davName.trim() }).then((result) => {
+      if (!result || !result.ok) { setError(result ? result.error : normalizeError(new Error('restore failed'))); return; }
+      setError(null);
+      setDavName('');
+      notice(say('已从 WebDAV 恢复', 'restored from webdav'));
+      refresh();
+    }).finally(() => setBusy(''));
+  };
+
   const loadBackups = () => {
     apiGet('/backups').then((result) => setBackups(result && result.items ? result.items : [])).catch(() => setBackups([]));
   };
@@ -5440,6 +5486,22 @@ function ProfileLibraryPage(props) {
       createElement(Button, { label: say('选择文件', 'Choose file'), icon: 'cloudUpload', onClick: pickBackup }),
       backupFile ? createElement('span', { className: 'clash-proxy-lib-sub' }, backupFile) : null,
       createElement(Button, { label: say('恢复', 'Restore'), variant: 'danger', busy: busy === 'restore', disabled: !backupDraft, onClick: restoreBackup })
+    ),
+    createElement('div', { className: 'clash-proxy-lib-create clash-proxy-lib-dav', 'data-clash-dav': '1' },
+      createElement('span', { className: 'clash-proxy-lib-sub' }, say('WebDAV 服务器', 'WebDAV server')),
+      createElement(Input, { value: dav.url, placeholder: 'https://dav.example.com/remote.php/dav/files/u',
+        onChange: (event) => setDav({ ...dav, url: event.target.value }) }),
+      createElement(Input, { value: dav.dir, placeholder: 'clash-for-dsh',
+        onChange: (event) => setDav({ ...dav, dir: event.target.value }) }),
+      createElement(Input, { value: davAuth.username, placeholder: say('用户名', 'username'),
+        onChange: (event) => setDavAuth({ ...davAuth, username: event.target.value }) }),
+      createElement(Input, { value: davAuth.password, type: 'password', placeholder: say('密码', 'password'),
+        onChange: (event) => setDavAuth({ ...davAuth, password: event.target.value }) }),
+      createElement(Button, { label: say('保存设置', 'Save settings'), busy: busy === 'dav', onClick: saveDav }),
+      createElement(Button, { label: say('上传备份', 'Upload backup'), icon: 'cloudUpload', busy: busy === 'dav-up', onClick: uploadDav }),
+      createElement(Input, { value: davName, placeholder: say('远端备份名', 'remote backup name'),
+        onChange: (event) => setDavName(event.target.value) }),
+      createElement(Button, { label: say('从 WebDAV 恢复', 'Restore from WebDAV'), variant: 'danger', busy: busy === 'dav-down', onClick: restoreDav })
     ),
     backups && backups.length
       ? createElement('div', { className: 'clash-proxy-lib-backups' },
