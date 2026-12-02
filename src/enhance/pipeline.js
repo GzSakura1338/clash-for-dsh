@@ -7,6 +7,7 @@ import { runScript } from './script.js';
 import { applyBuiltins } from './builtin.js';
 import { normalizeDns } from './dns.js';
 import { cleanupProxyGroups } from './cleanup.js';
+import { useSort } from './field.js';
 
 export const ENHANCE_STEPS = Object.freeze([
   'seq:rules',
@@ -22,6 +23,7 @@ export const ENHANCE_STEPS = Object.freeze([
   'enforce',
   'cleanup',
   'tail',
+  'sort',
 ]);
 
 export async function enhance({ base, settings = {}, store, ports = {}, scripts = {}, scriptTimeoutMs = 2000 } = {}) {
@@ -66,7 +68,10 @@ export async function enhance({ base, settings = {}, store, ports = {}, scripts 
   const tailed = tail(cleaned, notes);
   applied.push('tail');
 
-  return { config: tailed, notes, errors, applied, captured };
+  const sorted = useSort(tailed);
+  applied.push('sort');
+
+  return { config: sorted, notes, errors, applied, captured };
 }
 
 async function applyKindSequences(config, kind, store, notes, errors) {

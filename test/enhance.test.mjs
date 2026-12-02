@@ -6,6 +6,7 @@ import { runScript } from '../src/enhance/script.js';
 import { applyBuiltins } from '../src/enhance/builtin.js';
 import { normalizeDns } from '../src/enhance/dns.js';
 import { cleanupProxyGroups } from '../src/enhance/cleanup.js';
+import { useSort, HANDLE_FIELDS, DEFAULT_FIELDS } from '../src/enhance/field.js';
 import { capture, enforce, CONTROL_PLANE } from '../src/enhance/authoritative.js';
 import { enhance, ENHANCE_STEPS } from '../src/enhance/pipeline.js';
 import fs from 'node:fs/promises';
@@ -190,4 +191,14 @@ test('dns fills fake-ip-range6 only for ipv6 fake-ip mode', () => {
   assert.equal(off.dns['fake-ip-range6'], undefined);
   const noV6 = normalizeDns({ dns: { 'enhanced-mode': 'fake-ip' } });
   assert.equal(noV6.dns['fake-ip-range6'], undefined);
+});
+
+test('useSort moves control-plane keys first and collection keys last', () => {
+  const config = { rules: ['MATCH, G'], 'log-level': 'silent', 'allow-lan': false, tun: { enable: false }, mode: 'global', proxies: [], secret: 's' };
+  const keys = Object.keys(useSort(config));
+  assert.deepEqual(keys, ['mode', 'allow-lan', 'log-level', 'secret', 'tun', 'proxies', 'rules']);
+  assert.deepEqual(HANDLE_FIELDS.slice(0, 3), ['mode', 'redir-port', 'tproxy-port']);
+  assert.deepEqual(DEFAULT_FIELDS, ['proxies', 'proxy-providers', 'proxy-groups', 'rule-providers', 'rules']);
+  assert.equal(useSort(null), null);
+  assert.deepEqual(useSort({}), {});
 });
