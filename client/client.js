@@ -1832,6 +1832,42 @@ function legacyCopy(value) {
 
 return __exports(["copyText"]);
   };
+  __defs["lib/conn-history.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+const MAX_CLOSED_CONNECTIONS = 500;
+
+function trackClosed(previousActive, nextActive, closed, limit) {
+  const keep = Number.isInteger(limit) && limit > 0 ? limit : MAX_CLOSED_CONNECTIONS;
+  const prev = Array.isArray(previousActive) ? previousActive : [];
+  const next = Array.isArray(nextActive) ? nextActive : [];
+  const kept = Array.isArray(closed) ? closed.slice() : [];
+  const alive = new Map();
+  for (const entry of next) {
+    if (entry && entry.id !== undefined) alive.set(String(entry.id), true);
+  }
+  const removed = prev.filter((entry) => entry && !alive.has(String(entry.id)));
+  if (!removed.length) {
+    const trimmed = kept.length > keep ? kept.slice(kept.length - keep) : kept;
+    return { closed: trimmed, added: 0 };
+  }
+  const merged = kept.concat(removed);
+  const trimmed = merged.length > keep ? merged.slice(merged.length - keep) : merged;
+  return { closed: trimmed, added: removed.length };
+}
+
+function closedSummary(closed) {
+  const list = Array.isArray(closed) ? closed : [];
+  let upload = 0;
+  let download = 0;
+  for (const entry of list) {
+    upload += Number(entry && entry.upload) || 0;
+    download += Number(entry && entry.download) || 0;
+  }
+  return { count: list.length, upload, download };
+}
+
+return __exports(["MAX_CLOSED_CONNECTIONS","trackClosed","closedSummary"]);
+  };
   __defs["lib/conn-view.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 var { formatBytes } = __req("text.js");
@@ -2985,7 +3021,7 @@ let MESSAGES = {
     "connCloseAllConfirm": "确认清空",
     "connCloseAll": "清空全部",
     "connClose": "关闭",
-    "connCloseSelected": "关闭选中",
+    "connCloseSelected": "关闭选中", "connTabActive": "活动中", "connTabClosed": "已关闭", "connClearClosed": "清空已关闭",
     "connSelectAll": "全选",
     "connSearch": "搜索连接",
     "connSearchPlaceholder": "按主机、规则或进程过滤",
@@ -3468,7 +3504,7 @@ let MESSAGES = {
     "connCloseAllConfirm": "Confirm close",
     "connCloseAll": "Close all",
     "connClose": "Close",
-    "connCloseSelected": "Close selected",
+    "connCloseSelected": "Close selected", "connTabActive": "Active", "connTabClosed": "Closed", "connClearClosed": "Clear closed",
     "connSelectAll": "Select all",
     "connSearch": "Search connections",
     "connSearchPlaceholder": "Filter by host, rule or process",
@@ -4511,6 +4547,7 @@ var { apiGet, apiPost } = __req("transport.js");
 var { orderConnections } = __req("lib/ordering.js");
 var { compileMatcher } = __req("lib/filter.js");
 var { CONN_CHAIN_EMPTY, chainText, rateText, rateTotal, totalText } = __req("lib/conn-view.js");
+var { closedSummary, trackClosed } = __req("lib/conn-history.js");
 var { exportCsv } = __req("lib/download.js");
 function connectionChainText(entry) {
   var chains = entry && entry.chains ? entry.chains : [];
@@ -4526,6 +4563,10 @@ function ConnectionsPage(props) {
   var [query, setQuery] = useState('');
   var [netFilter, setNetFilter] = useState('all');
   var [orderKey, setOrderKey] = useState('default');
+  var [connTab, setConnTab] = useState('active');
+  var [closedList, setClosedList] = useState([]);
+  var activeRef = useRef([]);
+  var closedRef = useRef([]);
   var [selectedId, setSelectedId] = useState(null);
   var [checked, setChecked] = useState({});
   var [layout, setLayout] = useState('table');
@@ -4560,6 +4601,14 @@ function ConnectionsPage(props) {
 
   var payload = normalizeConnections(resource.data);
   var connections = payload.connections || [];
+  useEffect(function () {
+    if (!resource.data) return undefined;
+    var tracked = trackClosed(activeRef.current, connections, closedRef.current);
+    activeRef.current = connections;
+    closedRef.current = tracked.closed;
+    var next = tracked.closed;
+    setClosedList(function (previous) { return (previous.length === next.length && previous.every(function (entry, index) { return entry.id === next[index].id; })) ? previous : next; });
+  }, [resource.data]);
   var needle = query.trim();
   var matches = filterMatcher(query, flags);
   var visible = needle ? connections.filter(function (entry) {
@@ -4571,7 +4620,14 @@ function ConnectionsPage(props) {
       matches(entry.chains.join(' '));
   }) : connections;
 
-  visible = orderConnections(visible, netFilter, orderKey);
+  if (connTab === 'closed') {
+    var closedVisible = needle ? closedList.filter(function (entry) {
+      return matches(entry.host) || matches(entry.destinationIP) || matches(entry.rule) || matches(entry.rulePayload) || matches(entry.chains.join(' '));
+    }) : closedList;
+    visible = orderConnections(closedVisible, netFilter, orderKey);
+  } else {
+    visible = orderConnections(visible, netFilter, orderKey);
+  }
 
   var [confirmCloseAll, setConfirmCloseAll] = useState(false);
   function closeAll() {
@@ -4668,6 +4724,23 @@ function ConnectionsPage(props) {
       createElement('div', { className: 'clash-proxy-list-filter' },
         createElement('span', { className: 'clash-proxy-connection-count' }, t('connTotals') + ' ' + connections.length),
         createElement(Segmented, {
+          small: true,
+          value: connTab,
+          options: [
+            { value: 'active', label: t('connTabActive') },
+            { value: 'closed', label: t('connTabClosed') + ' (' + closedSummary(closedList).count + ')' }
+          ],
+          onChange: setConnTab,
+          'data-clash-conn-tab': 'tab'
+        }),
+        connTab === 'closed' ? createElement(Button, {
+          small: true,
+          icon: 'trash',
+          label: t('connClearClosed'),
+          'data-clash-clear-closed': 'clear',
+          onClick: function () { closedRef.current = []; setClosedList([]); }
+        }) : null,
+        createElement(Segmented, {
           value: layout,
           options: [
             { value: 'table', label: t('connLayoutTable') },
@@ -4702,7 +4775,7 @@ function ConnectionsPage(props) {
           variant: checkedIds.length ? 'danger' : undefined,
           disabled: !checkedIds.length,
           busy: closingBatch,
-          label: t('connCloseSelected') + (checkedIds.length ? ' (' + checkedIds.length + ')' : ''),
+          label: t('connCloseSelected') + (checkedIds.length ? ' (' + checkedIds.length + ')' : '') + (connTab === 'closed' ? ' · ' + t('connTabClosed') : ''),
           onClick: closeChecked
         })
       ),

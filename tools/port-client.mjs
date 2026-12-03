@@ -612,8 +612,8 @@ fs.writeFileSync(path.join(SRC, 'css.js'), layoutCss);
 
 // Connection multi-select needs its own labels and a checkbox column width.
 let connMessages = fs.readFileSync(path.join(SRC, 'messages.js'), 'utf8');
-connMessages = connMessages.replace('    "connClose": "关闭",', '    "connClose": "关闭",\n    "connCloseSelected": "关闭选中",\n    "connSelectAll": "全选",');
-connMessages = connMessages.replace('    "connClose": "Close",', '    "connClose": "Close",\n    "connCloseSelected": "Close selected",\n    "connSelectAll": "Select all",');
+connMessages = connMessages.replace('    "connClose": "关闭",', '    "connClose": "关闭",\n    "connCloseSelected": "关闭选中", "connTabActive": "活动中", "connTabClosed": "已关闭", "connClearClosed": "清空已关闭",\n    "connSelectAll": "全选",');
+connMessages = connMessages.replace('    "connClose": "Close",', '    "connClose": "Close",\n    "connCloseSelected": "Close selected", "connTabActive": "Active", "connTabClosed": "Closed", "connClearClosed": "Clear closed",\n    "connSelectAll": "Select all",');
 fs.writeFileSync(path.join(SRC, 'messages.js'), connMessages);
 
 let connCss = fs.readFileSync(path.join(SRC, 'css.js'), 'utf8');
@@ -2570,6 +2570,76 @@ export function Button(props) {
             title: t('groupLocateHint'),
             onClick: function () { locateNode(group.name); } }),
           createElement(Button, { icon: ['sort', 'history', 'sort'][sortType], iconOnly: true,`);
+    fs.writeFileSync(file, text);
+  }
+}
+
+// Closed connections: the controller only reports live ones, so the page keeps a
+// bounded local history (reference `use-connection-data.ts` keeps the last 500).
+{
+  const file = path.join(SRC, 'tabs', 'connections.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('trackClosed(')) {
+    text = text.replace("import { CONN_CHAIN_EMPTY, chainText, rateText, rateTotal, totalText } from '../lib/conn-view.js';",
+      "import { CONN_CHAIN_EMPTY, chainText, rateText, rateTotal, totalText } from '../lib/conn-view.js';\nimport { closedSummary, trackClosed } from '../lib/conn-history.js';");
+    text = text.replace('  var [orderKey, setOrderKey] = useState(\'default\');',
+`  var [orderKey, setOrderKey] = useState('default');
+  var [connTab, setConnTab] = useState('active');
+  var [closedList, setClosedList] = useState([]);
+  var activeRef = useRef([]);
+  var closedRef = useRef([]);`);
+    text = text.replace("  var payload = normalizeConnections(resource.data);\n  var connections = payload.connections || [];",
+`  var payload = normalizeConnections(resource.data);
+  var connections = payload.connections || [];
+  useEffect(function () {
+    if (!resource.data) return undefined;
+    var tracked = trackClosed(activeRef.current, connections, closedRef.current);
+    activeRef.current = connections;
+    closedRef.current = tracked.closed;
+    var next = tracked.closed;
+    setClosedList(function (previous) { return (previous.length === next.length && previous.every(function (entry, index) { return entry.id === next[index].id; })) ? previous : next; });
+  }, [resource.data]);`);
+    text = text.replace("  visible = orderConnections(visible, netFilter, orderKey);",
+`  if (connTab === 'closed') {
+    var closedVisible = needle ? closedList.filter(function (entry) {
+      return matches(entry.host) || matches(entry.destinationIP) || matches(entry.rule) || matches(entry.rulePayload) || matches(entry.chains.join(' '));
+    }) : closedList;
+    visible = orderConnections(closedVisible, netFilter, orderKey);
+  } else {
+    visible = orderConnections(visible, netFilter, orderKey);
+  }`);
+    fs.writeFileSync(file, text);
+  }
+}
+
+// Connections page: active/closed tabs, mirroring the reference page's tabs.
+{
+  const file = path.join(SRC, 'tabs', 'connections.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('data-clash-conn-tab')) {
+    text = text.replace("        createElement('span', { className: 'clash-proxy-connection-count' }, t('connTotals') + ' ' + connections.length),",
+`        createElement('span', { className: 'clash-proxy-connection-count' }, t('connTotals') + ' ' + connections.length),
+        createElement(Segmented, {
+          small: true,
+          value: connTab,
+          options: [
+            { value: 'active', label: t('connTabActive') },
+            { value: 'closed', label: t('connTabClosed') + ' (' + closedSummary(closedList).count + ')' }
+          ],
+          onChange: setConnTab,
+          'data-clash-conn-tab': 'tab'
+        }),
+        connTab === 'closed' ? createElement(Button, {
+          small: true,
+          icon: 'trash',
+          label: t('connClearClosed'),
+          'data-clash-clear-closed': 'clear',
+          onClick: function () { closedRef.current = []; setClosedList([]); }
+        }) : null,`);
+    text = text.replace("          label: t('connCloseSelected') + (checkedIds.length ? ' (' + checkedIds.length + ')' : ''),",
+`          label: t('connCloseSelected') + (checkedIds.length ? ' (' + checkedIds.length + ')' : '') + (connTab === 'closed' ? ' · ' + t('connTabClosed') : ''),`);
+    text = text.replace("  setSelectedId(entry ? entry.id : null);",
+"  if (connTab === 'closed') return;\n  setSelectedId(entry ? entry.id : null);");
     fs.writeFileSync(file, text);
   }
 }

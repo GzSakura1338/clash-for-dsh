@@ -12,6 +12,7 @@ import { apiGet, apiPost } from '../transport.js';
 import { orderConnections } from '../lib/ordering.js';
 import { compileMatcher } from '../lib/filter.js';
 import { CONN_CHAIN_EMPTY, chainText, rateText, rateTotal, totalText } from '../lib/conn-view.js';
+import { closedSummary, trackClosed } from '../lib/conn-history.js';
 import { exportCsv } from '../lib/download.js';
 export function connectionChainText(entry) {
   var chains = entry && entry.chains ? entry.chains : [];
@@ -27,6 +28,10 @@ export function ConnectionsPage(props) {
   var [query, setQuery] = useState('');
   var [netFilter, setNetFilter] = useState('all');
   var [orderKey, setOrderKey] = useState('default');
+  var [connTab, setConnTab] = useState('active');
+  var [closedList, setClosedList] = useState([]);
+  var activeRef = useRef([]);
+  var closedRef = useRef([]);
   var [selectedId, setSelectedId] = useState(null);
   var [checked, setChecked] = useState({});
   var [layout, setLayout] = useState('table');
@@ -61,6 +66,14 @@ export function ConnectionsPage(props) {
 
   var payload = normalizeConnections(resource.data);
   var connections = payload.connections || [];
+  useEffect(function () {
+    if (!resource.data) return undefined;
+    var tracked = trackClosed(activeRef.current, connections, closedRef.current);
+    activeRef.current = connections;
+    closedRef.current = tracked.closed;
+    var next = tracked.closed;
+    setClosedList(function (previous) { return (previous.length === next.length && previous.every(function (entry, index) { return entry.id === next[index].id; })) ? previous : next; });
+  }, [resource.data]);
   var needle = query.trim();
   var matches = filterMatcher(query, flags);
   var visible = needle ? connections.filter(function (entry) {
@@ -72,7 +85,14 @@ export function ConnectionsPage(props) {
       matches(entry.chains.join(' '));
   }) : connections;
 
-  visible = orderConnections(visible, netFilter, orderKey);
+  if (connTab === 'closed') {
+    var closedVisible = needle ? closedList.filter(function (entry) {
+      return matches(entry.host) || matches(entry.destinationIP) || matches(entry.rule) || matches(entry.rulePayload) || matches(entry.chains.join(' '));
+    }) : closedList;
+    visible = orderConnections(closedVisible, netFilter, orderKey);
+  } else {
+    visible = orderConnections(visible, netFilter, orderKey);
+  }
 
   var [confirmCloseAll, setConfirmCloseAll] = useState(false);
   function closeAll() {
@@ -169,6 +189,23 @@ export function ConnectionsPage(props) {
       createElement('div', { className: 'clash-proxy-list-filter' },
         createElement('span', { className: 'clash-proxy-connection-count' }, t('connTotals') + ' ' + connections.length),
         createElement(Segmented, {
+          small: true,
+          value: connTab,
+          options: [
+            { value: 'active', label: t('connTabActive') },
+            { value: 'closed', label: t('connTabClosed') + ' (' + closedSummary(closedList).count + ')' }
+          ],
+          onChange: setConnTab,
+          'data-clash-conn-tab': 'tab'
+        }),
+        connTab === 'closed' ? createElement(Button, {
+          small: true,
+          icon: 'trash',
+          label: t('connClearClosed'),
+          'data-clash-clear-closed': 'clear',
+          onClick: function () { closedRef.current = []; setClosedList([]); }
+        }) : null,
+        createElement(Segmented, {
           value: layout,
           options: [
             { value: 'table', label: t('connLayoutTable') },
@@ -203,7 +240,7 @@ export function ConnectionsPage(props) {
           variant: checkedIds.length ? 'danger' : undefined,
           disabled: !checkedIds.length,
           busy: closingBatch,
-          label: t('connCloseSelected') + (checkedIds.length ? ' (' + checkedIds.length + ')' : ''),
+          label: t('connCloseSelected') + (checkedIds.length ? ' (' + checkedIds.length + ')' : '') + (connTab === 'closed' ? ' · ' + t('connTabClosed') : ''),
           onClick: closeChecked
         })
       ),

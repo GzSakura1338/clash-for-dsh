@@ -28,6 +28,8 @@ const MARKERS = [
   ['flagChips(currentMember)', 'client/src/tabs/proxies.js', '迷你行能力位'],
   ['data-clash-locate', 'client/src/tabs/proxies.js', '定位当前节点'],
   ['data-clash-head-grid', 'client/src/tabs/proxy-head.js', '头卡组数标记', true],
+  ['data-clash-conn-tab', 'client/src/tabs/connections.js', '活动/已关闭切换'],
+  ['data-clash-clear-closed', 'client/src/tabs/connections.js', '清空已关闭'],
   ['data-clash-group-sort', 'client/src/tabs/proxies.js', '分组排序状态'],
   ['kvTitle', 'client/src/primitives.js', 'hover title on a key value row'],
   ['data-clash-egress-check', 'client/src/tabs/home.js', 'manual egress re-check button'],
