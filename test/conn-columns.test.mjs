@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  COLUMN_WIDTHS_KEY,
+  clampWidth,
+  readWidths,
+  widthOf,
+  writeWidths,
+  COLUMN_BOUNDS,
   CONN_COLUMNS, COLUMN_ORDER_KEY, COLUMN_VISIBILITY_KEY, columnIds, defaultOrder, defaultVisibility,
   isVisible, moveColumn, normalizeOrder, readOrder, readVisibility, resetColumns, toggleColumn,
   visibleColumns, visibleCount, writeColumns
@@ -82,4 +88,27 @@ test('writeColumns persists both keys and resetColumns restores the defaults', (
   const throwing = { getItem() { throw new Error('nope'); }, setItem() { throw new Error('nope'); } };
   assert.deepEqual(readVisibility(throwing), defaultVisibility());
   assert.equal(writeColumns(throwing, reset.visibility, reset.order), false);
+});
+
+test('column widths clamp into each column bounds and round trip', () => {
+  const memory = new Map();
+  const storage = {
+    getItem: (key) => (memory.has(key) ? memory.get(key) : null),
+    setItem: (key, value) => { memory.set(key, value); }
+  };
+  assert.equal(widthOf({}, 'host'), 220);
+  assert.equal(widthOf({ host: 500 }, 'host'), COLUMN_BOUNDS.host.max);
+  assert.equal(widthOf({ host: -5 }, 'host'), COLUMN_BOUNDS.host.min);
+  assert.equal(widthOf({ host: 'Bad' }, 'host'), 220);
+  assert.equal(clampWidth('nope', 300), null);
+  assert.deepEqual(readWidths(null), {});
+  const widths = { host: 300, download: 120, unknown: 40 };
+  assert.equal(writeWidths(storage, widths), true);
+  const stored = readWidths(storage);
+  assert.equal(stored.host, 300);
+  assert.equal(stored.download, 120);
+  assert.equal(stored.unknown, undefined);
+  const outOfRange = { getItem: () => JSON.stringify({ host: 1 }), setItem: () => {} };
+  const read = readWidths(outOfRange);
+  assert.equal(read.host, COLUMN_BOUNDS.host.min);
 });

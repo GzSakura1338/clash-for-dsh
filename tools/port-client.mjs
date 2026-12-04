@@ -2985,3 +2985,40 @@ export function speedCell(entry, key, t) {`, 1);
     fs.writeFileSync(file, text);
   }
 }
+
+// Resizable connection columns, persisted under `connection-table-widths`.
+{
+  const file = path.join(SRC, 'tabs', 'connections.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('data-clash-col-grip')) {
+    text = text.replace(
+      "import { sortBy, sortIndicator, toggleSorting } from '../lib/conn-sort.js';",
+      "import { sortBy, sortIndicator, toggleSorting } from '../lib/conn-sort.js';\nimport { clampWidth, readWidths, widthOf, writeWidths } from '../lib/conn-columns.js';");
+    text = text.replace(
+      "  var [sorting, setSorting] = useState(null);",
+      "  var [sorting, setSorting] = useState(null);\n  var [widths, setWidths] = useState({});\n  function columnWidth(id) { return widthOf(widths, id); }\n\n  function startResize(id, event) {\n    if (event && typeof event.preventDefault === 'function') event.preventDefault();\n    var startX = event && event.clientX !== undefined ? event.clientX : 0;\n    var from = columnWidth(id);\n    function move(moveEvent) {\n      var delta = (moveEvent && moveEvent.clientX !== undefined ? moveEvent.clientX : startX) - startX;\n      var next = Object.assign({}, widths);\n      next[id] = clampWidth(id, from + delta);\n      setWidths(next);\n    }\n    function stop() {\n      if (typeof window === 'undefined' || typeof window.removeEventListener !== 'function') return;\n      window.removeEventListener('mousemove', move);\n      window.removeEventListener('mouseup', stop);\n      setWidths(function (current) {\n        writeWidths(columnsStore.current, current);\n        return current;\n      });\n    }\n    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;\n    window.addEventListener('mousemove', move);\n    window.addEventListener('mouseup', stop);\n  }");
+    text = text.replace(
+      "    columnsStore.current = storage;\n    setColumns({ visibility: readVisibility(storage), order: readOrder(storage) });",
+      "    columnsStore.current = storage;\n    setColumns({ visibility: readVisibility(storage), order: readOrder(storage) });\n    setWidths(readWidths(storage));");
+    text = text.replace(
+      "                }, t(column.labelKey), indicator ? createElement('span', { className: 'clash-proxy-sort-mark' }, indicator) : null);",
+      "                }, t(column.labelKey), indicator ? createElement('span', { className: 'clash-proxy-sort-mark' }, indicator) : null,\n                createElement('span', {\n                  className: 'clash-proxy-col-grip',\n                  'data-clash-col-grip': column.id,\n                  onMouseDown: function (event) { if (event && typeof event.stopPropagation === 'function') event.stopPropagation(); startResize(column.id, event); }\n                }));");
+    text = text.replace(
+      "                  onClick: function () { toggleSort(column.id); }",
+      "                  style: { width: columnWidth(column.id) + 'px' },\n                  onClick: function () { toggleSort(column.id); }");
+    fs.writeFileSync(file, text);
+  }
+}
+
+// Copy: nothing new; the grips need only the shared pointer cursor CSS below.
+{
+  const file = path.join(SRC, 'css.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('clash-proxy-col-grip')) {
+    text = text.replace(
+      "export let PANEL_CSS = [\n",
+      "export let PANEL_CSS = [\n  '.clash-proxy-col-grip { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; cursor: col-resize; }',\n  '.clash-proxy-table th { position: relative; }',\n",
+      1);
+    fs.writeFileSync(file, text);
+  }
+}

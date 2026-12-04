@@ -41,6 +41,8 @@ const MARKERS = [
   ['liveEntry', 'client/src/lib/conn-detail.js', '详情跟随最新轮询', true],
   ['data-clash-sort', 'client/src/tabs/connections.js', '表头排序'],
   ['sortBy', 'client/src/lib/conn-sort.js', '列排序纯函数', true],
+  ['data-clash-col-grip', 'client/src/tabs/connections.js', '列宽拖拽手柄'],
+  ['connection-table-widths', 'client/src/lib/conn-columns.js', '列宽持久化键', true],
   ['kvTitle', 'client/src/primitives.js', 'hover title on a key value row'],
   ['data-clash-egress-check', 'client/src/tabs/home.js', 'manual egress re-check button'],
   ['openNodeMenu', 'client/src/tabs/proxies.js', '节点右键菜单'],

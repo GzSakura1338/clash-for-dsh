@@ -14,6 +14,7 @@ import { compileMatcher } from '../lib/filter.js';
 import { CONN_CHAIN_EMPTY, chainText, rateText, rateTotal, totalText } from '../lib/conn-view.js';
 import { liveEntry } from '../lib/conn-detail.js';
 import { sortBy, sortIndicator, toggleSorting } from '../lib/conn-sort.js';
+import { clampWidth, readWidths, widthOf, writeWidths } from '../lib/conn-columns.js';
 import { ConnDetail } from './conn-detail.js';
 import { closedSummary, trackClosed } from '../lib/conn-history.js';
 import { exportCsv } from '../lib/download.js';
@@ -39,6 +40,32 @@ export function ConnectionsPage(props) {
   var [selectedId, setSelectedId] = useState(null);
   var [detailId, setDetailId] = useState(null);
   var [sorting, setSorting] = useState(null);
+  var [widths, setWidths] = useState({});
+  function columnWidth(id) { return widthOf(widths, id); }
+
+  function startResize(id, event) {
+    if (event && typeof event.preventDefault === 'function') event.preventDefault();
+    var startX = event && event.clientX !== undefined ? event.clientX : 0;
+    var from = columnWidth(id);
+    function move(moveEvent) {
+      var delta = (moveEvent && moveEvent.clientX !== undefined ? moveEvent.clientX : startX) - startX;
+      var next = Object.assign({}, widths);
+      next[id] = clampWidth(id, from + delta);
+      setWidths(next);
+    }
+    function stop() {
+      if (typeof window === 'undefined' || typeof window.removeEventListener !== 'function') return;
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', stop);
+      setWidths(function (current) {
+        writeWidths(columnsStore.current, current);
+        return current;
+      });
+    }
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', stop);
+  }
   function toggleSort(field) { setSorting(function (previous) { return toggleSorting(previous, field); }); }
   var [checked, setChecked] = useState({});
   var [layout, setLayout] = useState('table');
@@ -64,6 +91,7 @@ export function ConnectionsPage(props) {
     try { storage = window.localStorage; } catch (error) { storage = null; }
     columnsStore.current = storage;
     setColumns({ visibility: readVisibility(storage), order: readOrder(storage) });
+    setWidths(readWidths(storage));
   }, []);
   var layoutLoaded = useRef(false);
   useEffect(function () {
@@ -381,8 +409,14 @@ export function ConnectionsPage(props) {
                   key: column.id,
                   className: column.className + (indicator ? ' is-sorted' : ''),
                   'data-clash-sort': column.id,
+                  style: { width: columnWidth(column.id) + 'px' },
                   onClick: function () { toggleSort(column.id); }
-                }, t(column.labelKey), indicator ? createElement('span', { className: 'clash-proxy-sort-mark' }, indicator) : null);
+                }, t(column.labelKey), indicator ? createElement('span', { className: 'clash-proxy-sort-mark' }, indicator) : null,
+                createElement('span', {
+                  className: 'clash-proxy-col-grip',
+                  'data-clash-col-grip': column.id,
+                  onMouseDown: function (event) { if (event && typeof event.stopPropagation === 'function') event.stopPropagation(); startResize(column.id, event); }
+                }));
               }),
               createElement('th', null, '')
             )

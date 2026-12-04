@@ -5,6 +5,7 @@
 
 export const COLUMN_VISIBILITY_KEY = 'connection-table-visibility';
 export const COLUMN_ORDER_KEY = 'connection-table-order';
+export const COLUMN_WIDTHS_KEY = 'connection-table-widths';
 
 export const CONN_COLUMNS = [
   { id: 'host', labelKey: 'connHost', className: 'clash-proxy-conn-host' },
@@ -21,6 +22,22 @@ export const CONN_COLUMNS = [
 ];
 
 export const DEFAULT_HIDDEN_COLUMNS = ['process', 'source', 'destination', 'network', 'type'];
+
+// Widths mirror the reference sizing model: a stored pixel size wins, clamped
+// into each column's own bounds (`resolveColumnSize` in connection-table.tsx).
+export const COLUMN_BOUNDS = {
+  host: { width: 220, min: 120, max: 420 },
+  rule: { width: 160, min: 90, max: 360 },
+  chains: { width: 160, min: 90, max: 360 },
+  upload: { width: 104, min: 72, max: 200 },
+  download: { width: 104, min: 72, max: 200 },
+  duration: { width: 88, min: 64, max: 180 },
+  process: { width: 140, min: 80, max: 320 },
+  source: { width: 150, min: 90, max: 320 },
+  destination: { width: 170, min: 90, max: 360 },
+  network: { width: 84, min: 64, max: 160 },
+  type: { width: 110, min: 70, max: 220 }
+};
 
 export function columnIds() {
   return CONN_COLUMNS.map((column) => column.id);
@@ -127,6 +144,46 @@ export function writeColumns(storage, visibility, order) {
   try {
     storage.setItem(COLUMN_VISIBILITY_KEY, JSON.stringify(visibility || defaultVisibility()));
     storage.setItem(COLUMN_ORDER_KEY, JSON.stringify(normalizeOrder(order)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clampWidth(id, value) {
+  const bounds = COLUMN_BOUNDS[id];
+  if (!bounds) return null;
+  const number = Number(value);
+  if (!isFinite(number)) return bounds.width;
+  return Math.min(bounds.max, Math.max(bounds.min, Math.round(number)));
+}
+
+export function widthOf(widths, id) {
+  const bounds = COLUMN_BOUNDS[id];
+  if (!bounds) return null;
+  const stored = widths && typeof widths === 'object' ? widths[id] : null;
+  return clampWidth(id, typeof stored === 'number' ? stored : bounds.width);
+}
+
+export function readWidths(storage, key = COLUMN_WIDTHS_KEY) {
+  const parsed = readRaw(storage, key);
+  const out = {};
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return out;
+  for (const id of columnIds()) {
+    if (typeof parsed[id] === 'number' && isFinite(parsed[id])) out[id] = clampWidth(id, parsed[id]);
+  }
+  return out;
+}
+
+export function writeWidths(storage, widths) {
+  if (!storage || typeof storage.setItem !== 'function') return false;
+  const out = {};
+  for (const id of columnIds()) {
+    const value = widthOf(widths, id);
+    if (value !== null) out[id] = value;
+  }
+  try {
+    storage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(out));
     return true;
   } catch {
     return false;
