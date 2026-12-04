@@ -5,6 +5,7 @@ import * as profiles from './ops/profile.js';
 import * as profileEdit from './ops/profile-edit.js';
 import * as control from './ops/control.js';
 import * as controlWrite from './ops/control-write.js';
+import * as providersOps from './ops/providers.js';
 import { logsOf, testProxy, diagnose } from './ops/diagnose.js';
 import { geoUpdate } from './ops/maintenance.js';
 import { tunnelsOf } from './ops/tunnels.js';
@@ -178,11 +179,19 @@ export class ClashProxyService {
   }
 
   async getRuleProviders() {
-    return control.ruleProvidersOf(await this.#ensureRunning());
+    return providersOps.ruleProvidersOf(await this.#ensureRunning());
   }
 
   async updateRuleProvider(name) {
-    return controlWrite.updateProviderOf(await this.#ensureRunning(), name);
+    return providersOps.updateProviderOf(await this.#ensureRunning(), name);
+  }
+
+  async getProxyProviders() {
+    return providersOps.proxyProvidersOf(await this.#ensureRunning());
+  }
+
+  async updateProxyProvider(name) {
+    return providersOps.updateProxyProviderOf(await this.#ensureRunning(), name);
   }
 
   async setMode(mode) {

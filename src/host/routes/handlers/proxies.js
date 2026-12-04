@@ -52,11 +52,20 @@ export const proxyRoutes = [
     },
   },
 
+  { method: 'GET', path: 'proxies/providers', timeoutMs: 30000, handler: ({ service }) => service.getProxyProviders() },
+  {
+    method: 'PUT',
+    path: 'proxies/providers/:name',
+    write: true,
+    timeoutMs: 30000,
+    handler: ({ service, params }) => service.updateProxyProvider(params.name),
+  },
   { method: 'GET', path: 'rules', timeoutMs: 30000, handler: ({ service }) => service.getRules() },
   { method: 'GET', path: 'rules/providers', timeoutMs: 30000, handler: ({ service }) => service.getRuleProviders() },
   {
     method: 'PUT',
     path: 'rules/providers/:name',
+    write: true,
     timeoutMs: 30000,
     handler: ({ service, params }) => service.updateRuleProvider(params.name),
   },

@@ -2,7 +2,7 @@
 
 任何实现改动必须先改本文件，再改代码；契约与代码不一致视为缺陷。
 
-## 5.1 HTTP 路由（实测 48 条）
+## 5.1 HTTP 路由（实测 50 条）
 
 前缀 `/dsh-clash-proxy/api`，全部返回 `{ok:true,data}` / `{ok:false,error:{code,message}}`，头固定 `cache-control:no-store`、`x-content-type-options:nosniff`、`x-dsh-clash-rev:<state rev>`。下表由 `src/host/routes/table.js` 导出，`ROUTES.length` 与行数一致（`test/api-surface.test.mjs` 断言）。
 
@@ -18,7 +18,7 @@
 | 8 | POST | `subscription` | ✓ | 15s |
 | 9 | POST | `subscription/refresh` | ✓ | 120s |
 | 10 | GET | `logs` | – | 10s |
-| 11 | POST | `core/update` | ✓ | 120s |
+| 11 | POST | `core/update` | – | 120s |
 | 12 | GET | `diagnose` | – | 30s |
 | 13 | GET | `profiles` | – | 15s |
 | 14 | POST | `profiles` | ✓ | 20s |
@@ -35,35 +35,37 @@
 | 25 | GET | `traffic` | – | 15s |
 | 26 | GET | `connections` | – | 20s |
 | 27 | POST | `connections/close` | ✓ | 20s |
-| 28 | GET | `rules` | – | 30s |
-| 29 | GET | `rules/providers` | – | 30s |
-| 30 | PUT | `rules/providers/:name` | ✓ | 30s |
-| 31 | POST | `rules/mode` | ✓ | 20s |
-| 32 | POST | `test` | ✓ | 60s |
-| 33 | POST | `geo/update` | ✓ | 60s |
-| 33b | POST | `egress/check` | — | 15s |
-| 34 | GET | `tunnels` | – | 10s |
-| 35 | GET | `system` | – | 5s |
-| 36 | GET | `network/ip` | – | 20s |
-| 37 | POST | `media/unlock` | ✓ | 60s |
-| 38 | POST | `backup` | ✓ | 30s |
-| 39 | GET | `backups` | – | 10s |
-| 40 | POST | `backups/restore` | ✓ | 30s |
-| 41 | GET | `backup` | – | 30s |
-| 42 | POST | `backup/restore` | ✓ | 60s |
-| 43 | GET | `webdav/auth` | – | 10s |
-| 44 | POST | `webdav/auth` | ✓ | 10s |
-| 45 | GET | `webdav/backups` | – | 30s |
-| 46 | POST | `backup/webdav` | ✓ | 60s |
-| 47 | POST | `backup/webdav/restore` | ✓ | 60s |
-
+| 28 | GET | `proxies/providers` | – | 30s |
+| 29 | PUT | `proxies/providers/:name` | ✓ | 30s |
+| 30 | GET | `rules` | – | 30s |
+| 31 | GET | `rules/providers` | – | 30s |
+| 32 | PUT | `rules/providers/:name` | ✓ | 30s |
+| 33 | POST | `rules/mode` | ✓ | 20s |
+| 34 | POST | `test` | ✓ | 60s |
+| 35 | POST | `geo/update` | – | 60s |
+| 36 | POST | `egress/check` | – | 15s |
+| 37 | GET | `tunnels` | – | 10s |
+| 38 | GET | `system` | – | 5s |
+| 39 | GET | `network/ip` | – | 20s |
+| 40 | POST | `media/unlock` | – | 60s |
+| 41 | POST | `backup` | – | 30s |
+| 42 | GET | `backups` | – | 10s |
+| 43 | POST | `backups/restore` | – | 30s |
+| 44 | GET | `backup` | – | 30s |
+| 45 | POST | `backup/restore` | – | 60s |
+| 46 | GET | `webdav/auth` | – | 10s |
+| 47 | POST | `webdav/auth` | – | 10s |
+| 48 | GET | `webdav/backups` | – | 30s |
+| 49 | POST | `backup/webdav` | – | 60s |
+| 50 | POST | `backup/webdav/restore` | – | 60s |
 
 ### 5.1.1 相对目标态的增量路由
 
-原始目标态 29 条（`status`…`diagnose`）之外的 18 条，随 UI 还原逐轮加入，语义如下：
+原始目标态 29 条（`status`…`diagnose`）之外的 21 条，随 UI 还原逐轮加入，语义如下：
 
 - `profiles` 子资源补齐：`POST profiles/reorder {uids}`（必须精确置换，`E_PROFILE_REORDER`）。
 - `rules/providers` 读 / `rules/providers/:name` 写：映射控制器 `/providers/rules`，名做 `encodeURIComponent`、空名 `E_CONFIG_VALUE`。
+- `proxies/providers` 读 / `proxies/providers/:name` 写：映射控制器 `/providers/proxies`，返回 `{name,type,count,updatedAt,traffic}`（`count` 为节点数，`traffic` 为 `subscriptionInfo` 的四字段，缺失为 `null`），名做 `encodeURIComponent`、空名 `E_CONFIG_VALUE`。
 - `core/update`：按 `config.binaryVersion` 下载内核并写 `binary.json`（120s）。
 - `geo/update`：控制器 `POST /configs/geo` 触发 geo 库重下。
 - `egress/check`：手动触发一次出口策略与运行时基线的比对，返回 `{aligned, drift, detail, changes}`；不持锁、不重启内核。

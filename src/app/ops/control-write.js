@@ -1,7 +1,6 @@
 import { selectProxy, getDelay } from '../../control/proxies.js';
 import { closeConnection, closeConnections } from '../../control/connections.js';
 import { setMode } from '../../control/rules.js';
-import { updateRuleProvider } from '../../control/providers.js';
 import { ClashProxyError } from '../../infra/errors.js';
 
 export function selectNode(engine, group, node) {
@@ -31,10 +30,6 @@ export function closeConnectionOf(engine, id) {
 
 export function closeSelectedOf(engine, ids) {
   return closeConnections(engine.client, ids);
-}
-
-export function updateProviderOf(engine, name) {
-  return updateRuleProvider(engine.client, name);
 }
 
 export function modeOf(engine, mode) {

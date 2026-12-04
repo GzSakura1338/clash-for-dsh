@@ -1208,15 +1208,19 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
 {
   const file = path.join(SRC, 'tabs/proxies.js');
   let text = fs.readFileSync(file, 'utf8');
-  if (!text.includes('TunnelsCard')) {
-    text = text.replace(
-      "import { Glyph, failedGroupIcons } from '../glyphs.js';",
-      "import { Glyph, failedGroupIcons } from '../glyphs.js';\nimport { TunnelsCard } from './tunnels-card.js';",
-    );
-    text = text.replace(
-      "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),",
-      "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),\n    createElement(TunnelsCard, { t: t, refreshToken: props.refreshToken }),",
-    );
+  if (!text.includes('createElement(TunnelsCard, {')) {
+    if (!text.includes("from './tunnels-card.js'")) {
+      text = text.replace(
+        "import { Glyph, failedGroupIcons } from '../glyphs.js';",
+        "import { Glyph, failedGroupIcons } from '../glyphs.js';\nimport { TunnelsCard } from './tunnels-card.js';",
+      );
+    }
+    if (!text.includes('createElement(TunnelsCard, {')) {
+      text = text.replace(
+        "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),",
+        "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),\n    createElement(TunnelsCard, { t: t, refreshToken: props.refreshToken }),",
+      );
+    }
   }
   fs.writeFileSync(file, text);
 }
@@ -2834,5 +2838,66 @@ export function speedCell(entry, key, t) {`, 1);
     text = text.replace('    "connProcess": "Process",',
       '    "connProcess": "Process",\n    "connSource": "Source",\n    "connDestination": "Destination",\n    "connType": "Type",\n    "connColumns": "Columns",\n    "connColumnReset": "Reset columns",\n    "connColumnUp": "Move up",\n    "connColumnDown": "Move down",', 1);
     fs.writeFileSync(file, text);
+  }
+}
+
+// Final pass: the tunnels card must survive the head-state rewrite of the
+// ProxyHead line, otherwise a second porter run silently drops it.
+{
+  const file = path.join(SRC, 'tabs', 'proxies.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('createElement(TunnelsCard, {')) {
+    const wired = "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map, headOf: headOf, onFocus: focusOn, focusedName: focusGroup }),";
+    const legacy = "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),";
+    const anchor = text.includes(wired) ? wired : legacy;
+    if (text.includes(anchor)) {
+      text = text.replace(anchor, anchor + "\n    createElement(TunnelsCard, { t: t, refreshToken: props.refreshToken }),");
+      fs.writeFileSync(file, text);
+    }
+  }
+}
+
+// Proxies page: subscription providers (the reference's provider button).
+{
+  const file = path.join(SRC, 'tabs', 'proxies.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('ProxyProvidersCard')) {
+    text = text.replace(
+      "import { ProxyHead } from './proxy-head.js';",
+      "import { ProxyHead } from './proxy-head.js';\nimport { ProxyProvidersCard } from './proxy-providers.js';",
+    );
+    const wired = "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map, headOf: headOf, onFocus: focusOn, focusedName: focusGroup }),";
+    const legacy = "    createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map }),";
+    const anchor = text.includes(wired) ? wired : legacy;
+    if (text.includes(anchor)) {
+      text = text.replace(anchor, anchor + "\n    createElement(ProxyProvidersCard, { t: t, lang: props.lang, refreshToken: props.refreshToken }),");
+    }
+    fs.writeFileSync(file, text);
+  }
+}
+
+// Copy for the proxy provider card.
+{
+  const file = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('cardProviders')) {
+    text = text.replace('"cardTunnels": "隧道",',
+      '"cardProviders": "订阅提供者",\n    "cardProvidersHint": "运行配置中的 proxy-providers",\n    "providerUpdate": "更新",\n    "providerUpdateAll": "全部更新",\n    "providerUpdated": "已更新",\n    "providerFailed": "更新失败",\n    "providerNodes": "个节点",\n    "providerNone": "没有订阅提供者",\n    "cardTunnels": "隧道",');
+    text = text.replace('"cardTunnels": "Tunnels",',
+      '"cardProviders": "Proxy providers",\n    "cardProvidersHint": "proxy-providers of the running config",\n    "providerUpdate": "Update",\n    "providerUpdateAll": "Update all",\n    "providerUpdated": "Updated",\n    "providerFailed": "Update failed",\n    "providerNodes": "nodes",\n    "providerNone": "no proxy providers configured",\n    "cardTunnels": "Tunnels",');
+    fs.writeFileSync(file, text);
+  }
+}
+
+// Smoke markers for the proxy provider card.
+{
+  const file = path.join(SRC, 'tabs', 'proxies.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('createElement(ProxyProvidersCard, {')) {
+    const anchor = "    createElement(TunnelsCard, { t: t, refreshToken: props.refreshToken }),";
+    if (text.includes(anchor)) {
+      text = text.replace(anchor, "    createElement(ProxyProvidersCard, { t: t, lang: props.lang, refreshToken: props.refreshToken }),\n" + anchor);
+      fs.writeFileSync(file, text);
+    }
   }
 }

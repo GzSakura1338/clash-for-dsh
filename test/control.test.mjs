@@ -6,7 +6,7 @@ import { ControllerClient } from '../src/control/client.js';
 import { getVersion } from '../src/control/version.js';
 import { getProxies, selectProxy, getDelay } from '../src/control/proxies.js';
 import { getRules, setMode } from '../src/control/rules.js';
-import { getRuleProviders, updateRuleProvider } from '../src/control/providers.js';
+import { getRuleProviders, getProxyProviders, updateProxyProvider, updateRuleProvider } from '../src/control/providers.js';
 import { attachRates, getConnections, closeConnection, closeConnections } from '../src/control/connections.js';
 import { getTraffic } from '../src/control/traffic.js';
 import { getConfigs, patchConfigs, updateGeo } from '../src/control/configs.js';
@@ -220,6 +220,43 @@ test('ports are probed and picked from the scan window', async () => {
     assert.equal(await isPortFree(free), true);
   } finally {
     await new Promise((resolve) => probe.close(resolve));
+  }
+});
+
+test('proxy providers expose node counts and subscription traffic', async () => {
+  const fake = await startFakeController(({ method, url }) => {
+    if (method === 'GET' && url === '/providers/proxies') {
+      return {
+        body: {
+          providers: {
+            'air-sub': {
+              name: 'air-sub',
+              vehicleType: 'HTTP',
+              updatedAt: '2026-02-02T00:00:00Z',
+              proxies: [{ name: 'a' }, { name: 'b' }, { name: 'c' }],
+              subscriptionInfo: { Upload: 1024, Download: 2048, Total: 1048576, Expire: 1767225600 },
+            },
+            local: { name: 'local', vehicleType: 'Inline', proxies: [] },
+          },
+        },
+      };
+    }
+    if (method === 'PUT' && url === '/providers/proxies/air-sub') return { body: {} };
+  });
+
+  try {
+    const client = new ControllerClient({ baseUrl: fake.baseUrl, secret: 'secret' });
+    const providers = await getProxyProviders(client);
+    assert.deepEqual(providers.items.map((item) => item.name), ['air-sub', 'local']);
+    assert.equal(providers.items[0].count, 3);
+    assert.deepEqual(providers.items[0].traffic, { upload: 1024, download: 2048, total: 1048576, expire: 1767225600 });
+    assert.equal(providers.items[1].count, 0);
+    assert.equal(providers.items[1].traffic, null);
+    const updated = await updateProxyProvider(client, 'air-sub');
+    assert.equal(updated.name, 'air-sub');
+    await assert.rejects(() => updateProxyProvider(client, ''), (err) => err.code === 'E_CONFIG_VALUE');
+  } finally {
+    await fake.close();
   }
 });
 

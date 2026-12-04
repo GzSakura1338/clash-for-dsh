@@ -20,6 +20,7 @@ import { compileMatcher } from '../lib/filter.js';
 import { matchNode } from '../lib/node-filter.js';
 import { flagChips } from '../groups.js';
 import { ProxyHead } from './proxy-head.js';
+import { ProxyProvidersCard } from './proxy-providers.js';
 export function groupNodeDelay(overlay, groupName, node) {
   var bucket = overlay[groupName];
   if (bucket && bucket[node.name] !== undefined) return bucket[node.name];
@@ -468,6 +469,8 @@ export function ProxiesPage(props) {
         onClick: function () { setAllGroups(false); } })
     ),
     createElement(ProxyHead, { t: t, lang: props.lang, groups: groups, map: map, headOf: headOf, onFocus: focusOn, focusedName: focusGroup }),
+    createElement(ProxyProvidersCard, { t: t, lang: props.lang, refreshToken: props.refreshToken }),
+    createElement(TunnelsCard, { t: t, refreshToken: props.refreshToken }),
     nodeMenu ? createElement('div', {
       className: 'clash-proxy-node-menu',
       style: { left: nodeMenu.x + 'px', top: nodeMenu.y + 'px' },

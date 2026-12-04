@@ -1,7 +1,6 @@
 import { getVersion } from '../../control/version.js';
 import { getProxies } from '../../control/proxies.js';
 import { getRules } from '../../control/rules.js';
-import { getRuleProviders } from '../../control/providers.js';
 import { attachRates, getConnections } from '../../control/connections.js';
 import { getTraffic } from '../../control/traffic.js';
 import { urlHost } from '../../infra/log.js';
@@ -88,10 +87,6 @@ export async function connectionsOf(engine) {
   RATE_MEMO.set(engine, { at: now, byId });
   return { ...snapshot, items };
 }
-export function ruleProvidersOf(engine) {
-  return getRuleProviders(engine.client);
-}
-
 export function rulesOf(engine) {
   return getRules(engine.client);
 }
