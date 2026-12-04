@@ -155,16 +155,26 @@ export function Input(props) {
   });
 }
 
+function textareaData(props) {
+  var out = {};
+  Object.keys(props || {}).forEach(function (key) {
+    if (key.indexOf('data-') === 0) out[key] = props[key];
+  });
+  return out;
+}
+
 export function Textarea(props) {
-  return createElement('textarea', {
+  return createElement('textarea', Object.assign(textareaData(props), {
     className: cx('clash-proxy-textarea', props.className),
     value: props.value === undefined || props.value === null ? '' : props.value,
     placeholder: props.placeholder,
     'aria-label': props.ariaLabel,
     disabled: props.disabled ? true : undefined,
     onChange: props.onChange,
+    rows: props.rows,
+    readOnly: props.readOnly ? true : undefined,
     spellCheck: false
-  });
+  }));
 }
 
 export function Select(props) {

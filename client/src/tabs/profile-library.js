@@ -9,6 +9,7 @@ import { Button, Card, Chip, EmptyState, Input, Loading, Segmented, Select, Stat
 import { normalizeError } from './../normalize.js';
 import { formatAge, formatBytes, formatTime } from './../text.js';
 import { usageText } from './../lib/usage.js';
+import { copyText } from './../lib/clipboard.js';
 
 export const LIBRARY_STYLE_ID = 'clash-proxy-library-styles';
 export const TYPE_LABELS = {
@@ -76,6 +77,24 @@ export function ProfileLibraryPage(props) {
   const [davAuth, setDavAuth] = useState({ username: '', password: '' });
   const [davName, setDavName] = useState('');
   const [davNames, setDavNames] = useState([]);
+  const [runtime, setRuntime] = useState(null);
+  const [runtimeError, setRuntimeError] = useState(null);
+  const [runtimeBusy, setRuntimeBusy] = useState(false);
+
+  function loadRuntime() {
+    setRuntimeBusy(true);
+    apiGet('/runtime/config')
+      .then((data) => { setRuntime(data); setRuntimeError(null); return null; })
+      .catch((err) => setRuntimeError(err))
+      .finally(() => setRuntimeBusy(false));
+  }
+
+  function copyRuntime() {
+    if (!runtime || !runtime.text) return;
+    copyText(runtime.text)
+      .then(() => notice('success', say('已复制运行时配置', 'runtime config copied')))
+      .catch((err) => notice('error', normalizeError(err).message));
+  }
   const backupInput = useRef(null);
 
   function exportBackup() {
@@ -596,6 +615,47 @@ export function ProfileLibraryPage(props) {
     })
   );
 
+  const runtimeCard = createElement(Card, {
+    title: say('运行时配置', 'runtime config'),
+    subtitle: say('内核实际加载的 YAML，只读', 'the YAML the kernel actually loaded, read-only'),
+    icon: 'rules',
+    className: 'clash-proxy-lib-runtime',
+    actions: createElement('div', { className: 'clash-proxy-page-actions' },
+      createElement(Button, {
+        small: true,
+        variant: 'ghost',
+        icon: 'refresh',
+        label: say('加载', 'load'),
+        busy: runtimeBusy,
+        'data-clash-runtime-load': '1',
+        onClick: loadRuntime
+      }),
+      runtime && runtime.text ? createElement(Button, {
+        small: true,
+        variant: 'ghost',
+        icon: 'copy',
+        label: say('复制', 'copy'),
+        'data-clash-runtime-copy': '1',
+        onClick: copyRuntime
+      }) : null
+    )
+  },
+    runtimeError ? createElement('div', { className: 'clash-proxy-lib-sub' }, runtimeError.code + ': ' + runtimeError.message) : null,
+    runtime && runtime.exists === false
+      ? createElement('div', { className: 'clash-proxy-lib-sub' }, say('运行时配置还没生成，启动内核后即可查看。', 'no runtime config yet; start the kernel first.'))
+      : null,
+    runtime && runtime.text ? createElement('div', { className: 'clash-proxy-lib-sub' },
+      String(runtime.lines) + ' ' + say('行', 'lines') + ' · ' + formatBytes(runtime.bytes) + ' · ' + (runtime.updatedAt ? formatTime(runtime.updatedAt) : '—')) : null,
+    runtime && runtime.text ? createElement(Textarea, {
+      className: 'clash-proxy-lib-paste clash-proxy-lib-runtime-text',
+      'data-clash-runtime-text': '1',
+      readOnly: true,
+      rows: 12,
+      value: runtime.text,
+      onChange: function () {}
+    }) : null
+  );
+
   const errorBanner = error ? createElement(Card, {
     title: say('操作失败', 'operation failed'),
     icon: 'shield'
@@ -609,6 +669,7 @@ export function ProfileLibraryPage(props) {
     subscriptionCard,
     listCard,
     createCard,
+    runtimeCard,
     backupCard
   );
 }

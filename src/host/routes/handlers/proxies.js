@@ -97,5 +97,6 @@ export const geoRoutes = [
 ];
 
 export const tunnelRoutes = [
-  { method: 'GET', path: 'tunnels', timeoutMs: 10000, handler: ({ service }) => service.getTunnels() }
+  { method: 'GET', path: 'tunnels', timeoutMs: 10000, handler: ({ service }) => service.getTunnels() },
+  { method: 'GET', path: 'runtime/config', timeoutMs: 10000, handler: ({ service }) => service.getRuntimeConfig() },
 ];

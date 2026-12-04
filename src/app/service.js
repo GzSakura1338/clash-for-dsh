@@ -9,6 +9,7 @@ import * as providersOps from './ops/providers.js';
 import { logsOf, testProxy, diagnose } from './ops/diagnose.js';
 import { geoUpdate } from './ops/maintenance.js';
 import { tunnelsOf } from './ops/tunnels.js';
+import { runtimeConfigOf } from './ops/runtime.js';
 import { writeBackup } from './ops/backup.js';
 import { listBackups, restoreBackupFile } from './ops/backup-files.js';
 import { webdavDownload, webdavUpload, webdavList } from './ops/webdav.js';
@@ -268,6 +269,10 @@ export class ClashProxyService {
 
   async getTunnels() {
     return tunnelsOf(this.#deps);
+  }
+
+  async getRuntimeConfig() {
+    return runtimeConfigOf(this.#deps);
   }
 
   async testProxy(body) {

@@ -3022,3 +3022,18 @@ export function speedCell(entry, key, t) {`, 1);
     fs.writeFileSync(file, text);
   }
 }
+
+// Textarea passthrough: the runtime viewer needs readOnly and data-* hooks.
+{
+  const file = path.join(SRC, 'primitives.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('props.readOnly')) {
+    text = text.replace(
+      "export function Textarea(props) {\n  return createElement('textarea', {",
+      "function textareaData(props) {\n  var out = {};\n  Object.keys(props || {}).forEach(function (key) {\n    if (key.indexOf('data-') === 0) out[key] = props[key];\n  });\n  return out;\n}\n\nexport function Textarea(props) {\n  return createElement('textarea', Object.assign(textareaData(props), {");
+    text = text.replace(
+      "    onChange: props.onChange,\n    spellCheck: false\n  });\n}",
+      "    onChange: props.onChange,\n    rows: props.rows,\n    readOnly: props.readOnly ? true : undefined,\n    spellCheck: false\n  }));\n}");
+    fs.writeFileSync(file, text);
+  }
+}

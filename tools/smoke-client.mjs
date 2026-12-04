@@ -303,6 +303,7 @@ if (!bundle.includes('data-clash-provider-all')) failures.push('proxy provider u
 if (!bundle.includes('data-clash-conn-detail')) failures.push('connection detail panel missing');
 if (!bundle.includes('data-clash-sort')) failures.push('connection header sorting missing');
 if (!bundle.includes('data-clash-col-grip')) failures.push('column resize grips missing');
+if (!bundle.includes('data-clash-runtime-load')) failures.push('runtime config viewer missing');
 if (!view.classes.has('clash-proxy-rail') || !view.classes.has('clash-proxy-main')) failures.push('shell layout classes missing');
 if (view.text.indexOf('Clash Verge') < 0) failures.push('brand text missing');
 if (!bundle.includes('clash-proxy-lib-row')) failures.push('profile library page missing from the bundle');
