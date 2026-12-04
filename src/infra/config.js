@@ -63,7 +63,7 @@ export const Config = z.object({
   ipv6: z.boolean().default(DEFAULTS.ipv6),
   unifiedDelay: z.boolean().default(DEFAULTS.unifiedDelay),
   testUrl: z.string().default(DEFAULTS.testUrl),
-  testSites: z.array(z.object({ name: z.string(), url: z.string() })).default(() => [...DEFAULTS.testSites]),
+  testSites: z.array(z.object({ name: z.string(), url: z.string() })).default([...DEFAULTS.testSites]),
 });
 
 export const EDITABLE_FIELDS = Object.freeze([

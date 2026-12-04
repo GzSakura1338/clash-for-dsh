@@ -6,7 +6,7 @@ import { ClashProxyError, errorCode, errorDetail, ERROR_CODES } from '../src/inf
 import { newUid, isUid, UID_RE } from '../src/infra/ids.js';
 import { writeAtomic, readText, readJson, writeJson, sha256 } from '../src/infra/fs-atomic.js';
 import { parseYaml, stringifyYaml, parseYamlOr } from '../src/infra/yaml.js';
-import { DEFAULTS, EDITABLE_FIELDS } from '../src/infra/config.js';
+import { Config, DEFAULTS, EDITABLE_FIELDS } from '../src/infra/config.js';
 import { normalizeConfig, validatePatch } from '../src/infra/normalize.js';
 import { dataPaths, expandHomePath } from '../src/infra/paths.js';
 import { tmpPaths } from './helpers.mjs';
@@ -86,6 +86,15 @@ test('normalizeConfig fills defaults and clamps numbers', () => {
   assert.deepEqual(cfg.noProxyExtra, ['a.com', 'b.com']);
   assert.equal(cfg.healthIntervalMs, 10000);
   assert.deepEqual(normalizeConfig(null).clashMode, 'rule');
+});
+
+test('the schema accepts an empty config and isolates array defaults', () => {
+  const first = Config({});
+  assert.equal(first.testSites.length, 4);
+  assert.equal(first.autoStart, true);
+  first.testSites.push({ name: 'X', url: 'https://x.test' });
+  assert.equal(Config({}).testSites.length, 4, 'a resolved config must not leak into the next one');
+  assert.equal(DEFAULTS.testSites.length, 4, 'DEFAULTS must stay frozen');
 });
 
 test('validatePatch rejects unknown fields and invalid values', () => {
