@@ -44,6 +44,7 @@ Clash for dsh/
 ├── docs/DETAIL.md        # 插件详情页文档（中文为主）
 ├── docs/backend-refactor/ # 后端重构设计文档（00 索引 … 08 迁移批次）
 ├── docs/preview/         # 截图目录（legacy/ 为重构前记录，现状图待补）
+├── docs/remaining-gaps.md # 与 Clash Verge 的差距清单（含环境性限制）
 ├── icon.svg              # 原创图标（36×36 viewBox，透明底）
 ├── README.md             # 本文件（用户向说明）
 ├── DESIGN.md             # 设计文档 + P0 冒烟测试记录（开发参考，不随 npm 打包）
