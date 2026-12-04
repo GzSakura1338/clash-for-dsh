@@ -3,6 +3,10 @@
 
 import { createElement } from './react.js';
 export let PANEL_CSS = [
+  '.clash-proxy-conn-detail-body { display: flex; flex-direction: column; gap: 2px; padding: 4px 12px 10px; font-size: 12px; }',
+  '.clash-proxy-conn-detail-row { display: flex; gap: 8px; }',
+  '.clash-proxy-conn-detail-label { flex: 0 0 88px; color: var(--clash-text-3); }',
+  '.clash-proxy-conn-detail-value { flex: 1; min-width: 0; word-break: break-all; font-variant-numeric: tabular-nums; }',
   '.clash-proxy-column-panel { position: absolute; top: 38px; right: 0; z-index: 5; display: flex; flex-direction: column; gap: 4px; width: 200px; padding: 8px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--background-color); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }',
   '.clash-proxy-column-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }',
   '.clash-proxy-column-name { display: flex; align-items: center; gap: 6px; flex: 1; cursor: pointer; }',

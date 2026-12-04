@@ -300,6 +300,7 @@ if (!bundle.includes('coreReady')) failures.push('core ready state missing');
 if (!bundle.includes('data-clash-provider')) failures.push('rule providers card missing');
 if (!bundle.includes('data-clash-proxy-provider')) failures.push('proxy providers card missing');
 if (!bundle.includes('data-clash-provider-all')) failures.push('proxy provider update-all control missing');
+if (!bundle.includes('data-clash-conn-detail')) failures.push('connection detail panel missing');
 if (!view.classes.has('clash-proxy-rail') || !view.classes.has('clash-proxy-main')) failures.push('shell layout classes missing');
 if (view.text.indexOf('Clash Verge') < 0) failures.push('brand text missing');
 if (!bundle.includes('clash-proxy-lib-row')) failures.push('profile library page missing from the bundle');

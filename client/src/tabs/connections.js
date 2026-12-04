@@ -12,6 +12,8 @@ import { apiGet, apiPost } from '../transport.js';
 import { orderConnections } from '../lib/ordering.js';
 import { compileMatcher } from '../lib/filter.js';
 import { CONN_CHAIN_EMPTY, chainText, rateText, rateTotal, totalText } from '../lib/conn-view.js';
+import { liveEntry } from '../lib/conn-detail.js';
+import { ConnDetail } from './conn-detail.js';
 import { closedSummary, trackClosed } from '../lib/conn-history.js';
 import { exportCsv } from '../lib/download.js';
 import { CONN_COLUMNS, defaultVisibility, isVisible, moveColumn, readOrder, readVisibility, resetColumns, toggleColumn, visibleColumns, writeColumns } from '../lib/conn-columns.js';
@@ -34,6 +36,7 @@ export function ConnectionsPage(props) {
   var activeRef = useRef([]);
   var closedRef = useRef([]);
   var [selectedId, setSelectedId] = useState(null);
+  var [detailId, setDetailId] = useState(null);
   var [checked, setChecked] = useState({});
   var [layout, setLayout] = useState('table');
   var [columns, setColumns] = useState(null);
@@ -187,10 +190,20 @@ export function ConnectionsPage(props) {
 
   function selectRow(id) {
     setSelectedId(function (previous) { return previous === id ? null : id; });
+    setDetailId(function (previous) { return previous === id ? null : id; });
   }
 
   return createElement(Fragment, null,
     createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),
+    createElement(ConnDetail, {
+      t: t,
+      entry: liveEntry(visible.filter(function (entry) { return entry.id === detailId; })[0] || null, connections),
+      nowMs: nowMs,
+      closed: connTab === 'closed',
+      closing: closingId === detailId,
+      onClose: function () { setDetailId(null); },
+      onCloseConnection: function (id) { closeOne(id); setDetailId(null); }
+    }),
     createElement(Card, { flush: true, tight: true, className: 'clash-proxy-connections-card' },
       createElement('div', { className: 'clash-proxy-page-actions clash-proxy-connection-actions' },
         createElement(Button, { small: true, icon: 'download', label: t('exportConnections'), onClick: function () {

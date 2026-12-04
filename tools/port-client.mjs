@@ -2901,3 +2901,53 @@ export function speedCell(entry, key, t) {`, 1);
     }
   }
 }
+
+// Connection detail panel: the reference keeps the panel live and lists every
+// metadata field, so the open row is re-read from the latest poll.
+{
+  const file = path.join(SRC, 'tabs', 'connections.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('ConnDetail')) {
+    text = text.replace(
+      "import { CONN_CHAIN_EMPTY, chainText, rateText, rateTotal, totalText } from '../lib/conn-view.js';",
+      "import { CONN_CHAIN_EMPTY, chainText, rateText, rateTotal, totalText } from '../lib/conn-view.js';\nimport { liveEntry } from '../lib/conn-detail.js';\nimport { ConnDetail } from './conn-detail.js';",
+    );
+    text = text.replace(
+      "  var [selectedId, setSelectedId] = useState(null);",
+      "  var [selectedId, setSelectedId] = useState(null);\n  var [detailId, setDetailId] = useState(null);",
+    );
+    text = text.replace(
+      "    createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),\n    createElement(Card, { flush: true, tight: true, className: 'clash-proxy-connections-card' },",
+      "    createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),\n    createElement(ConnDetail, {\n      t: t,\n      entry: liveEntry(visible.filter(function (entry) { return entry.id === detailId; })[0] || null, connections),\n      nowMs: nowMs,\n      closed: connTab === 'closed',\n      closing: closingId === detailId,\n      onClose: function () { setDetailId(null); },\n      onCloseConnection: function (id) { closeOne(id); setDetailId(null); }\n    }),\n    createElement(Card, { flush: true, tight: true, className: 'clash-proxy-connections-card' },",
+    );
+    text = text.replace(
+      "  function selectRow(id) {\n    setSelectedId(function (previous) { return previous === id ? null : id; });\n  }",
+      "  function selectRow(id) {\n    setSelectedId(function (previous) { return previous === id ? null : id; });\n    setDetailId(function (previous) { return previous === id ? null : id; });\n  }",
+    );
+    fs.writeFileSync(file, text);
+  }
+}
+
+// Connection detail panel: CSS and copy.
+{
+  const file = path.join(SRC, 'css.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('clash-proxy-conn-detail-row')) {
+    text = text.replace("export let PANEL_CSS = [\n",
+      "export let PANEL_CSS = [\n  '.clash-proxy-conn-detail-body { display: flex; flex-direction: column; gap: 2px; padding: 4px 12px 10px; font-size: 12px; }',\n  '.clash-proxy-conn-detail-row { display: flex; gap: 8px; }',\n  '.clash-proxy-conn-detail-label { flex: 0 0 88px; color: var(--clash-text-3); }',\n  '.clash-proxy-conn-detail-value { flex: 1; min-width: 0; word-break: break-all; font-variant-numeric: tabular-nums; }',\n", 1);
+    fs.writeFileSync(file, text);
+  }
+}
+
+// Copy for the connection detail panel.
+{
+  const file = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('"connDetail"')) {
+    text = text.replace('    "connColumns": "列",',
+      '    "connDetail": "连接详情",\n    "connColumns": "列",');
+    text = text.replace('    "connColumns": "Columns",',
+      '    "connDetail": "Connection detail",\n    "connColumns": "Columns",');
+    fs.writeFileSync(file, text);
+  }
+}
