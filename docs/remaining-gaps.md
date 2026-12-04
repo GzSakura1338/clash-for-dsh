@@ -18,8 +18,8 @@
 
 | 现状 | 差距 | 落点 |
 | --- | --- | --- |
-| 11 列定义、默认显示 6 列、显隐 + 上/下移 + 重置、localStorage 持久化 | Verge 用拖拽排序（`@dnd-kit`）并持久化列宽 `connection-table-widths` | `client/src/lib/conn-columns.js` 已有 `moveColumn`；拖拽与列宽未做 |
-| 行点击仅选中 + 「关闭」按钮 | Verge 的 `connection-detail.tsx` 是**实时详情面板**：活连接跟随刷新、规则目标可点、可关闭 | `client/src/tabs/connections.js` 无详情面板 |
+| 11 列定义、默认显示 6 列、显隐 + 上/下移 + 重置、点表头三态排序（升/降/取消）、拖拽改列宽并持久化（`connection-table-widths`）、localStorage 持久化 | Verge 用 `@dnd-kit` 做列位置拖拽；我们用上/下移按钮，行为等价 | `client/src/lib/conn-columns.js`（`moveColumn`/`clampWidth`）、`client/src/lib/conn-sort.js` |
+| 行点击打开**实时详情面板**（跟随轮询刷新、可关闭该连接） | Verge 的详情面板还可点规则目标跳转规则页 | `client/src/lib/conn-detail.js`、`client/src/tabs/conn-detail.js` |
 | 速率列显示 `MB/s` + 累计量 | Verge 的 `formatConnectionTraffic` 用 `toPrecision(3)`（`1.23 MB`），我们固定一位小数 | `client/src/lib/conn-view.js` 的 `rateText`/`totalText` |
 | 已关闭连接最多留 500 条、可清空 | Verge 无此历史（只有活动连接） | 自研增补，不属还原缺口 |
 
@@ -27,7 +27,7 @@
 
 | 现状 | 差距 | 落点 |
 | --- | --- | --- |
-| 分组卡片：定位当前节点、排序三态、显示协议、分组测速地址、筛选（含 `delay>500` / `type=trojan` 语法）、节点菜单（切换/测速/复制）、展开全部 | Verge 的 `provider-button.tsx`：**代理提供者面板**（列出每个 provider 的流量、到期日、更新时间，支持单个/全部更新） | 后端只有 `src/control/providers.js` 的 `getRuleProviders`/`updateRuleProvider`；`/providers/proxies` 与 `PUT /providers/proxies/:name` 未接 |
+| 分组卡片：定位当前节点、排序三态、显示协议、分组测速地址、筛选（含 `delay>500` / `type=trojan` 语法）、节点菜单（切换/测速/复制）、展开全部；顶部 **订阅提供者卡片**（节点数/流量/更新时间 + 单个/全部更新） | Verge 的提供者项还显示到期日（`parseExpire`） | `client/src/tabs/proxy-providers.js`；后端 `GET proxies/providers`、`PUT proxies/providers/:name` |
 | 节点行渲染 `udp/xudp/tfo/mptcp/smux` 真实能力位 | Verge 还渲染节点延迟历史条 | 未做 |
 | 无代理链（chain）配置 | Verge 有 proxy chain 模式（`getRuntimeProxyChainConfig`） | 未做 |
 | 分组 UDP 开关为禁用占位（`data-clash-udp="unsupported"`） | mihomo 控制面不提供分组级 UDP 开关，属上游限制 | 保持占位并带 `title` 说明 |
@@ -75,7 +75,7 @@
 
 ## 九、验证基线
 
-- `node --test test/*.test.mjs` → 279 例（277 通过、2 跳过；`DSH_ITEST=1` 另跑真实内核端到端）
+- `node --test test/*.test.mjs` → 290 例（288 通过、2 跳过；`DSH_ITEST=1` 另跑真实内核端到端）
 - `node tools/check-structure.mjs src --strict` → 无违规（86 文件 5592 行、注释 0.2%、最大 337 行 `app/startup.js`）
 - `node tools/xref-check.mjs` → 60 个错误码与 HTTP 映射一一对齐
 - `node tools/smoke-client.mjs` → 9 页渲染 + 槽位注册 + 交互回链
