@@ -17,15 +17,26 @@ export function attachRates(items, previous, nowMs) {
 export async function getConnections(client) {
   const data = await client.get('/connections');
   const raw = Array.isArray(data?.connections) ? data.connections : [];
-  const items = raw.map((entry) => ({
-    id: String(entry.id || ''),
-    host: String(entry.metadata?.host || entry.metadata?.destinationIP || ''),
-    rule: String(entry.rule || ''),
-    chains: Array.isArray(entry.chains) ? entry.chains.map(String) : [],
-    download: Number(entry.download || 0),
-    upload: Number(entry.upload || 0),
-    start: String(entry.start || ''),
-  }));
+  const items = raw.map((entry) => {
+    const meta = entry.metadata && typeof entry.metadata === 'object' ? entry.metadata : {};
+    return {
+      id: String(entry.id || ''),
+      host: String(meta.host || meta.destinationIP || ''),
+      rule: String(entry.rule || ''),
+      rulePayload: entry.rulePayload === undefined || entry.rulePayload === null ? '' : String(entry.rulePayload),
+      chains: Array.isArray(entry.chains) ? entry.chains.map(String) : [],
+      download: Number(entry.download || 0),
+      upload: Number(entry.upload || 0),
+      start: String(entry.start || ''),
+      network: String(meta.network || ''),
+      type: String(meta.type || ''),
+      sourceIP: String(meta.sourceIP || ''),
+      sourcePort: Number(meta.sourcePort || 0),
+      destinationIP: String(meta.destinationIP || ''),
+      destinationPort: Number(meta.destinationPort || 0),
+      processPath: String(meta.processPath || ''),
+    };
+  });
   return { total: items.length, items };
 }
 

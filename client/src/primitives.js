@@ -219,12 +219,22 @@ export function MonoPath(props) {
 export function Loading(props) {
   return createElement('div', { className: 'clash-proxy-loading' },
     createElement('span', { className: 'clash-proxy-spinner', 'aria-hidden': 'true' }),
-    createElement('span', null, props.text || props.t('loading'))
+    createElement('span', null, props.text || props.label || (typeof props.t === 'function' ? props.t('loading') : ''))
   );
 }
 
 export function EmptyState(props) {
-  return createElement('div', { className: 'clash-proxy-empty' }, props.text === undefined ? props.t('emptyGeneric') : props.text);
+  var say = typeof props.t === 'function' ? props.t : function (key) { return key; };
+  var title = props.title === undefined ? null : props.title;
+  var hint = props.hint === undefined ? null : props.hint;
+  var text = props.text === undefined ? null : props.text;
+  if (!title && !hint && text === null) return createElement('div', { className: 'clash-proxy-empty' }, say('emptyGeneric'));
+  return createElement('div', { className: cx('clash-proxy-empty', title || hint ? 'is-rich' : null) },
+    props.icon ? createElement(Glyph, { name: props.icon, size: 18 }) : null,
+    title ? createElement('div', { className: 'clash-proxy-empty-title' }, title) : null,
+    hint ? createElement('div', { className: 'clash-proxy-empty-hint' }, hint) : null,
+    text === null ? null : createElement('div', { className: 'clash-proxy-empty-text' }, text)
+  );
 }
 
 export function Banner(props) {

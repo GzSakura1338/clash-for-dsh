@@ -19,7 +19,9 @@ function buildBundle() {
 
 function stubReact() {
   function createElement(type, props, ...children) {
-    return { type, props: props || {}, children };
+    const resolved = Object.assign({}, props || {});
+    if (children.length) resolved.children = children.length === 1 ? children[0] : children;
+    return { type, props: resolved, children };
   }
   function useState(initial) {
     return [typeof initial === 'function' ? initial() : initial, () => {}];
@@ -214,6 +216,12 @@ if (!docsButton || typeof docsButton.props.onClick !== 'function') {
 
 if (!bundle.includes("navigate('proxies')")) failures.push('tunnels shortcut missing');
 
+const connectionsTree = React.createElement(main.component, { initialPage: 'connections' });
+const allButtons = findNode(connectionsTree, (node) => node.type === 'button');
+const columnToggle = findNode(connectionsTree, (node) => node.props && node.props['data-clash-columns'])[0];
+if (!columnToggle) failures.push('column manager toggle does not reach the DOM');
+else if (columnToggle.props['data-clash-columns'] !== 'closed') failures.push('column manager should start collapsed');
+
 const proxiesTree = React.createElement(main.component, { initialPage: 'proxies' });
 const expandAllNode = findNode(proxiesTree, (node) => node.props && node.props['data-clash-expand-all'])[0];
 if (!expandAllNode) failures.push('expand-all control does not reach the DOM');
@@ -242,6 +250,9 @@ if ((view.counts.get('clash-proxy-card') || 0) < 8) failures.push('home cards mi
 if (!bundle.includes('connOrderDownload')) failures.push('connections toolbar missing');
 if (!bundle.includes('connCloseSelected')) failures.push('connections multi-select missing');
 if (!bundle.includes('data-clash-check')) failures.push('connection checkboxes missing');
+if (!bundle.includes('data-clash-columns')) failures.push('connection column manager missing');
+if (!bundle.includes('connCell')) failures.push('connection cells are not column driven');
+if (!bundle.includes('connection-table-visibility')) failures.push('connection column model is not persisted');
 if (!bundle.includes('clash-proxy-conn-list')) failures.push('connection list layout missing');
 if (!bundle.includes('saveAppearance')) failures.push('appearance persistence missing');
 if (!bundle.includes('clash-proxy-unlock-grid')) failures.push('unlock page missing');

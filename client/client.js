@@ -222,6 +222,13 @@ return __exports(["NS","PANEL_ID","API_BASE","NARROW_WIDTH","STATUS_POLL_MS","LO
 
 var { createElement } = __req("react.js");
 let PANEL_CSS = [
+  '.clash-proxy-column-panel { position: absolute; top: 38px; right: 0; z-index: 5; display: flex; flex-direction: column; gap: 4px; width: 200px; padding: 8px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--background-color); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }',
+  '.clash-proxy-column-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }',
+  '.clash-proxy-column-name { display: flex; align-items: center; gap: 6px; flex: 1; cursor: pointer; }',
+  '.clash-proxy-column-move { width: 20px; height: 20px; padding: 0; border: 1px solid var(--divider-color); border-radius: 4px; background: transparent; color: var(--clash-text-3); cursor: pointer; line-height: 1; }',
+  '.clash-proxy-column-move:hover { color: var(--primary-main); border-color: var(--primary-main); }',
+  '.clash-proxy-column-reset { margin-top: 2px; padding: 4px 8px; border: 1px solid var(--divider-color); border-radius: 6px; background: transparent; color: var(--clash-text-2); font-size: 12px; cursor: pointer; }',
+  '.clash-proxy-column-reset:hover { color: var(--primary-main); border-color: var(--primary-main); }',
   '.clash-proxy-node-menu{position:fixed;z-index:40;display:flex;flex-direction:column;min-width:140px;padding:4px;border-radius:8px;border:1px solid var(--clash-border);background:var(--clash-bg-card);box-shadow:0 8px 24px rgba(0,0,0,0.28);} .clash-proxy-node-menu-item{appearance:none;border:0;background:transparent;color:var(--clash-text);font-family:inherit;font-size:12px;text-align:left;padding:6px 8px;border-radius:6px;cursor:pointer;} .clash-proxy-node-menu-item:hover{background:var(--clash-bg-hover);}',  '.clash-proxy-rule-count { margin-left: auto; font-size: 12px; color: var(--clash-text-3); font-variant-numeric: tabular-nums; }',
   '.clash-proxy-filter-clear { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--background-color); color: var(--clash-text-3); cursor: pointer; }',
   '.clash-proxy-filter-clear:hover { color: var(--clash-text-1); border-color: var(--primary-main); }',
@@ -1832,6 +1839,145 @@ function legacyCopy(value) {
 
 return __exports(["copyText"]);
   };
+  __defs["lib/conn-columns.js"] = function () {
+    var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
+// Connection table columns: the field list, the persisted visibility model and
+// the persisted order. The reference keeps a `connection-table-visibility` map
+// plus a `connection-table-order` array in local storage and never lets the
+// last visible column be hidden.
+
+const COLUMN_VISIBILITY_KEY = 'connection-table-visibility';
+const COLUMN_ORDER_KEY = 'connection-table-order';
+
+const CONN_COLUMNS = [
+  { id: 'host', labelKey: 'connHost', className: 'clash-proxy-conn-host' },
+  { id: 'rule', labelKey: 'connRule', className: 'clash-proxy-conn-rule' },
+  { id: 'chains', labelKey: 'connChains', className: 'clash-proxy-conn-chains clash-proxy-is-optional' },
+  { id: 'upload', labelKey: 'connUpload', className: 'clash-proxy-is-num clash-proxy-conn-rate' },
+  { id: 'download', labelKey: 'connDownload', className: 'clash-proxy-is-num clash-proxy-conn-rate' },
+  { id: 'duration', labelKey: 'connDuration', className: 'clash-proxy-is-num' },
+  { id: 'process', labelKey: 'connProcess', className: 'clash-proxy-is-optional' },
+  { id: 'source', labelKey: 'connSource', className: 'clash-proxy-is-optional' },
+  { id: 'destination', labelKey: 'connDestination', className: 'clash-proxy-is-optional' },
+  { id: 'network', labelKey: 'connNetwork', className: 'clash-proxy-is-optional' },
+  { id: 'type', labelKey: 'connType', className: 'clash-proxy-is-optional' }
+];
+
+const DEFAULT_HIDDEN_COLUMNS = ['process', 'source', 'destination', 'network', 'type'];
+
+function columnIds() {
+  return CONN_COLUMNS.map((column) => column.id);
+}
+
+function defaultVisibility() {
+  const out = {};
+  for (const column of CONN_COLUMNS) out[column.id] = DEFAULT_HIDDEN_COLUMNS.indexOf(column.id) < 0;
+  return out;
+}
+
+function defaultOrder() {
+  return columnIds();
+}
+
+function parseJson(raw) {
+  if (typeof raw !== 'string' || !raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function readRaw(storage, key) {
+  if (!storage || typeof storage.getItem !== 'function') return null;
+  try {
+    return parseJson(storage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+function readVisibility(storage, key = COLUMN_VISIBILITY_KEY) {
+  const out = defaultVisibility();
+  const parsed = readRaw(storage, key);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return out;
+  for (const id of columnIds()) {
+    if (typeof parsed[id] === 'boolean') out[id] = parsed[id];
+  }
+  return out;
+}
+
+function readOrder(storage, key = COLUMN_ORDER_KEY) {
+  return normalizeOrder(readRaw(storage, key));
+}
+
+function normalizeOrder(order) {
+  const known = columnIds();
+  const out = [];
+  if (Array.isArray(order)) {
+    for (const id of order) {
+      if (typeof id === 'string' && known.indexOf(id) >= 0 && out.indexOf(id) < 0) out.push(id);
+    }
+  }
+  for (const id of known) if (out.indexOf(id) < 0) out.push(id);
+  return out;
+}
+
+function isVisible(visibility, id) {
+  if (!visibility || typeof visibility !== 'object') return true;
+  return visibility[id] !== false;
+}
+
+function visibleCount(visibility) {
+  return columnIds().filter((id) => isVisible(visibility, id)).length;
+}
+
+function orderedColumns(order) {
+  const byId = {};
+  for (const column of CONN_COLUMNS) byId[column.id] = column;
+  return normalizeOrder(order).map((id) => byId[id]);
+}
+
+function visibleColumns(visibility, order) {
+  return orderedColumns(order).filter((column) => isVisible(visibility, column.id));
+}
+
+function toggleColumn(visibility, order, id) {
+  if (columnIds().indexOf(id) < 0) return visibility;
+  if (isVisible(visibility, id) && visibleCount(visibility) <= 1) return visibility;
+  const next = Object.assign({}, defaultVisibility(), visibility);
+  next[id] = !isVisible(visibility, id);
+  return next;
+}
+
+function moveColumn(order, id, delta) {
+  const next = normalizeOrder(order);
+  const from = next.indexOf(id);
+  const step = Number(delta) || 0;
+  if (from < 0 || !step) return next;
+  const to = Math.min(next.length - 1, Math.max(0, from + step));
+  if (to === from) return next;
+  next.splice(to, 0, next.splice(from, 1)[0]);
+  return next;
+}
+
+function resetColumns() {
+  return { visibility: defaultVisibility(), order: defaultOrder() };
+}
+
+function writeColumns(storage, visibility, order) {
+  if (!storage || typeof storage.setItem !== 'function') return false;
+  try {
+    storage.setItem(COLUMN_VISIBILITY_KEY, JSON.stringify(visibility || defaultVisibility()));
+    storage.setItem(COLUMN_ORDER_KEY, JSON.stringify(normalizeOrder(order)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+return __exports(["COLUMN_VISIBILITY_KEY","COLUMN_ORDER_KEY","CONN_COLUMNS","DEFAULT_HIDDEN_COLUMNS","columnIds","defaultVisibility","defaultOrder","readVisibility","readOrder","normalizeOrder","isVisible","visibleCount","orderedColumns","visibleColumns","toggleColumn","moveColumn","resetColumns","writeColumns"]);
+  };
   __defs["lib/conn-history.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };
 const MAX_CLOSED_CONNECTIONS = 500;
@@ -3018,6 +3164,13 @@ let MESSAGES = {
     "connDuration": "时长",
     "connNetwork": "网络",
     "connProcess": "进程",
+    "connSource": "来源",
+    "connDestination": "目标",
+    "connType": "类型",
+    "connColumns": "列",
+    "connColumnReset": "恢复默认列",
+    "connColumnUp": "上移",
+    "connColumnDown": "下移",
     "connCloseAllConfirm": "确认清空",
     "connCloseAll": "清空全部",
     "connClose": "关闭",
@@ -3501,6 +3654,13 @@ let MESSAGES = {
     "connDuration": "Duration",
     "connNetwork": "Network",
     "connProcess": "Process",
+    "connSource": "Source",
+    "connDestination": "Destination",
+    "connType": "Type",
+    "connColumns": "Columns",
+    "connColumnReset": "Reset columns",
+    "connColumnUp": "Move up",
+    "connColumnDown": "Move down",
     "connCloseAllConfirm": "Confirm close",
     "connCloseAll": "Close all",
     "connClose": "Close",
@@ -4457,12 +4617,22 @@ function MonoPath(props) {
 function Loading(props) {
   return createElement('div', { className: 'clash-proxy-loading' },
     createElement('span', { className: 'clash-proxy-spinner', 'aria-hidden': 'true' }),
-    createElement('span', null, props.text || props.t('loading'))
+    createElement('span', null, props.text || props.label || (typeof props.t === 'function' ? props.t('loading') : ''))
   );
 }
 
 function EmptyState(props) {
-  return createElement('div', { className: 'clash-proxy-empty' }, props.text === undefined ? props.t('emptyGeneric') : props.text);
+  var say = typeof props.t === 'function' ? props.t : function (key) { return key; };
+  var title = props.title === undefined ? null : props.title;
+  var hint = props.hint === undefined ? null : props.hint;
+  var text = props.text === undefined ? null : props.text;
+  if (!title && !hint && text === null) return createElement('div', { className: 'clash-proxy-empty' }, say('emptyGeneric'));
+  return createElement('div', { className: cx('clash-proxy-empty', title || hint ? 'is-rich' : null) },
+    props.icon ? createElement(Glyph, { name: props.icon, size: 18 }) : null,
+    title ? createElement('div', { className: 'clash-proxy-empty-title' }, title) : null,
+    hint ? createElement('div', { className: 'clash-proxy-empty-hint' }, hint) : null,
+    text === null ? null : createElement('div', { className: 'clash-proxy-empty-text' }, text)
+  );
 }
 
 function Banner(props) {
@@ -4549,6 +4719,7 @@ var { compileMatcher } = __req("lib/filter.js");
 var { CONN_CHAIN_EMPTY, chainText, rateText, rateTotal, totalText } = __req("lib/conn-view.js");
 var { closedSummary, trackClosed } = __req("lib/conn-history.js");
 var { exportCsv } = __req("lib/download.js");
+var { CONN_COLUMNS, defaultVisibility, isVisible, moveColumn, readOrder, readVisibility, resetColumns, toggleColumn, visibleColumns, writeColumns } = __req("lib/conn-columns.js");
 function connectionChainText(entry) {
   var chains = entry && entry.chains ? entry.chains : [];
   if (!chains.length) return '';
@@ -4570,6 +4741,29 @@ function ConnectionsPage(props) {
   var [selectedId, setSelectedId] = useState(null);
   var [checked, setChecked] = useState({});
   var [layout, setLayout] = useState('table');
+  var [columns, setColumns] = useState(null);
+  var [columnsOpen, setColumnsOpen] = useState(false);
+  var columnsStore = useRef(null);
+  var columnState = columns || { visibility: defaultVisibility(), order: [] };
+  var shownColumns = visibleColumns(columnState.visibility, columnState.order);
+  function columnShown(id) { return isVisible(columnState.visibility, id); }
+  function applyColumns(next) {
+    setColumns(next);
+    writeColumns(columnsStore.current, next.visibility, next.order);
+  }
+  function toggleColumnAt(id) {
+    applyColumns({ visibility: toggleColumn(columnState.visibility, columnState.order, id), order: columnState.order });
+  }
+  function shiftColumn(id, delta) {
+    applyColumns({ visibility: columnState.visibility, order: moveColumn(columnState.order, id, delta) });
+  }
+  function resetAllColumns() { applyColumns(resetColumns()); }
+  useEffect(function () {
+    var storage = null;
+    try { storage = window.localStorage; } catch (error) { storage = null; }
+    columnsStore.current = storage;
+    setColumns({ visibility: readVisibility(storage), order: readOrder(storage) });
+  }, []);
   var layoutLoaded = useRef(false);
   useEffect(function () {
     if (layoutLoaded.current) return undefined;
@@ -4768,6 +4962,49 @@ function ConnectionsPage(props) {
           ],
           onChange: setOrderKey
         }),
+        createElement(Button, {
+          small: true,
+          icon: 'sort',
+          label: t('connColumns'),
+          'data-clash-columns': columnsOpen ? 'open' : 'closed',
+          onClick: function () { setColumnsOpen(!columnsOpen); }
+        }),
+        columnsOpen ? createElement('div', { className: 'clash-proxy-column-panel', 'data-clash-column-panel': '1' },
+          CONN_COLUMNS.map(function (column) {
+            return createElement('div', { className: 'clash-proxy-column-row', key: column.id, 'data-clash-column': column.id },
+              createElement('label', { className: 'clash-proxy-column-name' },
+                createElement('input', {
+                  type: 'checkbox',
+                  checked: columnShown(column.id),
+                  onChange: function () { toggleColumnAt(column.id); }
+                }),
+                t(column.labelKey)
+              ),
+              createElement('button', {
+                type: 'button',
+                className: 'clash-proxy-column-move',
+                title: t('connColumnUp'),
+                'aria-label': t('connColumnUp'),
+                'data-clash-column-up': column.id,
+                onClick: function () { shiftColumn(column.id, -1); }
+              }, '\u2191'),
+              createElement('button', {
+                type: 'button',
+                className: 'clash-proxy-column-move',
+                title: t('connColumnDown'),
+                'aria-label': t('connColumnDown'),
+                'data-clash-column-down': column.id,
+                onClick: function () { shiftColumn(column.id, 1); }
+              }, '\u2193')
+            );
+          }),
+          createElement('button', {
+            type: 'button',
+            className: 'clash-proxy-column-reset',
+            'data-clash-column-reset': '1',
+            onClick: resetAllColumns
+          }, t('connColumnReset'))
+        ) : null,
         createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags }),
         createElement(Button, {
           small: true,
@@ -4826,12 +5063,9 @@ function ConnectionsPage(props) {
                   ariaLabel: t('connSelectAll')
                 })
               ),
-              createElement('th', null, t('connHost')),
-              createElement('th', null, t('connRule')),
-              createElement('th', { className: 'clash-proxy-is-optional' }, t('connChains')),
-              createElement('th', { className: 'clash-proxy-is-num' }, t('connUpload')),
-              createElement('th', { className: 'clash-proxy-is-num' }, t('connDownload')),
-              createElement('th', { className: 'clash-proxy-is-num' }, t('connDuration')),
+              shownColumns.map(function (column) {
+                return createElement('th', { key: column.id, className: column.className }, t(column.labelKey));
+              }),
               createElement('th', null, '')
             )
           ),
@@ -4853,27 +5087,9 @@ function ConnectionsPage(props) {
                     onChange: function () {}
                   })
                 ),
-                createElement('td', { className: 'clash-proxy-conn-host' },
-                  createElement(LabelText, { value: destinationText(entry) || t('noneDash') })
-                ),
-                createElement('td', { className: 'clash-proxy-conn-rule' },
-                  entry.rule && props.focusRules
-                    ? createElement('button', { type: 'button', className: 'clash-proxy-rule-link', 'data-clash-rule-link': encodeURIComponent(entry.rule),
-                      onClick: function () { props.focusRules(entry.rule); } }, plainLabel(entry.rule))
-                    : null,
-                  entry.rule
-                    ? createElement(Fragment, null,
-                      createElement(LabelText, { value: entry.rule }),
-                      entry.rulePayload ? createElement('span', { className: 'clash-proxy-rule-type' }, ' / ' + plainLabel(entry.rulePayload)) : null
-                    )
-                    : createElement('span', { className: 'clash-proxy-rule-type' }, t('noneDash'))
-                ),
-                createElement('td', { className: 'clash-proxy-conn-chains clash-proxy-is-optional' },
-                  connectionChainText(entry) || t('noneDash')
-                ),
-                createElement('td', { className: 'clash-proxy-is-num clash-proxy-conn-rate' }, speedCell(entry, 'upSpeed', t)),
-                createElement('td', { className: 'clash-proxy-is-num clash-proxy-conn-rate' }, speedCell(entry, 'downSpeed', t)),
-                createElement('td', { className: 'clash-proxy-is-num' }, formatDuration(entry.startMs, nowMs)),
+                shownColumns.map(function (column) {
+                  return connCell(column, entry, { t: t, nowMs: nowMs, focusRules: props.focusRules });
+                }),
                 createElement('td', null,
                   createElement('div', { className: 'clash-proxy-conn-actions' },
                     selected ? createElement(Button, {
@@ -4896,6 +5112,39 @@ function ConnectionsPage(props) {
 }
 
 // ------------------------------------------------------------- rules page
+
+function connRuleCell(entry, ctx) {
+  var t = ctx.t;
+  if (!entry.rule) return createElement('span', { className: 'clash-proxy-rule-type' }, t('noneDash'));
+  var linked = ctx.focusRules
+    ? createElement('button', {
+      type: 'button',
+      className: 'clash-proxy-rule-link',
+      'data-clash-rule-link': encodeURIComponent(entry.rule),
+      onClick: function () { ctx.focusRules(entry.rule); }
+    }, plainLabel(entry.rule))
+    : createElement(LabelText, { value: entry.rule });
+  return createElement(Fragment, null,
+    linked,
+    entry.rulePayload ? createElement('span', { className: 'clash-proxy-rule-type' }, ' / ' + plainLabel(entry.rulePayload)) : null);
+}
+
+function connCell(column, entry, ctx) {
+  var t = ctx.t;
+  var content;
+  if (column.id === 'host') content = createElement(LabelText, { value: destinationText(entry) || t('noneDash') });
+  else if (column.id === 'rule') content = connRuleCell(entry, ctx);
+  else if (column.id === 'chains') content = connectionChainText(entry) || t('noneDash');
+  else if (column.id === 'upload') content = speedCell(entry, 'upSpeed', t);
+  else if (column.id === 'download') content = speedCell(entry, 'downSpeed', t);
+  else if (column.id === 'duration') content = formatDuration(entry.startMs, ctx.nowMs);
+  else if (column.id === 'process') content = entry.processPath ? plainLabel(entry.processPath) : t('noneDash');
+  else if (column.id === 'source') content = entry.sourceIP ? entry.sourceIP + (entry.sourcePort ? ':' + entry.sourcePort : '') : t('noneDash');
+  else if (column.id === 'destination') content = entry.destinationIP ? entry.destinationIP + (entry.destinationPort ? ':' + entry.destinationPort : '') : t('noneDash');
+  else if (column.id === 'network') content = entry.network ? String(entry.network).toUpperCase() : t('noneDash');
+  else content = entry.type ? plainLabel(entry.type) : t('noneDash');
+  return createElement('td', { key: column.id, className: column.className }, content);
+}
 
 function speedCell(entry, key, t) {
   return createElement(Fragment, null,
@@ -4956,7 +5205,7 @@ function InboxState(props) {
   );
 }
 
-return __exports(["connectionChainText","ConnectionsPage","speedCell","SearchFilter","filterMatcher","InboxState"]);
+return __exports(["connectionChainText","ConnectionsPage","connRuleCell","connCell","speedCell","SearchFilter","filterMatcher","InboxState"]);
   };
   __defs["tabs/core-row.js"] = function () {
     var __exports = function (names) { var out = {}; for (var i = 0; i < names.length; i += 1) out[names[i]] = eval(names[i]); return out; };

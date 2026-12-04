@@ -3,6 +3,13 @@
 
 import { createElement } from './react.js';
 export let PANEL_CSS = [
+  '.clash-proxy-column-panel { position: absolute; top: 38px; right: 0; z-index: 5; display: flex; flex-direction: column; gap: 4px; width: 200px; padding: 8px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--background-color); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }',
+  '.clash-proxy-column-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }',
+  '.clash-proxy-column-name { display: flex; align-items: center; gap: 6px; flex: 1; cursor: pointer; }',
+  '.clash-proxy-column-move { width: 20px; height: 20px; padding: 0; border: 1px solid var(--divider-color); border-radius: 4px; background: transparent; color: var(--clash-text-3); cursor: pointer; line-height: 1; }',
+  '.clash-proxy-column-move:hover { color: var(--primary-main); border-color: var(--primary-main); }',
+  '.clash-proxy-column-reset { margin-top: 2px; padding: 4px 8px; border: 1px solid var(--divider-color); border-radius: 6px; background: transparent; color: var(--clash-text-2); font-size: 12px; cursor: pointer; }',
+  '.clash-proxy-column-reset:hover { color: var(--primary-main); border-color: var(--primary-main); }',
   '.clash-proxy-node-menu{position:fixed;z-index:40;display:flex;flex-direction:column;min-width:140px;padding:4px;border-radius:8px;border:1px solid var(--clash-border);background:var(--clash-bg-card);box-shadow:0 8px 24px rgba(0,0,0,0.28);} .clash-proxy-node-menu-item{appearance:none;border:0;background:transparent;color:var(--clash-text);font-family:inherit;font-size:12px;text-align:left;padding:6px 8px;border-radius:6px;cursor:pointer;} .clash-proxy-node-menu-item:hover{background:var(--clash-bg-hover);}',  '.clash-proxy-rule-count { margin-left: auto; font-size: 12px; color: var(--clash-text-3); font-variant-numeric: tabular-nums; }',
   '.clash-proxy-filter-clear { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--background-color); color: var(--clash-text-3); cursor: pointer; }',
   '.clash-proxy-filter-clear:hover { color: var(--clash-text-1); border-color: var(--primary-main); }',

@@ -2003,6 +2003,44 @@ fs.writeFileSync(messagesPath, coreReadyMessages);
   }
 }
 
+// Loading accepts a pre-translated label so callers need not pass `t`.
+{
+  const file = path.join(SRC, 'primitives.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (text.includes("props.text || props.t('loading')")) {
+    text = text.replace(
+      "createElement('span', null, props.text || props.t('loading'))",
+      "createElement('span', null, props.text || props.label || (typeof props.t === 'function' ? props.t('loading') : ''))");
+    fs.writeFileSync(file, text);
+  }
+}
+
+// Empty states accept a title and a hint, matching how pages describe them.
+{
+  const file = path.join(SRC, 'primitives.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (text.includes("props.text === undefined ? props.t('emptyGeneric')") && !text.includes('clash-proxy-empty-title')) {
+    text = text.replace(
+      `export function EmptyState(props) {
+  return createElement('div', { className: 'clash-proxy-empty' }, props.text === undefined ? props.t('emptyGeneric') : props.text);
+}`,
+`export function EmptyState(props) {
+  var say = typeof props.t === 'function' ? props.t : function (key) { return key; };
+  var title = props.title === undefined ? null : props.title;
+  var hint = props.hint === undefined ? null : props.hint;
+  var text = props.text === undefined ? null : props.text;
+  if (!title && !hint && text === null) return createElement('div', { className: 'clash-proxy-empty' }, say('emptyGeneric'));
+  return createElement('div', { className: cx('clash-proxy-empty', title || hint ? 'is-rich' : null) },
+    props.icon ? createElement(Glyph, { name: props.icon, size: 18 }) : null,
+    title ? createElement('div', { className: 'clash-proxy-empty-title' }, title) : null,
+    hint ? createElement('div', { className: 'clash-proxy-empty-hint' }, hint) : null,
+    text === null ? null : createElement('div', { className: 'clash-proxy-empty-text' }, text)
+  );
+}`);
+    fs.writeFileSync(file, text);
+  }
+}
+
 // KV rows may carry a title so a drifted value can explain itself on hover.
 {
   const file = path.join(SRC, 'primitives.js');
@@ -2640,6 +2678,161 @@ export function Button(props) {
 `          label: t('connCloseSelected') + (checkedIds.length ? ' (' + checkedIds.length + ')' : '') + (connTab === 'closed' ? ' · ' + t('connTabClosed') : ''),`);
     text = text.replace("  setSelectedId(entry ? entry.id : null);",
 "  if (connTab === 'closed') return;\n  setSelectedId(entry ? entry.id : null);");
+    fs.writeFileSync(file, text);
+  }
+}
+
+// Connections table: column visibility and order, persisted per browser like the
+// reference page. The table header and every row cell are generated from the
+// visible column list, so hiding a column removes both.
+{
+  const file = path.join(SRC, 'tabs', 'connections.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('data-clash-columns')) {
+    text = text.replace("import { exportCsv } from '../lib/download.js';",
+      "import { exportCsv } from '../lib/download.js';\nimport { CONN_COLUMNS, defaultVisibility, isVisible, moveColumn, readOrder, readVisibility, resetColumns, toggleColumn, visibleColumns, writeColumns } from '../lib/conn-columns.js';", 1);
+    text = text.replace("  var [layout, setLayout] = useState('table');",
+`  var [layout, setLayout] = useState('table');
+  var [columns, setColumns] = useState(null);
+  var [columnsOpen, setColumnsOpen] = useState(false);
+  var columnsStore = useRef(null);
+  var columnState = columns || { visibility: defaultVisibility(), order: [] };
+  var shownColumns = visibleColumns(columnState.visibility, columnState.order);
+  function columnShown(id) { return isVisible(columnState.visibility, id); }
+  function applyColumns(next) {
+    setColumns(next);
+    writeColumns(columnsStore.current, next.visibility, next.order);
+  }
+  function toggleColumnAt(id) {
+    applyColumns({ visibility: toggleColumn(columnState.visibility, columnState.order, id), order: columnState.order });
+  }
+  function shiftColumn(id, delta) {
+    applyColumns({ visibility: columnState.visibility, order: moveColumn(columnState.order, id, delta) });
+  }
+  function resetAllColumns() { applyColumns(resetColumns()); }
+  useEffect(function () {
+    var storage = null;
+    try { storage = window.localStorage; } catch (error) { storage = null; }
+    columnsStore.current = storage;
+    setColumns({ visibility: readVisibility(storage), order: readOrder(storage) });
+  }, []);`, 1);
+    text = text.replace(`        createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags }),`,
+`        createElement(Button, {
+          small: true,
+          icon: 'sort',
+          label: t('connColumns'),
+          'data-clash-columns': columnsOpen ? 'open' : 'closed',
+          onClick: function () { setColumnsOpen(!columnsOpen); }
+        }),
+        columnsOpen ? createElement('div', { className: 'clash-proxy-column-panel', 'data-clash-column-panel': '1' },
+          CONN_COLUMNS.map(function (column) {
+            return createElement('div', { className: 'clash-proxy-column-row', key: column.id, 'data-clash-column': column.id },
+              createElement('label', { className: 'clash-proxy-column-name' },
+                createElement('input', {
+                  type: 'checkbox',
+                  checked: columnShown(column.id),
+                  onChange: function () { toggleColumnAt(column.id); }
+                }),
+                t(column.labelKey)
+              ),
+              createElement('button', {
+                type: 'button',
+                className: 'clash-proxy-column-move',
+                title: t('connColumnUp'),
+                'aria-label': t('connColumnUp'),
+                'data-clash-column-up': column.id,
+                onClick: function () { shiftColumn(column.id, -1); }
+              }, '\\u2191'),
+              createElement('button', {
+                type: 'button',
+                className: 'clash-proxy-column-move',
+                title: t('connColumnDown'),
+                'aria-label': t('connColumnDown'),
+                'data-clash-column-down': column.id,
+                onClick: function () { shiftColumn(column.id, 1); }
+              }, '\\u2193')
+            );
+          }),
+          createElement('button', {
+            type: 'button',
+            className: 'clash-proxy-column-reset',
+            'data-clash-column-reset': '1',
+            onClick: resetAllColumns
+          }, t('connColumnReset'))
+        ) : null,
+        createElement(SearchFilter, { t: t, value: query, onChange: setQuery, flags: flags, onFlags: setFlags }),`, 1);
+    text = text.replace(`              createElement('th', null, t('connHost')),
+              createElement('th', null, t('connRule')),
+              createElement('th', { className: 'clash-proxy-is-optional' }, t('connChains')),
+              createElement('th', { className: 'clash-proxy-is-num' }, t('connUpload')),
+              createElement('th', { className: 'clash-proxy-is-num' }, t('connDownload')),
+              createElement('th', { className: 'clash-proxy-is-num' }, t('connDuration')),`,
+`              shownColumns.map(function (column) {
+                return createElement('th', { key: column.id, className: column.className }, t(column.labelKey));
+              }),`, 1);
+    const start = text.indexOf("                createElement('td', { className: 'clash-proxy-conn-host' },");
+    const end = text.indexOf("                createElement('td', null,\n                  createElement('div', { className: 'clash-proxy-conn-actions' },");
+    if (start < 0 || end < 0 || end <= start) throw new Error('connections table cells anchor missing');
+    text = text.slice(0, start) + `                shownColumns.map(function (column) {
+                  return connCell(column, entry, { t: t, nowMs: nowMs, focusRules: props.focusRules });
+                }),
+` + text.slice(end);
+    text = text.replace("export function speedCell(entry, key, t) {",
+`export function connRuleCell(entry, ctx) {
+  var t = ctx.t;
+  if (!entry.rule) return createElement('span', { className: 'clash-proxy-rule-type' }, t('noneDash'));
+  var linked = ctx.focusRules
+    ? createElement('button', {
+      type: 'button',
+      className: 'clash-proxy-rule-link',
+      'data-clash-rule-link': encodeURIComponent(entry.rule),
+      onClick: function () { ctx.focusRules(entry.rule); }
+    }, plainLabel(entry.rule))
+    : createElement(LabelText, { value: entry.rule });
+  return createElement(Fragment, null,
+    linked,
+    entry.rulePayload ? createElement('span', { className: 'clash-proxy-rule-type' }, ' / ' + plainLabel(entry.rulePayload)) : null);
+}
+
+export function connCell(column, entry, ctx) {
+  var t = ctx.t;
+  var content;
+  if (column.id === 'host') content = createElement(LabelText, { value: destinationText(entry) || t('noneDash') });
+  else if (column.id === 'rule') content = connRuleCell(entry, ctx);
+  else if (column.id === 'chains') content = connectionChainText(entry) || t('noneDash');
+  else if (column.id === 'upload') content = speedCell(entry, 'upSpeed', t);
+  else if (column.id === 'download') content = speedCell(entry, 'downSpeed', t);
+  else if (column.id === 'duration') content = formatDuration(entry.startMs, ctx.nowMs);
+  else if (column.id === 'process') content = entry.processPath ? plainLabel(entry.processPath) : t('noneDash');
+  else if (column.id === 'source') content = entry.sourceIP ? entry.sourceIP + (entry.sourcePort ? ':' + entry.sourcePort : '') : t('noneDash');
+  else if (column.id === 'destination') content = entry.destinationIP ? entry.destinationIP + (entry.destinationPort ? ':' + entry.destinationPort : '') : t('noneDash');
+  else if (column.id === 'network') content = entry.network ? String(entry.network).toUpperCase() : t('noneDash');
+  else content = entry.type ? plainLabel(entry.type) : t('noneDash');
+  return createElement('td', { key: column.id, className: column.className }, content);
+}
+
+export function speedCell(entry, key, t) {`, 1);
+    fs.writeFileSync(file, text);
+  }
+
+  const css = path.join(SRC, 'css.js');
+  let cssText = fs.readFileSync(css, 'utf8');
+  if (!cssText.includes('clash-proxy-column-panel')) {
+    cssText = cssText.replace("export let PANEL_CSS = [\n",
+      "export let PANEL_CSS = [\n  '.clash-proxy-column-panel { position: absolute; top: 38px; right: 0; z-index: 5; display: flex; flex-direction: column; gap: 4px; width: 200px; padding: 8px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--background-color); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }',\n  '.clash-proxy-column-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }',\n  '.clash-proxy-column-name { display: flex; align-items: center; gap: 6px; flex: 1; cursor: pointer; }',\n  '.clash-proxy-column-move { width: 20px; height: 20px; padding: 0; border: 1px solid var(--divider-color); border-radius: 4px; background: transparent; color: var(--clash-text-3); cursor: pointer; line-height: 1; }',\n  '.clash-proxy-column-move:hover { color: var(--primary-main); border-color: var(--primary-main); }',\n  '.clash-proxy-column-reset { margin-top: 2px; padding: 4px 8px; border: 1px solid var(--divider-color); border-radius: 6px; background: transparent; color: var(--clash-text-2); font-size: 12px; cursor: pointer; }',\n  '.clash-proxy-column-reset:hover { color: var(--primary-main); border-color: var(--primary-main); }',\n", 1);
+    fs.writeFileSync(css, cssText);
+  }
+}
+
+// Connection column labels and the column manager copy.
+{
+  const file = path.join(SRC, 'messages.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('"connColumns"')) {
+    text = text.replace('    "connProcess": "进程",',
+      '    "connProcess": "进程",\n    "connSource": "来源",\n    "connDestination": "目标",\n    "connType": "类型",\n    "connColumns": "列",\n    "connColumnReset": "恢复默认列",\n    "connColumnUp": "上移",\n    "connColumnDown": "下移",', 1);
+    text = text.replace('    "connProcess": "Process",',
+      '    "connProcess": "Process",\n    "connSource": "Source",\n    "connDestination": "Destination",\n    "connType": "Type",\n    "connColumns": "Columns",\n    "connColumnReset": "Reset columns",\n    "connColumnUp": "Move up",\n    "connColumnDown": "Move down",', 1);
     fs.writeFileSync(file, text);
   }
 }
