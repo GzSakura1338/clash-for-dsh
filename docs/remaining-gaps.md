@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | 11 列定义、默认显示 6 列、显隐 + 上/下移 + 重置、点表头三态排序（升/降/取消）、拖拽改列宽并持久化（`connection-table-widths`）、localStorage 持久化 | Verge 用 `@dnd-kit` 做列位置拖拽；我们用上/下移按钮，行为等价 | `client/src/lib/conn-columns.js`（`moveColumn`/`clampWidth`）、`client/src/lib/conn-sort.js` |
 | 行点击打开**实时详情面板**（跟随轮询刷新、可关闭该连接） | Verge 的详情面板还可点规则目标跳转规则页 | `client/src/lib/conn-detail.js`、`client/src/tabs/conn-detail.js` |
-| 速率列显示 `MB/s` + 累计量 | Verge 的 `formatConnectionTraffic` 用 `toPrecision(3)`（`1.23 MB`），我们固定一位小数 | `client/src/lib/conn-view.js` 的 `rateText`/`totalText` |
+| 速率/累计量与 Verge 同格式（`trafficText`：二进制进位 + 三位有效数字 + ≥1000 取整） | — | `client/src/lib/conn-view.js` 的 `trafficText` |
 | 已关闭连接最多留 500 条、可清空 | Verge 无此历史（只有活动连接） | 自研增补，不属还原缺口 |
 
 ## 三、代理组页

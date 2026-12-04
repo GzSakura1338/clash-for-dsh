@@ -164,8 +164,10 @@ test('visibleNodeChips filters blank delays and query matches', () => {
 test('connection rate and chain text render dash instead of noise', () => {
   assert.equal(rateText(null, '—'), '—');
   assert.equal(rateText(undefined, '—'), '—');
-  assert.equal(rateText(1024), '1.0 KB/s');
-  assert.equal(totalText(0), '0 B');
+  assert.equal(rateText(1024), '1.00 KB/s');
+  assert.equal(totalText(0), '0.00 B');
+  assert.equal(totalText(1536), '1.50 KB');
+  assert.equal(rateText(3 * 1024 * 1024), '3.00 MB/s');
   assert.equal(rateTotal({ upload: 10, download: 20 }, 'upSpeed'), 10);
   assert.equal(rateTotal({ upload: 10, download: 20 }, 'downSpeed'), 20);
   assert.equal(rateTotal(null, 'upSpeed'), 0);
