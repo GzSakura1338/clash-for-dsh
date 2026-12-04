@@ -13,6 +13,7 @@ import { orderConnections } from '../lib/ordering.js';
 import { compileMatcher } from '../lib/filter.js';
 import { CONN_CHAIN_EMPTY, chainText, rateText, rateTotal, totalText } from '../lib/conn-view.js';
 import { liveEntry } from '../lib/conn-detail.js';
+import { sortBy, sortIndicator, toggleSorting } from '../lib/conn-sort.js';
 import { ConnDetail } from './conn-detail.js';
 import { closedSummary, trackClosed } from '../lib/conn-history.js';
 import { exportCsv } from '../lib/download.js';
@@ -37,6 +38,8 @@ export function ConnectionsPage(props) {
   var closedRef = useRef([]);
   var [selectedId, setSelectedId] = useState(null);
   var [detailId, setDetailId] = useState(null);
+  var [sorting, setSorting] = useState(null);
+  function toggleSort(field) { setSorting(function (previous) { return toggleSorting(previous, field); }); }
   var [checked, setChecked] = useState({});
   var [layout, setLayout] = useState('table');
   var [columns, setColumns] = useState(null);
@@ -120,6 +123,7 @@ export function ConnectionsPage(props) {
   } else {
     visible = orderConnections(visible, netFilter, orderKey);
   }
+  visible = sortBy(visible, sorting);
 
   var [confirmCloseAll, setConfirmCloseAll] = useState(false);
   function closeAll() {
@@ -372,7 +376,13 @@ export function ConnectionsPage(props) {
                 })
               ),
               shownColumns.map(function (column) {
-                return createElement('th', { key: column.id, className: column.className }, t(column.labelKey));
+                var indicator = sortIndicator(sorting, column.id);
+                return createElement('th', {
+                  key: column.id,
+                  className: column.className + (indicator ? ' is-sorted' : ''),
+                  'data-clash-sort': column.id,
+                  onClick: function () { toggleSort(column.id); }
+                }, t(column.labelKey), indicator ? createElement('span', { className: 'clash-proxy-sort-mark' }, indicator) : null);
               }),
               createElement('th', null, '')
             )

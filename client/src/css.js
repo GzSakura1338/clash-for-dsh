@@ -3,6 +3,8 @@
 
 import { createElement } from './react.js';
 export let PANEL_CSS = [
+  '.clash-proxy-table th[data-clash-sort] { cursor: pointer; user-select: none; }',
+  '.clash-proxy-sort-mark { margin-left: 4px; font-size: 10px; color: var(--clash-primary); }',
   '.clash-proxy-conn-detail-body { display: flex; flex-direction: column; gap: 2px; padding: 4px 12px 10px; font-size: 12px; }',
   '.clash-proxy-conn-detail-row { display: flex; gap: 8px; }',
   '.clash-proxy-conn-detail-label { flex: 0 0 88px; color: var(--clash-text-3); }',

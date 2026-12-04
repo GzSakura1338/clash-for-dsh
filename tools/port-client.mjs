@@ -2951,3 +2951,37 @@ export function speedCell(entry, key, t) {`, 1);
     fs.writeFileSync(file, text);
   }
 }
+
+// Connection table sorting by clicking a header, like the reference table.
+{
+  const file = path.join(SRC, 'tabs', 'connections.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('data-clash-sort')) {
+    text = text.replace(
+      "import { liveEntry } from '../lib/conn-detail.js';",
+      "import { liveEntry } from '../lib/conn-detail.js';\nimport { sortBy, sortIndicator, toggleSorting } from '../lib/conn-sort.js';");
+    text = text.replace(
+      "  var [detailId, setDetailId] = useState(null);",
+      "  var [detailId, setDetailId] = useState(null);\n  var [sorting, setSorting] = useState(null);\n  function toggleSort(field) { setSorting(function (previous) { return toggleSorting(previous, field); }); }");
+    text = text.replace(
+      "    visible = orderConnections(visible, netFilter, orderKey);\n  }",
+      "    visible = orderConnections(visible, netFilter, orderKey);\n  }\n  visible = sortBy(visible, sorting);");
+    text = text.replace(
+      "                return createElement('th', { key: column.id, className: column.className }, t(column.labelKey));",
+      "                var indicator = sortIndicator(sorting, column.id);\n                return createElement('th', {\n                  key: column.id,\n                  className: column.className + (indicator ? ' is-sorted' : ''),\n                  'data-clash-sort': column.id,\n                  onClick: function () { toggleSort(column.id); }\n                }, t(column.labelKey), indicator ? createElement('span', { className: 'clash-proxy-sort-mark' }, indicator) : null);");
+    fs.writeFileSync(file, text);
+  }
+}
+
+// Sortable header affordance and the sort indicator mark.
+{
+  const file = path.join(SRC, 'css.js');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('clash-proxy-sort-mark')) {
+    text = text.replace(
+      "export let PANEL_CSS = [\n",
+      "export let PANEL_CSS = [\n  '.clash-proxy-table th[data-clash-sort] { cursor: pointer; user-select: none; }',\n  '.clash-proxy-sort-mark { margin-left: 4px; font-size: 10px; color: var(--clash-primary); }',\n",
+      1);
+    fs.writeFileSync(file, text);
+  }
+}
