@@ -3,7 +3,7 @@ import { useResource } from '../hooks.js';
 import { apiGet, apiRequest } from '../transport.js';
 import { Button, Card, CardError, Chip, EmptyState, Loading } from '../primitives.js';
 import { formatAge } from '../text.js';
-import { usageText } from '../lib/usage.js';
+import { sayExpire, usageText } from '../lib/usage.js';
 
 export const PROXY_PROVIDERS_STYLE_ID = 'clash-proxy-proxy-providers-styles';
 export const PROXY_PROVIDERS_CSS = `
@@ -77,8 +77,12 @@ export function ProxyProvidersCard(props) {
       'data-clash-proxy-provider': item.name,
     },
       createElement('span', { className: 'clash-proxy-sub-provider-name' }, item.name),
+      item.type ? createElement(Chip, { tone: 'muted', label: String(item.type) }) : null,
       createElement(Chip, { tone: 'primary', label: String(item.count) + ' ' + t('providerNodes') }),
       item.traffic ? createElement('span', { className: 'clash-proxy-sub-provider-traffic' }, usageText(t, item.traffic, zh)) : null,
+      item.traffic && item.traffic.expire && !item.traffic.total
+        ? createElement('span', { className: 'clash-proxy-sub-provider-muted', 'data-clash-provider-expire': item.name }, sayExpire(t, item.traffic.expire, zh))
+        : null,
       item.updatedAt ? createElement('span', { className: 'clash-proxy-sub-provider-muted' }, formatAge(t, Date.parse(item.updatedAt))) : null,
       createElement(Button, {
         label: t('providerUpdate'),
