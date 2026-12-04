@@ -2918,7 +2918,7 @@ export function speedCell(entry, key, t) {`, 1);
     );
     text = text.replace(
       "    createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),\n    createElement(Card, { flush: true, tight: true, className: 'clash-proxy-connections-card' },",
-      "    createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),\n    createElement(ConnDetail, {\n      t: t,\n      entry: liveEntry(visible.filter(function (entry) { return entry.id === detailId; })[0] || null, connections),\n      nowMs: nowMs,\n      closed: connTab === 'closed',\n      closing: closingId === detailId,\n      onClose: function () { setDetailId(null); },\n      onCloseConnection: function (id) { closeOne(id); setDetailId(null); }\n    }),\n    createElement(Card, { flush: true, tight: true, className: 'clash-proxy-connections-card' },",
+      "    createElement(CardError, { t: t, error: actionError, onDismiss: function () { setActionError(null); } }),\n    createElement(ConnDetail, {\n      t: t,\n      entry: liveEntry(visible.filter(function (entry) { return entry.id === detailId; })[0] || null, connections),\n      nowMs: nowMs,\n      closed: connTab === 'closed',\n      closing: closingId === detailId,\n      onClose: function () { setDetailId(null); },\n      onCloseConnection: function (id) { closeOne(id); setDetailId(null); },\n      focusRules: props.focusRules\n    }),\n    createElement(Card, { flush: true, tight: true, className: 'clash-proxy-connections-card' },",
     );
     text = text.replace(
       "  function selectRow(id) {\n    setSelectedId(function (previous) { return previous === id ? null : id; });\n  }",

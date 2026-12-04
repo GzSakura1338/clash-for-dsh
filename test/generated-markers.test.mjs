@@ -44,6 +44,7 @@ const MARKERS = [
   ['data-clash-col-grip', 'client/src/tabs/connections.js', '列宽拖拽手柄'],
   ['connection-table-widths', 'client/src/lib/conn-columns.js', '列宽持久化键', true],
   ['data-clash-runtime-load', 'client/src/tabs/profile-library.js', '运行时配置查看', true],
+  ['data-clash-detail-rule', 'client/src/tabs/conn-detail.js', '详情规则可点', true],
   ['kvTitle', 'client/src/primitives.js', 'hover title on a key value row'],
   ['data-clash-egress-check', 'client/src/tabs/home.js', 'manual egress re-check button'],
   ['openNodeMenu', 'client/src/tabs/proxies.js', '节点右键菜单'],

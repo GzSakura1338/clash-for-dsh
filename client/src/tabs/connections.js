@@ -234,7 +234,8 @@ export function ConnectionsPage(props) {
       closed: connTab === 'closed',
       closing: closingId === detailId,
       onClose: function () { setDetailId(null); },
-      onCloseConnection: function (id) { closeOne(id); setDetailId(null); }
+      onCloseConnection: function (id) { closeOne(id); setDetailId(null); },
+      focusRules: props.focusRules
     }),
     createElement(Card, { flush: true, tight: true, className: 'clash-proxy-connections-card' },
       createElement('div', { className: 'clash-proxy-page-actions clash-proxy-connection-actions' },

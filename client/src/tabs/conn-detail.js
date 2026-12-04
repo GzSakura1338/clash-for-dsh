@@ -32,9 +32,17 @@ export function ConnDetail(props) {
   },
     createElement('div', { className: 'clash-proxy-conn-detail-body', 'data-clash-conn-detail': String(entry.id || '') },
       rows.map(function (row) {
+        var linked = row.key === 'connRule' && typeof props.focusRules === 'function' && entry.rulePayload;
         return createElement('div', { key: row.key, className: 'clash-proxy-conn-detail-row' },
           createElement('span', { className: 'clash-proxy-conn-detail-label' }, row.label),
-          createElement('span', { className: 'clash-proxy-conn-detail-value' }, row.value)
+          linked
+            ? createElement('button', {
+                type: 'button',
+                className: 'clash-proxy-conn-detail-value clash-proxy-linklike',
+                'data-clash-detail-rule': String(entry.rulePayload || ''),
+                onClick: function () { props.focusRules(entry.rulePayload); }
+              }, row.value)
+            : createElement('span', { className: 'clash-proxy-conn-detail-value' }, row.value)
         );
       }),
       props.closed ? createElement(Chip, { tone: 'warning', label: t('connTabClosed') }) : null
